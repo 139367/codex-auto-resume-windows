@@ -1573,6 +1573,13 @@ namespace CodexAutoResume
         // alone), and the header is drawn into the buffer after the rows, where the header window stands - as it would
         // draw itself (WM_PRINTCLIENT to the header: its owner-drawn columns, DrawHeader). A paint of the header nested
         // anywhere in the list's paint threw away the pass in the same way (after its EndPaint: the whole page).
+        //
+        // v0.6.27 final (seat skhdr, the beta.6 live check V8b SK1 and SK3): and the header's place is always in the paint that
+        // takes the header's own paint away. A paint asked for part of the list only - the skeleton's sweep asks for what lies
+        // under the header (SkeletonWait, SkeletonArea), every frame of a Dashboard still loading - drew nothing outside that
+        // part, yet the header, if it waited too, was made to wait no more: its place kept whatever the window's surface held
+        // there, and inside a composited pass that is black. Seen only while the Dashboard loads: the list answers its paints
+        // itself then (its skeleton on screen) and its header, made in the switch to its page, waits for its first paint.
         private void PaintOwn(ref Message m)
         {
             IntPtr header = SendHeaderMessage(Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
@@ -1581,7 +1588,7 @@ namespace CodexAutoResume
             IntPtr paint = Marshal.AllocHGlobal(128);   // a PAINTSTRUCT is 72 bytes on x64
             try
             {
-                IntPtr dc = BeginPaintWithChildren(paint);
+                IntPtr dc = BeginPaintWithChildren(paint, headerBox);
                 try
                 {
                     if (header != IntPtr.Zero) ValidateRect(header, IntPtr.Zero);
@@ -1630,15 +1637,28 @@ namespace CodexAutoResume
         private static extern bool SetViewportOrgEx(IntPtr dc, int x, int y, IntPtr previous);
 
         // BeginPaint with the list's children (its header) inside what the paint may draw: WS_CLIPCHILDREN taken off for the
-        // call alone, which is when the paint's region is worked out, and put back at once.
-        private IntPtr BeginPaintWithChildren(IntPtr paint)
+        // call alone, which is when the paint's region is worked out, and put back at once. v0.6.27 final (seat skhdr): and
+        // `header`, the header's place, added to what the paint is asked for first, so the paint that takes the header's own
+        // paint away (PaintOwn) always draws its place - whatever part of the list the paint was asked for.
+        private IntPtr BeginPaintWithChildren(IntPtr paint, Rectangle header)
         {
             long style = GetWindowLongPtr(Handle, -16).ToInt64();
             bool clipping = (style & WS_CLIPCHILDREN) != 0;
             if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style & ~WS_CLIPCHILDREN));
-            try { return BeginPaint(Handle, paint); }
+            try
+            {
+                if (!header.IsEmpty)
+                {
+                    var place = new HeaderRect { Left = header.Left, Top = header.Top, Right = header.Right, Bottom = header.Bottom };
+                    InvalidateRect(Handle, ref place, false);
+                }
+                return BeginPaint(Handle, paint);
+            }
             finally { if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style)); }
         }
+
+        [DllImport("user32.dll")]
+        private static extern bool InvalidateRect(IntPtr window, ref HeaderRect rect, bool erase);
 
         protected override void WndProc(ref Message m)
         {
@@ -1887,27 +1907,37 @@ namespace CodexAutoResume
         {
             base.OnLayout(levent);
             if (Mirror.Of(this) || List.Columns.Count > 1 && ColumnsMirrored) MirrorColumns();
-            native = NativeBar;
-            nativeAcross = NativeAcross;
-            int rows = Math.Max(0, Width - (native ? SoftBar.Gutter : 0));
-            // v0.6.20: mirrored, the soft bar stands at the left and the rows start past its gutter (Mirror). The list
-            // itself is not mirrored by Windows - its own bar would move to the left, into the clip - and its columns are
-            // put in the other order by the window instead (SettingsForm.MirrorColumns).
-            bool mirrored = Mirror.Of(this);
-            int tall = Math.Max(0, Height - (nativeAcross ? SoftBar.Gutter : 0));
-            // The list's own bar is as wide as the list is wider than its rows; before it has one,
-            // Windows' measure of a scroll bar. The same below, for its bar across the bottom.
-            int beside = native ? Math.Max(0, List.Width - List.ClientSize.Width) : 0;
-            if (native && beside == 0) beside = SystemInformation.VerticalScrollBarWidth;
-            int below = nativeAcross ? Math.Max(0, List.Height - List.ClientSize.Height) : 0;
-            if (nativeAcross && below == 0) below = SystemInformation.HorizontalScrollBarHeight;
-            clip.SetBounds(mirrored ? Width - rows : 0, 0, rows, tall);
-            if (List.Width != rows + beside || List.Height != tall + below) FromFirstPixel();
-            List.SetBounds(0, 0, rows + beside, tall + below);
-            Read();
-            bar.Track = native ? TrackBounds() : Rectangle.Empty;
-            acrossBar.Track = nativeAcross ? AcrossBounds() : Rectangle.Empty;
-            StartAtFirstColumn();
+            // v0.6.27 final (seat skhdr, the beta.6 live check V8b SK4): the list's own bars read again once it has its size. Given
+            // its size, the list fits its columns to it (SettingsForm.FitColumns, on its ClientSizeChanged) and its bar across the
+            // bottom goes - the columns of a page built in a switch are wider than the list until then - but the soft bar along
+            // the bottom had been placed from what was read before, and the first paint of the page showed its empty well under
+            // the rows for a frame, until the list's own change came round (Changed, Sync). Laid out once more when they moved.
+            for (int placed = 0; placed < 2; placed++)
+            {
+                native = NativeBar;
+                nativeAcross = NativeAcross;
+                int rows = Math.Max(0, Width - (native ? SoftBar.Gutter : 0));
+                // v0.6.20: mirrored, the soft bar stands at the left and the rows start past its gutter (Mirror). The list
+                // itself is not mirrored by Windows - its own bar would move to the left, into the clip - and its columns are
+                // put in the other order by the window instead (SettingsForm.MirrorColumns).
+                bool mirrored = Mirror.Of(this);
+                int tall = Math.Max(0, Height - (nativeAcross ? SoftBar.Gutter : 0));
+                // The list's own bar is as wide as the list is wider than its rows; before it has one,
+                // Windows' measure of a scroll bar. The same below, for its bar across the bottom.
+                int beside = native ? Math.Max(0, List.Width - List.ClientSize.Width) : 0;
+                if (native && beside == 0) beside = SystemInformation.VerticalScrollBarWidth;
+                int below = nativeAcross ? Math.Max(0, List.Height - List.ClientSize.Height) : 0;
+                if (nativeAcross && below == 0) below = SystemInformation.HorizontalScrollBarHeight;
+                clip.SetBounds(mirrored ? Width - rows : 0, 0, rows, tall);
+                if (List.Width != rows + beside || List.Height != tall + below) FromFirstPixel();
+                List.SetBounds(0, 0, rows + beside, tall + below);
+                Read();
+                bar.Track = native ? TrackBounds() : Rectangle.Empty;
+                acrossBar.Track = nativeAcross ? AcrossBounds() : Rectangle.Empty;
+                StartAtFirstColumn();
+                if (NativeBar == native && NativeAcross == nativeAcross) break;
+                Invalidate();
+            }
         }
 
         /// v0.6.20 (the final's live acceptance, A5): a list scrolled sideways is scrolled back to its left edge before it

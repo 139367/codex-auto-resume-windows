@@ -84,7 +84,7 @@ class SourceTests(unittest.TestCase):
         # v0.6.27-beta.4 (seat sk1b): the header made to wait no more before the ListView prints (it would paint the
         # header window inside the list's paint, which threw the pass's body away - ListSurfaceTests), then drawn into
         # the buffer after the rows, the paint begun with the header inside its region.
-        self.assertLess(own.index("BeginPaintWithChildren(paint)"), own.index("ValidateRect(header, IntPtr.Zero)"))
+        self.assertLess(own.index("BeginPaintWithChildren(paint, headerBox)"), own.index("ValidateRect(header, IntPtr.Zero)"))
         self.assertLess(own.index("ValidateRect(header, IntPtr.Zero)"), own.index("WM_PRINTCLIENT, into"))
         self.assertLess(own.index("g.FillRectangle(Soft.Fill(BackColor)"), own.index("SendHeaderMessage(Handle, WM_PRINTCLIENT, into"))
         self.assertLess(own.index("SendHeaderMessage(Handle, WM_PRINTCLIENT, into"), own.index("SendHeaderMessage(header, WM_PRINTCLIENT, into"))
