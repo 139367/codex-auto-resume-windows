@@ -786,3 +786,236 @@ fn v23w_unplaced_records_the_log_names_only_other_versions_around_leave_none_yet
         UNAVAILABLE
     );
 }
+
+// ------------------------------------------------------------------------------------------------ seat v23w2
+// v0.6.27-beta.6 live acceptance V23 (FAIL): "none yet" again over two recoveries History holds on the app's engine. The
+// shapes that still gave "none yet" after seat v23w, each with its own check; the own report's counts stay its rule's.
+
+const CLI: &str = "codex-cli 0.167.0-alpha.4.1";
+const APP: &str = "codex-cli 0.174.0-alpha.17";
+
+impl Home {
+    /// The log rewritten as `lines` ((time, text) in order), each with the logbook's stamp.
+    fn log(&self, lines: &[(f64, String)]) {
+        let mut text = String::new();
+        for (when, line) in lines {
+            text.push_str(&format!("[{}] {line}\n", stamp_of(*when)));
+        }
+        std::fs::write(&self.made.control.paths.log_file, text).unwrap();
+    }
+}
+
+/// The watcher's engine line, in the words it writes when it has found and checked its engine.
+fn engine_line(version: &str) -> String {
+    format!(
+        "engine {version} passes the engine checks. Delivery is still proven per interruption before anything is \
+         marked resumed."
+    )
+}
+
+/// One watcher run on a PC with the Codex app: its start (as the launcher and the loop write it), the command-line
+/// engine first, the app's engine a minute later.
+fn app_run(at: f64, app: &str) -> Vec<(f64, String)> {
+    vec![
+        (
+            at,
+            "watcher started as a supervised child (pid 4242)".to_owned(),
+        ),
+        (
+            at + 0.5,
+            "watcher started (pid 4243, state C:\\Users\\ExampleUser\\.codex-auto-resume\\state)"
+                .to_owned(),
+        ),
+        (at + 1.0, engine_line(CLI)),
+        (
+            at + 60.0,
+            format!(
+                "compatibility: acting structurally_compatible, found compatible (engine {app}; data bundled, cache \
+                 none)"
+            ),
+        ),
+    ]
+}
+
+/// Shape (b): the logs no longer reach back to the recoveries (six files of 1 MB roll over), so no engine line stands
+/// before them and the first after is a later start's command-line engine. The first run after them names the app's
+/// engine too: "-", not "none yet". A version the logs name only from a later run on is not theirs: "none yet" stays.
+#[test]
+fn v23w2_recoveries_older_than_every_log_line_on_an_app_pc_are_never_none_yet() {
+    const NEWER: &str = "codex-cli 0.175.0";
+    let home = {
+        let mut home = Home::new("v23w2-rolled", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home.record(NOW + 100.0, "recovered", true, &[]);
+        home
+    };
+    let mut lines = Vec::new();
+    for run in 0..3 {
+        lines.extend(app_run(NOW + 10_000.0 + f64::from(run) * 10_000.0, APP));
+    }
+    lines.extend(app_run(NOW + 40_000.0, NEWER));
+    home.log(&lines);
+    let view = view_of(APP);
+    assert_eq!(
+        own_report_counts(home.control(), &view, APP),
+        Some((0, 0, 0)),
+        "the own report cannot place them (its rule stays as it is)"
+    );
+    assert_eq!(
+        home.control().worked_here(&view).state,
+        UNAVAILABLE,
+        "two recoveries the first run after them may have made on this Codex are not \"none yet\""
+    );
+    assert_eq!(home.control().worked_here(&view_of(CLI)).state, UNAVAILABLE);
+    assert_eq!(
+        home.control().worked_here(&view_of(NEWER)).state,
+        NONE_YET,
+        "a Codex first named runs after them was not theirs"
+    );
+}
+
+/// Shape (a): a health check (`doctor`, `status`) run beside the watcher writes its own discovery's engine - the
+/// command-line build - into the watcher's log. Read as the watcher's, those lines placed the recoveries on the
+/// command-line engine; by the watcher's own lines they are on the app's engine or cannot be placed.
+#[test]
+fn v23w2_a_health_check_s_engine_lines_are_not_the_watcher_s() {
+    let home = {
+        let mut home = Home::new("v23w2-doctor", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home.record(NOW + 50.0, "recovered", true, &[]);
+        home
+    };
+    let mut lines = app_run(NOW - 5000.0, APP);
+    // Each kind on both sides: the doctor's and the status's lines are both a health check's.
+    for (at, command) in [
+        (-150.0, "doctor"),
+        (-100.0, "status"),
+        (200.0, "status"),
+        (300.0, "doctor"),
+    ] {
+        lines.push((
+            NOW + at,
+            format!("({command}, pid 4321) {}", engine_line(CLI)),
+        ));
+    }
+    lines.extend(app_run(NOW + 5000.0, APP));
+    home.log(&lines);
+    let view = view_of(APP);
+    assert_eq!(
+        own_report_counts(home.control(), &view_of(CLI), CLI),
+        Some((2, 0, 0)),
+        "the own report places them by every engine line, as v0.6.26 did"
+    );
+    assert_eq!(
+        home.control().worked_here(&view).state,
+        UNAVAILABLE,
+        "recoveries the watcher made while it named this Codex are not \"none yet\""
+    );
+    // The command-line engine keeps the own report's counts.
+    assert_eq!(
+        counts(&home.control().worked_here(&view_of(CLI))),
+        (2, 0, 0)
+    );
+}
+
+/// Shape (d): recoveries an advanced route carried (a gate the edition's plug decided, a continuation it sent) are this
+/// product's recoveries on this Codex: the grade counts the standard route's alone, so it cannot say what this version
+/// came to - "-", never "none yet". Carried on another version, they leave this one's "none yet" alone.
+#[test]
+fn v23w2_recoveries_another_route_carried_are_never_none_yet() {
+    let mut home = Home::new(
+        "v23w2-routed",
+        &[(NOW - 20_000.0, OTHER), (NOW - 15_000.0, OTHER)],
+    );
+    home.record(
+        NOW - 19_000.0,
+        "recovered",
+        true,
+        &[(
+            "gate_eval",
+            "{\"thread_available\": [\"PASS\", \"plugged\"]}".to_owned(),
+        )],
+    );
+    assert_eq!(home.control().worked_here(&view_of(THIS)).state, NONE_YET);
+    assert_eq!(
+        home.control().worked_here(&view_of(OTHER)).state,
+        UNAVAILABLE
+    );
+    let mut home = Home::new("v23w2-routed-here", &[(NOW - 1000.0, THIS)]);
+    home.record(
+        NOW,
+        "recovered",
+        true,
+        &[(
+            "gate_eval",
+            "{\"thread_available\": [\"PASS\", \"plugged\"]}".to_owned(),
+        )],
+    );
+    let routed = home.record(NOW + 100.0, "recovered", true, &[]);
+    let mark = car_machine::domain::ids::continuation_client_id(&routed);
+    rusqlite::Connection::open(home.state().join("state.sqlite"))
+        .unwrap()
+        .execute(
+            "UPDATE interruptions SET recovery_client_id = ?1 WHERE interruption_id = ?2",
+            (mark.as_str(), routed.as_str()),
+        )
+        .unwrap();
+    let view = view_of(THIS);
+    assert_eq!(
+        own_report_counts(home.control(), &view, THIS),
+        Some((0, 0, 0))
+    );
+    let worked = home.control().worked_here(&view);
+    assert_eq!(
+        worked.state, UNAVAILABLE,
+        "two recoveries another route carried on this Codex are not \"none yet\""
+    );
+    assert_eq!(counts(&worked), (0, 0, 0));
+}
+
+/// Shape (c): the log's stamps read nine hours off the records' times (a zone the writer and the reader disagree on)
+/// put the recoveries before every line the logs hold: the first run after them names the app's engine - "-".
+#[test]
+fn v23w2_a_log_read_hours_off_the_records_never_reads_none_yet() {
+    const SHIFT: f64 = 9.0 * 3600.0;
+    let home = {
+        let mut home = Home::new("v23w2-zone", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home.record(NOW + 600.0, "recovered", true, &[]);
+        home
+    };
+    let mut lines = Vec::new();
+    for run in 0..4 {
+        for (when, text) in app_run(NOW - 3600.0 + f64::from(run) * 7200.0, APP) {
+            lines.push((when + SHIFT, text));
+        }
+    }
+    home.log(&lines);
+    assert_eq!(home.control().worked_here(&view_of(APP)).state, UNAVAILABLE);
+}
+
+/// The limit: a run that never took the app's engine up made its recovery on the command-line engine, by the watcher's
+/// own lines on both sides of it - the app's engine reads "none yet" and the command-line engine counts it.
+#[test]
+fn v23w2_a_recovery_the_watcher_s_lines_place_on_another_engine_leaves_none_yet() {
+    let home = {
+        let mut home = Home::new("v23w2-placed-elsewhere", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home
+    };
+    let mut lines = vec![
+        (
+            NOW - 5000.0,
+            "watcher started (pid 4243, state C:\\Users\\ExampleUser\\.codex-auto-resume\\state)"
+                .to_owned(),
+        ),
+        (NOW - 4999.0, engine_line(CLI)),
+    ];
+    lines.extend(app_run(NOW + 5000.0, APP));
+    home.log(&lines);
+    assert_eq!(home.control().worked_here(&view_of(APP)).state, NONE_YET);
+    assert_eq!(
+        counts(&home.control().worked_here(&view_of(CLI))),
+        (1, 0, 0)
+    );
+}
