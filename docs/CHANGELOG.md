@@ -2,7 +2,7 @@
 
 ## v0.6.27 — The core in Rust, doing what v0.6.26 does, long tasks past six usage limits, an update that keeps the Dashboard on its page, a setup that logs every run, and a Codex app found on any drive
 
-> **The core in Rust, doing what v0.6.26 does.** This release swaps v0.6.26's Python core for one written in Rust that answers the same way in both editions, and carries what trying it found: long tasks that go on through every usage limit, an update that leaves the Dashboard on its page, a setup that logs every run, a stop that stops and, in the advanced edition, what worked here for each feature.
+> **The core in Rust, doing what v0.6.26 does.** This release swaps v0.6.26's Python core for a Rust one that answers the same way in both editions, and carries what trying it found, from long tasks past six usage limits to a setup that logs every run.
 
 **Kind:** Under the hood · Feature changes · Bug fixes · Performance · Design changes
 
@@ -108,7 +108,7 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
 - **While the Codex app is open, the engine it runs is the one named from the start.** The watcher, the health check (doctor) and
   the Diagnostics compatibility card ask the running app which engine it uses, instead of naming a command-line build for the first
   minutes. With the app closed, or when it cannot answer, they find the engine as before.
-- **The Codex compatibility card in Diagnostics has a *Worked here* line:** how many recoveries this product made on this computer with that exact version of Codex were recovered, failed or neither, or "none yet". It is counted from this computer's own records, is sent nowhere and changes no verdict: a version it worked on is still not verified. It shows "-" instead of "none yet" where this computer's recoveries on that Codex cannot be tied to one version by its own log - for instance when a watcher start named another engine of Codex first, or where the advanced edition's files are in the Codex home and a recovery's route cannot be told; "none yet" is left for a version the log shows nothing was recovered on. A *Send route* line under the server line says how continuations reach Codex, `codex queue` in this build.
+- **The Codex compatibility card in Diagnostics has a *Worked here* line:** how many recoveries this product made on this computer with that exact version of Codex were recovered, failed or neither, or "none yet". It is counted from this computer's own records, is sent nowhere and changes no verdict: a version it worked on is still not verified. It never says "none yet" over recoveries made on that Codex version: where the log cannot place them - for instance when a watcher start named another engine of Codex first, or where the advanced edition's files are in the Codex home and a recovery's route cannot be told - it shows "-", and "none yet" is left for a version the log shows nothing was recovered on (that it shows "-" wherever the log cannot place them: new since beta.6). A *Send route* line under the server line says how continuations reach Codex, `codex queue` in this build.
 - **`watcher-running` ends with 1 where it can prove that no watcher runs,** and with 2 only where it cannot tell (it ended with 2 for
   both).
 - **The command line writes UTF-8 when its output goes into a pipe or a file.** It wrote the system code page, and failed on text
@@ -290,8 +290,10 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
 - **Reading usage starts far fewer short Codex processes.** Codex is checked once and the answer is reused for a short while, as the
   account cards already do; five usage reads started 25 Codex processes and now start 9. Any change to Codex is found and checked
   as before.
-- **Opening the account cards on the Advanced features page no longer starts a burst of short Codex processes.** Codex is checked
-  once and the answer is reused for a short while; the cards still ask for the account each time, so they show it as it is now.
+- **Opening the account cards on the Advanced features page no longer starts a burst of short Codex processes,** and the *Switch the
+  Codex account* card no longer starts a short Codex process every few seconds while it is open. Codex is checked once and the answer
+  is reused for a short while; that card asks Codex again when the sign-in changes or after 30 seconds (the card's own part: new since
+  beta.6).
 - **Under the hood.**
   - The check of Windows' *Allow wake timers* value frees what Windows handed back when its read of the power plan
     fails.
