@@ -304,6 +304,27 @@ pub fn read(opener: &dyn Opener) -> Value {
     }
 }
 
+/// Seat v23w2 (V26): what an account read of the installation of `paths` comes from, written out - the Codex home its
+/// sessions run on (the one the watcher told, else CODEX_HOME's: `inuse::home`) and the stamp (size, written) of its
+/// sign-in file and its config, or "absent" - or None where the home cannot be told. Only the files' stamps are read,
+/// never what they hold.
+pub fn card_stamp(paths: &car_config::Paths) -> Option<String> {
+    let home = crate::engine::supervise::codex_home(paths).ok()?;
+    let stamp = |name: &str| {
+        std::fs::metadata(Path::new(&home).join(name))
+            .ok()
+            .map(|found| (found.len(), found.modified().ok()))
+    };
+    Some(format!(
+        "{:?}",
+        (
+            home.to_lowercase(),
+            stamp(super::authfile::NAME),
+            stamp(super::authfile::CONFIG)
+        )
+    ))
+}
+
 /// Core's Backend as `switch` uses it.
 pub trait Backend {
     /// `backend._argv()`.

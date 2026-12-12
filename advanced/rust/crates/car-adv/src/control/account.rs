@@ -72,7 +72,20 @@ struct Held {
     signed: HashMap<String, Value>,
     // Seat acctmask (#74): the address the kept `shown` was read with, for the card's display alone (memory only).
     addresses: HashMap<String, Value>,
+    /// Seat v23w2 (V26): the card's last account read Codex answered, with what it was read from and when.
+    reads: HashMap<String, Read>,
 }
+
+/// One account read the card keeps ([`card_read`]).
+struct Read {
+    stamp: String,
+    at: std::time::Instant,
+    read: Value,
+}
+
+/// Seat v23w2 (v0.6.27-beta.6 live acceptance V26): how long the card shows an account read again. The same time the
+/// installation's Codex is kept for (`codex::kept::KEPT_FOR`).
+pub const READ_KEPT_FOR: std::time::Duration = crate::codex::kept::KEPT_FOR;
 
 fn held() -> std::sync::MutexGuard<'static, Held> {
     static HELD: OnceLock<Mutex<Held>> = OnceLock::new();
@@ -178,6 +191,56 @@ fn word(found: Option<&str>) -> Value {
     found.map_or(Value::Null, text)
 }
 
+/// Whether Codex answered a read: `present` is said (true or false), not None (Codex could not be asked).
+fn answered(read: &Value) -> bool {
+    matches!(field(read, "present"), Value::Bool(_))
+}
+
+/// The card's account read at `now`: `World::account_read`, or - seat v23w2 (v0.6.27-beta.6 live V26: the Advanced
+/// page reads the open card again with every read of the window's, and each read started an App Server, a short
+/// codex.exe about every 5 s while the card was on screen) - the last read Codex answered for this home, while
+/// `World::account_stamp` says the same of what the account comes from (the Codex home, the stamps of its sign-in file
+/// and its config) and it is younger than [`READ_KEPT_FOR`]. A sign-in or sign-out in Codex rewrites the sign-in file,
+/// so the card shows it at the next read, as v0.6.26's did; a read Codex did not answer is never kept, and a world that
+/// cannot say the stamp (the bare one) asks Codex every time. The switch and the restart read Codex themselves.
+pub fn card_read(runtime: &Runtime, now: std::time::Instant) -> Value {
+    let world = crate::surfaces::world();
+    let paths = &runtime.paths;
+    // D15: a stamp that panicked is one that cannot be told - the read asks Codex.
+    let stamp = world
+        .account_stamp
+        .as_ref()
+        .and_then(|stamp| car_machine::caught::catch(|| stamp(paths)).ok().flatten());
+    let home = home(runtime);
+    if let Some(stamp) = &stamp
+        && let Some(kept) = held().reads.get(&home)
+        && kept.stamp == *stamp
+        && now
+            .checked_duration_since(kept.at)
+            .is_some_and(|age| age < READ_KEPT_FOR)
+    {
+        return kept.read.clone();
+    }
+    let read = (world.account_read)(paths);
+    let mut held = held();
+    match stamp {
+        Some(stamp) if answered(&read) => {
+            held.reads.insert(
+                home,
+                Read {
+                    stamp,
+                    at: now,
+                    read: read.clone(),
+                },
+            );
+        }
+        _ => {
+            held.reads.remove(&home);
+        }
+    }
+    read
+}
+
 /// `view(runtime)`: advanced-account.
 pub fn view(runtime: &Runtime) -> Result<Value> {
     if !standing(runtime, CAPABILITY) {
@@ -203,7 +266,7 @@ pub fn view(runtime: &Runtime) -> Result<Value> {
         kept.filter(car_machine::pyval::truthy)
             .unwrap_or_else(|| shown_of(&codex_account::parse(&Value::Null)))
     } else {
-        let read = (world.account_read)(&runtime.paths);
+        let read = card_read(runtime, std::time::Instant::now());
         address = field(&read, "email");
         shown_of(&read)
     };
@@ -291,6 +354,7 @@ pub fn switch(runtime: &Runtime) -> Result<Value> {
         held.shown.remove(&home);
         held.signed.remove(&home);
         held.addresses.remove(&home);
+        held.reads.remove(&home);
     }
     let me = runtime.me.borrow().clone();
     count(&me, "switch_asked");
