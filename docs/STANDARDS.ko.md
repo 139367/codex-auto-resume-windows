@@ -200,7 +200,7 @@ K군은 2026-09-28에 더했다. 2026-11-11에 관리자의 말에 따라 문서
 **C1** 표준판에는 네트워크 코드가 전혀 없다: src/와 scripts/*.py의 어떤 파일도 네트워크 모듈을 불러오지 않고, rust/로 빌드한 표준 바이너리도 네트워크 라이브러리를 불러오거나 링크하지 않는다. 표준 코어와 car_core.dll은 winhttp도 ws2_32도 가져오지 않으며, car-platform의 winhttp.rs와 tls.rs(그리고 network.rs의 주소 조회)는 고급판의 알림 전송 코드만 쓴다. 고급판의 네트워크 코드는 사람이 해당 기능을 켜지 않는 한 작동하지 않는다(2026-11-10, 2026-12-05 관리자가 고침).  
 *테스트*: `test_privacy_claims.py`, `test_advanced_network_off.py`, `test_rust_release.py`
 
-**C2** 표준판이 배포하는 파일 가운데 네트워크에 닿는 것은 scripts/bootstrap.ps1이다. v0.6.26까지는 build/가 릴리스를 빌드하는 동안 고정된 Python을 내려받았다. Rust 코어부터 릴리스 실행은 Python 아카이브를 만들지 않으므로(release.yml이 build/make_release.py를 --rust로 실행한다) 내려받지 않는다. build/에서 배포되는 것, 곧 설치 스크립트와 설치 마법사는 어디에도 닿지 않는다. (2026-11-11 코드에 맞게 바로잡음, 2026-12-05 관리자가 고침)  
+**C2** 표준판이 배포하는 파일 가운데 네트워크에 닿는 것은 scripts/bootstrap.ps1이다. v0.6.26까지는 build/가 릴리스를 빌드하는 동안 고정된 Python을 내려받았다. v0.6.26 다음 버전부터는 릴리스 실행이 Python 아카이브를 만들지 않으므로(release.yml이 build/make_release.py를 --rust로 실행한다) 내려받지 않는다. build/에서 배포되는 것, 곧 설치 스크립트와 설치 마법사는 어디에도 닿지 않는다. (2026-11-11 코드에 맞게 바로잡음, 2026-12-05 관리자가 고침)  
 *테스트*: `test_privacy_claims.py`, `test_setup.py`, `test_release_rust_payload.py`
 
 **C3** 제품에는 텔레메트리, 분석, 충돌 보고가 없으며, 배포 파일은 예상하지 않은 호스트를 적지 않는다. 배포되는 README의 배지는 img.shields.io의 그림이며, README를 그려 보이는 뷰어가 받아 올 뿐 제품은 받지 않는다. 배포되는 문서(README와 docs)는 일부러 호스트를 찾아보지 않는다. api.github.com은 주소 두 개에 적으며, 둘 다 이 저장소의 릴리스 목록이다. 업데이트 확인이 읽는 최신 열 개와, 버전 고르기가 읽는 30개씩의 쪽이다(2026-10-03, 2026-11-23 관리자가 고침).  
@@ -482,7 +482,7 @@ K군은 2026-09-28에 더했다. 2026-11-11에 관리자의 말에 따라 문서
 **I9** 압축 파일의 항목은 build에서 확인하고, publish에서 체크섬을 다시 확인한다. 필수 항목 목록은 설치된 부트스트랩들이 필요로 하는 것과 같다.  
 *테스트*: `test_convergence.py`, `test_installer.py`
 
-**I10** 함께 들어 있는 Python은 v0.6.26 이하에서 버전과 SHA-256으로 고정한다. Rust 코어부터는 Python을 넣지 않고 Rust 툴체인을 rust/rust-toolchain.toml에 고정한다(1.100.0). (2026-12-05 관리자가 고침)  
+**I10** 함께 들어 있는 Python은 v0.6.26 이하에서 버전과 SHA-256으로 고정한다. v0.6.26 다음 버전부터는 Python을 넣지 않고 Rust 툴체인을 rust/rust-toolchain.toml에 고정한다(1.100.0). (2026-12-05 관리자가 고침)  
 *버전은 테스트; SHA-256은 코드*: `test_python_support.py`, `test_release_rust_payload.py`, `rust/tools/check_groundwork.py`
 
 **I11** 저장소의 매니페스트는 스킬만 선언한다. MCP 서버는 빌드 때 그 런타임 옆에 더한다.  
