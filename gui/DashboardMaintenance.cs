@@ -357,10 +357,29 @@ namespace CodexAutoResume
                 }, null, Font);
             ownInstall = window;
             window.ShowDialog(this);
+            // v0.6.27 final (beta.6's live acceptance, W4): as Install another version... follows its window (InstallPick) -
+            // hidden with the Dashboard minimized under it, WinForms ends its loop with no close: shown again, this window
+            // back as it was, until it was closed (Shut). Taken as closed, an update's finished page went unread and this
+            // window opened the new version and closed.
+            while (!window.Shut && !window.IsDisposed && !IsDisposed)
+            {
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                window.ShowDialog(this);
+            }
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             updatingHere = false;
             UpdatingPage = null;
-            // Decision 15: another update asked this window to close while the finished page stood - it has closed for it.
-            if (AnsweredAfterOwn()) return;
+            // Decision 15: another update asked this window to close while the finished page stood - it has answered it, closed
+            // or kept for its unsaved changes. Kept, the card is free again and says what the check found; nothing is opened.
+            if (AnsweredAfterOwn())
+            {
+                if (!IsDisposed)
+                {
+                    SetBusy(false);
+                    diagUpdate.Text = UpdateFact(answer, from, to);
+                }
+                return;
+            }
             // v0.6.26: handed over to the release's own setup program, which opens the new version's Dashboard as it ends:
             // this one, the old version's, closes as after an update. One that did not finish ended the window on its code, with
             // the log (HandoverCode), and the card stays as it was.

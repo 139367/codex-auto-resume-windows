@@ -22,6 +22,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import uuid
 
 import guiscan
 
@@ -41,6 +42,8 @@ $FlowType = $assembly.GetType('CodexAutoResume.InstallerFlow', $true)
 $WindowType = $assembly.GetType('CodexAutoResume.InstallerWindow', $true)
 $WordsType = $assembly.GetType('CodexAutoResume.InstallerWords', $true)
 $FormType = $assembly.GetType('CodexAutoResume.SettingsForm', $true)
+# A lock of the test's own name, never the real installer's (tests/test_finished_page_stands.py holds it taken).
+$FormType.GetField('InstallLockName', $any).SetValue($null, $env:CAR_LOCK)
 $words = $WordsType.GetConstructors($any)[0].Invoke([object[]]@($null, 'en'))
 function NewOwn($running, $code) {
     $flow = $FlowType.GetConstructors($any)[0].Invoke([object[]]@('update', 'C:\Users\ExampleUser\.codex-auto-resume',
@@ -100,7 +103,8 @@ class AnsweredAfterOwnFinishTests(unittest.TestCase):
         cls.result = subprocess.run(
             [str(POWERSHELL), "-STA", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(probe)],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, creationflags=NO_WINDOW,
-            env=dict(os.environ, CAR_EXE=str(exe))) if cls.built.returncode == 0 else None
+            env=dict(os.environ, CAR_EXE=str(exe),
+                     CAR_LOCK="Local\\CodexAutoResume.Install.test-" + uuid.uuid4().hex[:16])) if cls.built.returncode == 0 else None
         cls.answer = (json.loads(cls.result.stdout)
                       if cls.result is not None and cls.result.returncode == 0 and cls.result.stdout.strip() else {})
 
@@ -118,8 +122,10 @@ class AnsweredAfterOwnFinishTests(unittest.TestCase):
                          {"none": False, "opened": False, "running": False, "finished": True, "failed": True,
                           "disposed": False})
 
-    def test_a_request_while_the_finished_page_stands_closes_it_and_is_answered_after(self):
-        self.assertEqual(self.answer["whileFinished"], {"asked": True, "rearm": False, "closed": True})
+    def test_a_request_while_the_finished_page_stands_and_no_installer_runs_leaves_it(self):
+        # v0.6.27 final (beta.6's live acceptance, W4): only a later update that runs now closes it - with its installer
+        # holding the lock, tests/test_finished_page_stands.py.
+        self.assertEqual(self.answer["whileFinished"], {"asked": False, "rearm": True, "closed": False})
 
     def test_a_request_while_its_own_install_runs_is_still_not_its_to_answer(self):
         self.assertEqual(self.answer["whileRunning"], {"asked": False, "rearm": True, "closed": False})
@@ -133,6 +139,7 @@ class SourceTests(unittest.TestCase):
         branch = close[close.index("if (updatingHere && OwnRunEnded(ownInstall))"):close.index("if (updatingHere ||")]
         self.assertIn("askedAfterOwn = true;", branch)
         self.assertIn("ownInstall.Close();", branch)
+        self.assertLess(branch.index("if (!InstallationRunsNow())"), branch.index("askedAfterOwn = true;"))
         after = guiscan.member_body("SettingsForm", "AnsweredAfterOwn")
         self.assertLess(after.index("ownInstall = null;"), after.index("if (!askedAfterOwn) return false;"))
         self.assertIn("CloseForUpdate();", after)
@@ -143,7 +150,7 @@ class SourceTests(unittest.TestCase):
             with self.subTest(member=member):
                 self.assertLess(body.index("ownInstall = window;"), body.index("window.ShowDialog(this);"))
                 cleared = body.index("updatingHere = false; UpdatingPage = null;")
-                answered = body.index("if (AnsweredAfterOwn()) return;")
+                answered = body.index("if (AnsweredAfterOwn())")
                 self.assertLess(cleared, answered, "answered once the window no longer runs its own")
                 for later in ("OpenNewDashboard(", "if (answer == \"handover\")" if member == "InstallUpdate"
                               else "if (outcome == \"handover\")"):
