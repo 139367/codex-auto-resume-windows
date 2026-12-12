@@ -154,6 +154,7 @@ pub fn world(paths: &Paths, project_root: &Path) -> World {
         account_read: Arc::new(|paths: &Paths| {
             crate::codex::account::read(&crate::codex::account::Live::new(paths))
         }),
+        account_stamp: Some(Arc::new(crate::codex::account::card_stamp)),
         windows_languages: Arc::new(super::windows_languages),
         accounts_busy: Arc::new(|paths: &Paths| {
             !crate::engine::autoswitch::live_busy(paths).is_empty()

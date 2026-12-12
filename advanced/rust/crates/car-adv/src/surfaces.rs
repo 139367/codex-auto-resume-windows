@@ -208,6 +208,10 @@ pub struct World {
     pub token: Arc<dyn Fn() -> String + Send + Sync>,
     /// `codex/account.read(paths)`: the account signed in, as Codex says it (an app-server session of its own).
     pub account_read: PathsFn<Value>,
+    /// Seat v23w2 (V26): what the account card's read comes from, written out - the Codex home and the stamps of its
+    /// sign-in file and config - or None where it cannot be told; the card shows a read Codex answered again while this
+    /// stays the same (`control::account::card_read`). None in a world that cannot say it: every read asks Codex.
+    pub account_stamp: Option<PathsFn<Option<String>>>,
     /// `codex/account.switch(paths)`: Codex's own sign-out and sign-in, and what it came to.
     pub account_switch: PathsFn<&'static str>,
     /// `codex/restart.busy(paths)`: why Codex may not be restarted now.
@@ -285,6 +289,7 @@ impl World {
             addresses: None,
             token: Arc::new(String::new),
             account_read: Arc::new(|_| crate::codex::account::parse(&Value::Null)),
+            account_stamp: None,
             account_switch: Arc::new(|_| crate::codex::account::FAILED),
             restart_busy: Arc::new(|_| vec![crate::codex::restart::UNKNOWN]),
             restart_run: Arc::new(|_| (crate::codex::restart::FAILED, None)),

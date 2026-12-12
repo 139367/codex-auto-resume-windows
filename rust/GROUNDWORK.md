@@ -24212,3 +24212,44 @@ holder's `late` and v0.6.26 did not (the first run had both alike, 4.1 s / 4.1 s
   relays the held output (held-past-join DIFFER: `...}late` against `...}`), 200 ms drops it (held-within-join DIFFER).
   The race itself did not come back on this PC (12 rounds of the old case beside 24 busy loops: v0.6.26 and Rust both
   dropped `late` every time): it is the runner's timing.
+
+## Seat v23w2 (2026-12-13)
+
+Beta.6 live acceptance (`plans/v0627-beta6-live-acceptance-result.md`) V23 FAIL (note 2), V9 note 5 and V26 note 4.
+Facts read-only from the maintainer's home: `plans/v0627-beta6-v23-facts.md`.
+
+* **V23, cause.** The two 12-09 recoveries sit between the watcher's 0.174 line (before) and the next start's 0.167 line
+  (after): unplaced, and seat v23w's `could_be_on` would say "-" - for a record of the standard route. A fixture of the
+  facts (`car-control/tests/nu13_worked.rs` `v23w2_the_maintainers_beta6_home_reads_no_none_yet`: the stored epochs, a
+  622 KB log, the doctor's pairs, the advanced edition's files) reproduces "none yet" on beta.6 only where the records
+  carry the client id core derives (`ids::continuation_client_id`): the advanced marker-free continuation
+  (`car-adv/src/engine/markerfree.rs`, the plug's `ClientId` delivery) sends through `codex queue` too (marker and
+  queue id stored), and the own report's `another_route` reads such a record as another route's. `worked.rs` looked at
+  `standard` alone, so with every recovery marker-free nothing was left to say "-". (Whether rows 90/91 hold the derived
+  id can be confirmed read-only: `continuation_client_id(interruption_id) == recovery_client_id`.)
+* **Fix (worked.rs only; `evidence` and the own report's output unchanged).** With none placed, every record of any route
+  is asked (`could_be_on`), by the watcher's own engine lines: a health check's `(doctor, pid N)` / `(status, pid N)`
+  lines (`HEALTH_CHECKS`, car-bin `cli::HEALTH_CHECKS`) no longer place a record on the command-line build; and a record
+  older than every line the logs hold is read against the whole first watcher run after it (`next_run`: up to the second
+  `watcher started (pid ` line after its end), not the first line alone, so rolled-over logs on a PC with the Codex app
+  do not turn into "none yet". A record the watcher's lines place on another version, or name only other versions
+  around, still leaves "none yet"; the counts are the own report's as before.
+* Tests (`nu13_worked.rs`, six new): the maintainer's home (both client ids), recoveries older than every line, a health
+  check's lines, another route's records, a log read nine hours off, and the limit (placed on another engine). With the
+  fix reverse-applied the first five fail; eight mutations of worked.rs each fail one or more (scratch `run.py`).
+* **V9 note 5: kept.** v0.6.26 (`arming.py:299 _view_of` -> `compatio.reader_view`) names and stores the engine of the
+  watcher's report; a watcher started while the app is closed discovers the command-line build in v0.6.26 too
+  (`runtime/app.py` `ask_app=bool(self._elsewhere_seen)`). Decision 16 (engask) changes only what is found while the app
+  runs. So with the app closed beta.6 names 0.167 as v0.6.26 would; beta.3's 0.174 was a watcher that had taken the
+  app's engine up and kept it (seat engname).
+* **V26 note 4.** Source: the Advanced page reads the open capability again with every read of the window's
+  (`advanced/gui/AdvancedPage.cs` `ReadAdvanced` from the status read, "While the page is on screen it follows every read",
+  the same in v0.6.26), and `advanced-account` (`control/account.rs` `view`) asked Codex's App Server at every read
+  (`codex::account::read`; v0.6.26 `control/account.py` `view` the same). Now `control::account::card_read` keeps the
+  last read Codex answered per home for `READ_KEPT_FOR` (= `codex::kept::KEPT_FOR`, 30 s) while
+  `World::account_stamp` (product: `codex::account::card_stamp`, the Codex home and the stamps of `auth.json` and
+  `config.toml` - metadata only) is unchanged; a sign-in or sign-out in Codex rewrites `auth.json`, so the card follows
+  it at the next read as v0.6.26's did. Not kept: a read Codex did not answer, a world with no stamp (the bare one, the
+  diffs' scripted worlds), and the switch's and the restart's own reads (`World::account_read` directly); a switch
+  drops the kept read. No C# change. Test `car-adv/tests/v23w2_account_card.rs` (fails with the view reading Codex every
+  time; five mutations each fail it); bridge43_starts, d15_account, acctmask_card, ntr_account, narrowtry_account pass.

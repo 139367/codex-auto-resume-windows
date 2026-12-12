@@ -160,28 +160,94 @@ fn grade(records: &[Value]) -> (i64, i64, i64, Option<String>) {
     (recovered, failed, neither, newest)
 }
 
-/// Whether `row` is a record the log's engine lines cannot place (`evidence::placement` with `version` as the version in
-/// use now) while they name `version` around it: the last engine line before its start, any line during it, or the first
-/// line at or after its end - or, with no line after, `version` itself, the one in use now. A record they cannot place
-/// and name only other versions around is not this version's to claim, so it leaves "none yet" as it is.
-fn could_be_on(row: &Row, timeline: &[(f64, String)], version: &str) -> bool {
-    let (start, end) = evidence::span(row);
-    if evidence::placement(timeline, start, end, version)
-        .0
-        .is_some()
-    {
-        return false;
+/// `log_mark(args)`'s commands (car-bin `cli::HEALTH_CHECKS`, v0.6.26 `commands/base.py`): a health check run beside the
+/// watcher writes its own engine lines into the watcher's log, each begun with `(<command>, pid <n>) `.
+pub const HEALTH_CHECKS: &[&str] = &["doctor", "status"];
+
+/// What the watcher's loop writes as it starts (`watcher started (pid N, state ...)`, the Rust watcher's and v0.6.26's).
+pub const WATCHER_STARTED: &str = "watcher started (pid ";
+
+/// Whether a log line's text is a health check's (`(doctor, pid 4321) ...`), not the watcher's.
+fn health_check_line(text: &str) -> bool {
+    HEALTH_CHECKS.iter().any(|command| {
+        text.strip_prefix('(')
+            .and_then(|rest| rest.strip_prefix(command))
+            .is_some_and(|rest| rest.starts_with(", pid "))
+    })
+}
+
+/// The engine lines the watcher itself wrote: `evidence::engine_timeline` without the health checks' lines. A doctor
+/// or status run beside the watcher names the engine ITS discovery finds (the command-line build while the Codex app is
+/// not asked), not the one the watcher drives (seat v23w2).
+fn watcher_timeline(lines: &[(f64, String)]) -> Vec<(f64, String)> {
+    lines
+        .iter()
+        .filter(|(_, text)| !health_check_line(text))
+        .filter_map(|(when, text)| {
+            evidence::engine_version_of(text).map(|version| (*when, version))
+        })
+        .collect()
+}
+
+/// When each watcher started, by its own first line.
+fn watcher_starts(lines: &[(f64, String)]) -> Vec<f64> {
+    lines
+        .iter()
+        .filter(|(_, text)| text.starts_with(WATCHER_STARTED))
+        .map(|(when, _)| *when)
+        .collect()
+}
+
+/// The watcher's engine lines at or after `end` that tell what the watcher ran next: the first of them, and - where
+/// the log names the watcher's starts after `end` - every one before the second of those starts, so the whole first run
+/// after it (a watcher on a PC with the Codex app names the command-line build first and the app's engine once it takes
+/// it up). With no start after `end` named, the first line alone (seat v23w's rule).
+fn next_run<'a>(watcher: &'a [(f64, String)], starts: &[f64], end: f64) -> Vec<&'a (f64, String)> {
+    let mut later = watcher.iter().filter(|(when, _)| *when >= end);
+    let Some(first) = later.next() else {
+        return Vec::new();
+    };
+    let mut after: Vec<f64> = starts.iter().copied().filter(|when| *when >= end).collect();
+    if after.is_empty() {
+        return vec![first];
     }
-    let before = timeline.iter().rev().find(|(when, _)| *when <= start);
-    let during = timeline
+    after.sort_by(f64::total_cmp);
+    let bound = after.get(1).copied().unwrap_or(f64::INFINITY);
+    std::iter::once(first)
+        .chain(later.take_while(|(when, _)| *when < bound))
+        .collect()
+}
+
+/// Whether `row` - a record of any route, one an advanced route carried too (which the grade does not count) - may be one
+/// this product made on `version`, though the own report places none on it (`placed` is empty): by the watcher's own
+/// engine lines (`watcher`, the health checks' left out) it is placed on `version`, or it cannot be placed while they
+/// name `version` around it - the last line before its start, any line during it, the first line at or after its end
+/// (for a record older than every line, every line of the first watcher run after it, `next_run`) - or, with no line
+/// after, `version` is the one in use now. A record they place on another version, or cannot place while naming only
+/// other versions around it, is not this version's to claim.
+fn could_be_on(row: &Row, watcher: &[(f64, String)], starts: &[f64], version: &str) -> bool {
+    let (start, end) = evidence::span(row);
+    if let Some(found) = evidence::placement(watcher, start, end, version).0 {
+        return found == version;
+    }
+    let before = watcher.iter().rev().find(|(when, _)| *when <= start);
+    let during = watcher
         .iter()
         .filter(|(when, _)| start < *when && *when < end);
-    let after = timeline.iter().find(|(when, _)| *when >= end);
-    before
-        .into_iter()
-        .chain(during)
-        .any(|(_, named)| named == version)
-        || after.is_none_or(|(_, named)| named == version)
+    let after = match before {
+        Some(_) => watcher
+            .iter()
+            .find(|(when, _)| *when >= end)
+            .into_iter()
+            .collect(),
+        None => next_run(watcher, starts, end),
+    };
+    after.is_empty()
+        || before
+            .into_iter()
+            .chain(during)
+            .chain(after)
+            .any(|(_, named)| named == version)
 }
 
 impl Control {
@@ -212,6 +278,7 @@ impl Control {
         // route carried are placed before the reach is applied too: where one of them is on this version but beyond the
         // reach, the grade cannot say what this version came to - unavailable ("-"), never "none yet" nor a count short
         // of the truth (design 3.3). The advanced edition's spend ledger would tell more, but core has no plug to it.
+        let every = rows.clone();
         let (standard, _, _) = evidence::by_route(rows.clone(), &evidence::Paid::new(), None);
         let (rows, _routed, unknown) = evidence::by_route(rows, &evidence::Paid::new(), reach);
         let clock = self.host.local_clock();
@@ -234,9 +301,17 @@ impl Control {
             // ("-"), as for a record whose route it cannot tell. On a PC with the Codex app every watcher start names the
             // command-line engine first and the app's engine only once it is taken up, so every recovery on the app's
             // engine that a later start follows is unplaced ("next_line_other_version") - and was read as "none yet".
-            if standard
+            // Seat v23w2 (beta.6 live V23): still "none yet" over two such recoveries. Three more shapes keep it from
+            // saying so: a record an advanced route carried (the grade counts the standard route's alone, but it is this
+            // product's recovery all the same); a health check's engine lines (`(doctor, pid N) engine ...`, its own
+            // discovery's engine, often the command-line one) read as the watcher's and placing a record on another
+            // version; and a record older than every line the logs still hold, whose first line after is a later start's
+            // command-line engine - the whole first run after it is read.
+            let watcher = watcher_timeline(&lines);
+            let starts = watcher_starts(&lines);
+            if every
                 .iter()
-                .any(|row| could_be_on(row, &timeline, version))
+                .any(|row| could_be_on(row, &watcher, &starts, version))
             {
                 return Worked::unavailable();
             }
