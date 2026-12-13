@@ -83,19 +83,22 @@ class SourceTests(unittest.TestCase):
         own = guiscan.member_body("SoftList", "PaintOwn")
         # v0.6.27-beta.4 (seat sk1b): the header made to wait no more before the ListView prints (it would paint the
         # header window inside the list's paint, which threw the pass's body away - ListSurfaceTests), then drawn into
-        # the buffer after the rows, the paint begun with the header inside its region.
-        self.assertLess(own.index("BeginPaintWithChildren(paint, headerBox)"), own.index("ValidateRect(header, IntPtr.Zero)"))
+        # the buffer after the rows, the paint begun with the header inside its region. v0.6.27 final (seat hdr2): and
+        # made to wait again once the paint is over (OweHeader, tests/test_gui_list_header_band.py).
+        self.assertLess(own.index("BeginPaintWithChildren(paint, headerBox, out restore)"), own.index("ValidateRect(header, IntPtr.Zero)"))
         self.assertLess(own.index("ValidateRect(header, IntPtr.Zero)"), own.index("WM_PRINTCLIENT, into"))
         self.assertLess(own.index("g.FillRectangle(Soft.Fill(BackColor)"), own.index("SendHeaderMessage(Handle, WM_PRINTCLIENT, into"))
         self.assertLess(own.index("SendHeaderMessage(Handle, WM_PRINTCLIENT, into"), own.index("SendHeaderMessage(header, WM_PRINTCLIENT, into"))
         self.assertLess(own.index("SendHeaderMessage(header, WM_PRINTCLIENT, into"), own.index("buffer.Render(screen);"))
-        self.assertIn("EndPaint(Handle, paint)", own)
+        self.assertIn("EndPaintWithChildren(paint, restore)", own)
         self.assertNotIn("ExcludeClipRect", own)
         for nested in ("UpdateWindow", "RDW_UPDATENOW", "Refresh()", "Update()"):
             self.assertNotIn(nested, own)
         begin = guiscan.member_body("SoftList", "BeginPaintWithChildren")
         self.assertLess(begin.index("style & ~WS_CLIPCHILDREN"), begin.index("BeginPaint(Handle, paint)"))
-        self.assertIn("finally { if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style)); }", begin)
+        # v0.6.27 final (seat hdr2): the style put back once the paint has ended, not as soon as it has begun.
+        self.assertIn("finally { if (restore != 0) SetWindowLongPtr(Handle, -16, new IntPtr(restore)); }",
+                      guiscan.member_body("SoftList", "EndPaintWithChildren"))
         for forbidden in ("PrintWindow", "BitBlt", "CopyFromScreen", "DrawToBitmap"):
             self.assertNotIn(forbidden, own)
 

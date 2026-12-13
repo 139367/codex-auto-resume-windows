@@ -253,6 +253,15 @@ namespace CodexAutoResume
             HlInvalidate(header, IntPtr.Zero, false);
         }
 
+        // How many of the header's paints the list has answered (SoftList.HeaderPainted, v0.6.27 final): read by name, 0
+        // where the window has none.
+        private static int HlHeaderPainted(SoftList list)
+        {
+            var property = typeof(SoftList).GetProperty("HeaderPainted", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            return property == null ? 0 : (int)property.GetValue(list, null);
+        }
+
         private static bool HlHeaderWaits(SoftList list)
         {
             IntPtr header = HlSend(list.Handle, 0x101F, IntPtr.Zero, IntPtr.Zero);
@@ -352,11 +361,13 @@ namespace CodexAutoResume
                     one["marked"] = HlMarked(form, list);
                     one["header_waited"] = HlHeaderWaits(list);
                     int own = list.OwnPaints;
+                    int headerOwn = HlHeaderPainted(list);
                     list.Invalidate(area);
                     HlRedraw(list.Handle, IntPtr.Zero, IntPtr.Zero, 0x0100);                          // RDW_UPDATENOW
                     one["ordinary_own"] = list.OwnPaints > own;
                     one["ordinary"] = HlMarked(form, list);
                     one["ordinary_header_waits"] = HlHeaderWaits(list);
+                    one["ordinary_header_painted"] = HlHeaderPainted(list) > headerOwn;
                     HlPump(50, null);
 
                     // 2. The same inside a composited pass of the page host (PaintAtOnce's).
@@ -479,7 +490,11 @@ class HeaderPlaceTests(unittest.TestCase):
                     self.assertTrue(page["ordinary_own"], "the list answered the paint itself (its skeleton on screen)")
                     self.assertLess(page["ordinary"], 0.05, "%s %s: %.0f%% of the header's place left as it was" %
                                     (case, page["page"], 100 * page["ordinary"]))
-                    self.assertFalse(page["ordinary_header_waits"], "the header's own paint taken by the list's")
+                    self.assertFalse(page["ordinary_header_waits"], "the header still waiting after the list's paint")
+                    # v0.6.27 final (seat hdr2): the list's paint draws the header's place and makes the header wait
+                    # again once it is over (SoftList.OweHeader), so the header paints itself next - here in the same
+                    # update, after the list (SoftList.HeaderPaint).
+                    self.assertTrue(page["ordinary_header_painted"], "the header not painted after the list's paint")
 
     def test_a_composited_pass_for_the_rows_draws_the_waiting_headers_place(self):
         for case in self.CASES:
@@ -502,7 +517,7 @@ class HeaderPlaceTests(unittest.TestCase):
 class SourceTests(unittest.TestCase):
     def test_the_lists_own_paint_asks_for_its_headers_place(self):
         own = guiscan.member_body("SoftList", "PaintOwn")
-        self.assertIn("BeginPaintWithChildren(paint, headerBox)", own)
+        self.assertIn("BeginPaintWithChildren(paint, headerBox, out restore)", own)
         begin = guiscan.member_body("SoftList", "BeginPaintWithChildren")
         self.assertLess(begin.index("style & ~WS_CLIPCHILDREN"), begin.index("InvalidateRect(Handle, ref place, false);"))
         self.assertLess(begin.index("InvalidateRect(Handle, ref place, false);"), begin.index("BeginPaint(Handle, paint)"))
