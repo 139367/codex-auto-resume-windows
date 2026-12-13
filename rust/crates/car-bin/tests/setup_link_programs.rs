@@ -215,9 +215,11 @@ fn the_setup_program_opens_the_new_dashboard_only_after_an_install_that_succeede
         &[("CODEX_AUTO_RESUME_UPDATING_DASHBOARD", Some("4242"))],
     );
     assert_eq!(code, 0);
+    // v0.6.27 final (beta.6's live acceptance, result 2, R5): an open window is asked to come forward first, where it
+    // is, and none running is found (tests/setup_opens_one_dashboard.rs); then the Dashboard is started.
     assert_eq!(
         launches,
-        format!("start\t{}\n", dashboard.display()),
+        format!("hand_over\t{0}\t\t\nstart\t{0}\n", dashboard.display()),
         "the Dashboard, by its own file and no argument (refused by the launch guard)"
     );
     let (code, launches) = run(
@@ -460,14 +462,16 @@ mod covhost {
                 .env("CODEX_AUTO_RESUME_UPDATING_DASHBOARD", "4242"),
         );
         assert_eq!(code, 0);
+        // v0.6.27 final (beta.6's live acceptance, result 2, R5): an open window is asked to come forward first, where
+        // it is, and none running is found (tests/setup_opens_one_dashboard.rs); then the Dashboard is started.
         assert_eq!(
             text(&root.join("launch.txt")),
-            format!("start\t{}\n", dashboard.display())
+            format!("hand_over\t{0}\t\t\nstart\t{0}\n", dashboard.display())
         );
         // -Silent: no Dashboard.
         let code = code_of(sealed(&program, &root).args(["-Handover", "install", "-Silent"]));
         assert_eq!(code, 0);
-        assert_eq!(text(&root.join("launch.txt")).lines().count(), 1);
+        assert_eq!(text(&root.join("launch.txt")).lines().count(), 2);
         let log = text(&root.join(r"temp\CodexAutoResume-Setup.log"));
         assert_eq!(log, "installed\nThe installer ended with code 0.\n");
         let _ = std::fs::remove_dir_all(&root);
@@ -498,7 +502,7 @@ mod covhost {
         assert_eq!(
             text(&root.join("launch.txt")),
             format!(
-                "start\t{0} --page=pending\nstart\t{0}\n",
+                "hand_over\t{0}\t\t\nstart\t{0} --page=pending\nhand_over\t{0}\t\t\nstart\t{0}\n",
                 dashboard.display()
             )
         );
@@ -521,7 +525,7 @@ mod covhost {
         assert_eq!(code, 0);
         assert_eq!(
             text(&root.join("launch.txt")),
-            format!("start\t{}\n", dashboard.display())
+            format!("hand_over\t{0}\t\t\nstart\t{0}\n", dashboard.display())
         );
         // No profile and no home: nowhere to look, nothing started.
         let code = code_of(
@@ -531,7 +535,7 @@ mod covhost {
                 .env("USERPROFILE", ""),
         );
         assert_eq!(code, 0);
-        assert_eq!(text(&root.join("launch.txt")).lines().count(), 1);
+        assert_eq!(text(&root.join("launch.txt")).lines().count(), 2);
         let _ = std::fs::remove_dir_all(&root);
     }
 
