@@ -2197,6 +2197,8 @@ namespace CodexAutoResume
         {
             home = root;
             bridge = running;
+            // v0.6.27 final (seat hdr2): the column headers' paint trace (SoftList, CODEX_AR_HEADER_TRACE) writes here too.
+            SoftList.TraceThrough(SettingsForm.PageOfAny, Trace);
         }
 
         internal static void Caught(object sender, System.Threading.ThreadExceptionEventArgs e)

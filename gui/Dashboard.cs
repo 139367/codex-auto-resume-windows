@@ -1838,10 +1838,12 @@ namespace CodexAutoResume
 
         /// v0.6.27 final (seat hdr2): the name of the page `control` is on ("-" for none), for the header paints' trace
         /// (CODEX_AR_HEADER_TRACE, SoftList) alone.
-        internal string PageOf(Control control)
+        internal static string PageOfAny(Control control)
         {
+            var form = control.FindForm() as SettingsForm;
+            if (form == null) return "-";
             for (Control up = control; up != null; up = up.Parent)
-                foreach (KeyValuePair<string, Control> page in pages)
+                foreach (KeyValuePair<string, Control> page in form.pages)
                     if (page.Value == up) return page.Key;
             return "-";
         }

@@ -1437,6 +1437,14 @@ namespace CodexAutoResume
         private static extern bool GetClientRect(IntPtr window, out HeaderRect rect);
 
         // ---------------------------------------------------------------- the header's paints, written down (seat hdr2)
+        /// v0.6.27 final (seat hdr2): the header paints' trace given the page a list stands on and where its lines go, by the
+        /// settings window (UiFaults.Follow).
+        internal static void TraceThrough(Func<Control, string> pageOf, Action<string, string> writeTo)
+        {
+            HeaderTrace.PageOf = pageOf;
+            HeaderTrace.WriteTo = writeTo;
+        }
+
         /// v0.6.27 final (seat hdr2): every paint of a list's column header written down, for the measurement session -
         /// only when CODEX_AR_HEADER_TRACE is set (to anything). One line each: the time, the page, the window (the list or
         /// its header, and its handle), the part painted, and whether it was painted or left, and why; kept here and
@@ -1444,6 +1452,11 @@ namespace CodexAutoResume
         /// tests one field that is null, and nothing is read, kept or written.
         private static class HeaderTrace
         {
+            // The settings window's side (UiFaults.Follow sets both): the page a list stands on, and where the lines go.
+            // The setup program's window is built with these controls alone and sets neither: its lines are not written.
+            internal static Func<Control, string> PageOf;
+            internal static Action<string, string> WriteTo;
+
             private static readonly StringBuilder kept =
                 string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CODEX_AR_HEADER_TRACE")) ? null : new StringBuilder();
             private static System.Threading.Timer flushing;
@@ -1455,8 +1468,8 @@ namespace CodexAutoResume
                 if (kept == null) return;
                 try
                 {
-                    var form = list.FindForm() as SettingsForm;
-                    string page = form == null ? "-" : form.PageOf(list);
+                    Func<Control, string> named = PageOf;
+                    string page = named == null ? "-" : named(list);
                     string line = DateTime.Now.ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) +
                                   " page " + page + " " + window + " 0x" + handle.ToInt64().ToString("X") +
                                   (list.ComposedAround ? " composited" : " ordinary") +
@@ -1483,7 +1496,8 @@ namespace CodexAutoResume
                     text = kept.ToString();
                     kept.Length = 0;
                 }
-                UiFaults.Trace("the column headers' paints (CODEX_AR_HEADER_TRACE)", text);
+                Action<string, string> write = WriteTo;
+                if (write != null) write("the column headers' paints (CODEX_AR_HEADER_TRACE)", text);
             }
         }
 

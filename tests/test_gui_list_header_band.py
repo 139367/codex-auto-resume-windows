@@ -700,7 +700,13 @@ class SourceTests(unittest.TestCase):
         self.assertGreaterEqual(len(calls), 3)
         for at in calls:
             self.assertIn("HeaderTrace.On", source[max(0, at - 400):at], source[at - 200:at + 80])
-        self.assertIn("UiFaults.Trace(", trace)
+        self.assertIn('if (write != null) write("the column headers\' paints (%s)", text);' % TRACE, trace)
+        # Written through the settings window, which hands the trace its page names and errors.log; the controls (SoftList
+        # among them) are built into the setup program's window without it (build/make_setup.py GROUPS).
+        self.assertIn("SoftList.TraceThrough(SettingsForm.PageOfAny, Trace);", guiscan.member_body("UiFaults", "Follow"))
+        code = "\n".join(line for line in source.splitlines() if not line.strip().startswith("//"))
+        self.assertNotIn("UiFaults", code)
+        self.assertNotIn(".PageOf", code.replace("HeaderTrace.PageOf", ""))
 
 
 if __name__ == "__main__":
