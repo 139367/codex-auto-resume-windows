@@ -390,6 +390,8 @@ GREEN = {
     "test_advanced_ledger.py": "proxy5j2 (proxy5j's P11 on core's own connection; `engine.presend_problem = lambda claim: ...` asked by car-engine in its own look's place: Engine::presend_problem_replaced, engineproxy.py)",
     "test_advanced_hook_claim.py": "proxy5j2 (engine.hookclaims car-adv's: claim, blocked_at, spent_on; managed_policy asked, a replaced quiet_until and held_by_records asked through hookclaims::with_replaced, the latter on the claim's own connection)",
     "test_advanced_remote_reach.py": "Integration 15 part 2 (proxy5b4's remote card, courier api and keep with proxy5k's fleet; folder_problem's shape answered before its guarded homes are read)",
+    # seat inthost (2026-12-14): the integrated host's CLI half (LAST-FILES-DESIGN H3b) is the advanced lane's stub
+    "test_advanced_keep_on.py": "inthost (ReinstallTests: `cli.main([... 'install', '--edition-from', 'standard'])` with `edition.plug` patched runs the advanced lane's car-core-stub (seat coreharness: car-bin's install with car-adv's plug, `product::plug_in` over the test's --home, CAR_STUB_PLUG advanced) - car-bin decides whether to tell the plug, car-adv's Arming::edition_entered turns the home's rows off, read back through advserve; the rest proxy5f2's)",
 }
 
 # The beta's intended differences a file's tests meet (seat GF4, #70's Goal try; v0.6.27 beta): file -> [(the test, the
@@ -436,7 +438,6 @@ RUN_INTENDED = {
 RUN_WAITS = {
     # proxy5f: reset_message's session and gate through the proxy (19 of 21 equal)
     # S7.3a's --run (debug advserve, bundled 3.14.10): what still holds each file of the surfaces' row
-    "test_advanced_keep_on.py": ("integrated host", "27 of 28 equal (proxy5f2: `arming.resender` and the runtime's `_send_again` car-adv's, a test's replacement of `_send_again` asked at P7 - proxy5f_keepon); ReinstallTests runs `cli.main(['install', '--edition-from', 'standard'])` with `edition.plug` patched to the test's plug, and on Rust `cli.main` is car-core-stub's `cmd_install` (rust/crates/car-bin/src/cli.rs) in a child process: it holds the standard plug only ('the standard edition's plug has nothing to do') and has no pipe to the test, so the reference's `plug.edition_changed(previous)` (commands/install.py `_edition_changed`) never crosses to car-adv's `Arming::edition_entered` - the integrated host's (the advanced binary's install with car-adv's plug)"),
     # Integration 12's --run (the integrated tree: car-harness and advserve built, bundled 3.14.10): the queue's files
     # and rows now reach advserve and core's engine proxy; what differs is named, not traced yet.
     # Integration 12: S7.3a2 made these two codes; advserve makes them with refusing hands (refused.rs), so a test's own
