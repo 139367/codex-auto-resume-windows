@@ -786,3 +786,414 @@ fn v23w_unplaced_records_the_log_names_only_other_versions_around_leave_none_yet
         UNAVAILABLE
     );
 }
+
+// ------------------------------------------------------------------------------------------------ seat v23w2
+// v0.6.27-beta.6 live acceptance V23 (FAIL): "none yet" again over two recoveries History holds on the app's engine. The
+// shapes that still gave "none yet" after seat v23w, each with its own check; the own report's counts stay its rule's.
+
+const CLI: &str = "codex-cli 0.167.0-alpha.4.1";
+const APP: &str = "codex-cli 0.174.0-alpha.17";
+
+impl Home {
+    /// The log rewritten as `lines` ((time, text) in order), each with the logbook's stamp.
+    fn log(&self, lines: &[(f64, String)]) {
+        let mut text = String::new();
+        for (when, line) in lines {
+            text.push_str(&format!("[{}] {line}\n", stamp_of(*when)));
+        }
+        std::fs::write(&self.made.control.paths.log_file, text).unwrap();
+    }
+}
+
+/// The watcher's engine line, in the words it writes when it has found and checked its engine.
+fn engine_line(version: &str) -> String {
+    format!(
+        "engine {version} passes the engine checks. Delivery is still proven per interruption before anything is \
+         marked resumed."
+    )
+}
+
+/// One watcher run on a PC with the Codex app: its start (as the launcher and the loop write it), the command-line
+/// engine first, the app's engine a minute later.
+fn app_run(at: f64, app: &str) -> Vec<(f64, String)> {
+    vec![
+        (
+            at,
+            "watcher started as a supervised child (pid 4242)".to_owned(),
+        ),
+        (
+            at + 0.5,
+            "watcher started (pid 4243, state C:\\Users\\ExampleUser\\.codex-auto-resume\\state)"
+                .to_owned(),
+        ),
+        (at + 1.0, engine_line(CLI)),
+        (
+            at + 60.0,
+            format!(
+                "compatibility: acting structurally_compatible, found compatible (engine {app}; data bundled, cache \
+                 none)"
+            ),
+        ),
+    ]
+}
+
+/// Shape (b): the logs no longer reach back to the recoveries (six files of 1 MB roll over), so no engine line stands
+/// before them and the first after is a later start's command-line engine. The first run after them names the app's
+/// engine too: "-", not "none yet". A version the logs name only from a later run on is not theirs: "none yet" stays.
+#[test]
+fn v23w2_recoveries_older_than_every_log_line_on_an_app_pc_are_never_none_yet() {
+    const NEWER: &str = "codex-cli 0.175.0";
+    let home = {
+        let mut home = Home::new("v23w2-rolled", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home.record(NOW + 100.0, "recovered", true, &[]);
+        home
+    };
+    let mut lines = Vec::new();
+    for run in 0..3 {
+        lines.extend(app_run(NOW + 10_000.0 + f64::from(run) * 10_000.0, APP));
+    }
+    lines.extend(app_run(NOW + 40_000.0, NEWER));
+    home.log(&lines);
+    let view = view_of(APP);
+    assert_eq!(
+        own_report_counts(home.control(), &view, APP),
+        Some((0, 0, 0)),
+        "the own report cannot place them (its rule stays as it is)"
+    );
+    assert_eq!(
+        home.control().worked_here(&view).state,
+        UNAVAILABLE,
+        "two recoveries the first run after them may have made on this Codex are not \"none yet\""
+    );
+    assert_eq!(home.control().worked_here(&view_of(CLI)).state, UNAVAILABLE);
+    assert_eq!(
+        home.control().worked_here(&view_of(NEWER)).state,
+        NONE_YET,
+        "a Codex first named runs after them was not theirs"
+    );
+}
+
+/// Shape (a): a health check (`doctor`, `status`) run beside the watcher writes its own discovery's engine - the
+/// command-line build - into the watcher's log. Read as the watcher's, those lines placed the recoveries on the
+/// command-line engine; by the watcher's own lines they are on the app's engine or cannot be placed.
+#[test]
+fn v23w2_a_health_check_s_engine_lines_are_not_the_watcher_s() {
+    let home = {
+        let mut home = Home::new("v23w2-doctor", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home.record(NOW + 50.0, "recovered", true, &[]);
+        home
+    };
+    let mut lines = app_run(NOW - 5000.0, APP);
+    // Each kind on both sides: the doctor's and the status's lines are both a health check's.
+    for (at, command) in [
+        (-150.0, "doctor"),
+        (-100.0, "status"),
+        (200.0, "status"),
+        (300.0, "doctor"),
+    ] {
+        lines.push((
+            NOW + at,
+            format!("({command}, pid 4321) {}", engine_line(CLI)),
+        ));
+    }
+    lines.extend(app_run(NOW + 5000.0, APP));
+    home.log(&lines);
+    let view = view_of(APP);
+    assert_eq!(
+        own_report_counts(home.control(), &view_of(CLI), CLI),
+        Some((2, 0, 0)),
+        "the own report places them by every engine line, as v0.6.26 did"
+    );
+    assert_eq!(
+        home.control().worked_here(&view).state,
+        UNAVAILABLE,
+        "recoveries the watcher made while it named this Codex are not \"none yet\""
+    );
+    // The command-line engine keeps the own report's counts.
+    assert_eq!(
+        counts(&home.control().worked_here(&view_of(CLI))),
+        (2, 0, 0)
+    );
+}
+
+/// Shape (d): recoveries an advanced route carried (a gate the edition's plug decided, a continuation it sent) are this
+/// product's recoveries on this Codex: the grade counts the standard route's alone, so it cannot say what this version
+/// came to - "-", never "none yet". Carried on another version, they leave this one's "none yet" alone.
+#[test]
+fn v23w2_recoveries_another_route_carried_are_never_none_yet() {
+    let mut home = Home::new(
+        "v23w2-routed",
+        &[(NOW - 20_000.0, OTHER), (NOW - 15_000.0, OTHER)],
+    );
+    home.record(
+        NOW - 19_000.0,
+        "recovered",
+        true,
+        &[(
+            "gate_eval",
+            "{\"thread_available\": [\"PASS\", \"plugged\"]}".to_owned(),
+        )],
+    );
+    assert_eq!(home.control().worked_here(&view_of(THIS)).state, NONE_YET);
+    assert_eq!(
+        home.control().worked_here(&view_of(OTHER)).state,
+        UNAVAILABLE
+    );
+    let mut home = Home::new("v23w2-routed-here", &[(NOW - 1000.0, THIS)]);
+    home.record(
+        NOW,
+        "recovered",
+        true,
+        &[(
+            "gate_eval",
+            "{\"thread_available\": [\"PASS\", \"plugged\"]}".to_owned(),
+        )],
+    );
+    let routed = home.record(NOW + 100.0, "recovered", true, &[]);
+    let mark = car_machine::domain::ids::continuation_client_id(&routed);
+    rusqlite::Connection::open(home.state().join("state.sqlite"))
+        .unwrap()
+        .execute(
+            "UPDATE interruptions SET recovery_client_id = ?1 WHERE interruption_id = ?2",
+            (mark.as_str(), routed.as_str()),
+        )
+        .unwrap();
+    let view = view_of(THIS);
+    assert_eq!(
+        own_report_counts(home.control(), &view, THIS),
+        Some((0, 0, 0))
+    );
+    let worked = home.control().worked_here(&view);
+    assert_eq!(
+        worked.state, UNAVAILABLE,
+        "two recoveries another route carried on this Codex are not \"none yet\""
+    );
+    assert_eq!(counts(&worked), (0, 0, 0));
+}
+
+/// Shape (c): the log's stamps read nine hours off the records' times (a zone the writer and the reader disagree on)
+/// put the recoveries before every line the logs hold: the first run after them names the app's engine - "-".
+#[test]
+fn v23w2_a_log_read_hours_off_the_records_never_reads_none_yet() {
+    const SHIFT: f64 = 9.0 * 3600.0;
+    let home = {
+        let mut home = Home::new("v23w2-zone", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home.record(NOW + 600.0, "recovered", true, &[]);
+        home
+    };
+    let mut lines = Vec::new();
+    for run in 0..4 {
+        for (when, text) in app_run(NOW - 3600.0 + f64::from(run) * 7200.0, APP) {
+            lines.push((when + SHIFT, text));
+        }
+    }
+    home.log(&lines);
+    assert_eq!(home.control().worked_here(&view_of(APP)).state, UNAVAILABLE);
+}
+
+/// The limit: a run that never took the app's engine up made its recovery on the command-line engine, by the watcher's
+/// own lines on both sides of it - the app's engine reads "none yet" and the command-line engine counts it.
+#[test]
+fn v23w2_a_recovery_the_watcher_s_lines_place_on_another_engine_leaves_none_yet() {
+    let home = {
+        let mut home = Home::new("v23w2-placed-elsewhere", &[]);
+        home.record(NOW, "recovered", true, &[]);
+        home
+    };
+    let mut lines = vec![
+        (
+            NOW - 5000.0,
+            "watcher started (pid 4243, state C:\\Users\\ExampleUser\\.codex-auto-resume\\state)"
+                .to_owned(),
+        ),
+        (NOW - 4999.0, engine_line(CLI)),
+    ];
+    lines.extend(app_run(NOW + 5000.0, APP));
+    home.log(&lines);
+    assert_eq!(home.control().worked_here(&view_of(APP)).state, NONE_YET);
+    assert_eq!(
+        counts(&home.control().worked_here(&view_of(CLI))),
+        (1, 0, 0)
+    );
+}
+
+/// The epoch of a stamp the maintainer's log writes in Korea's time (UTC+9, no summer time).
+fn kst(stamp: &str) -> f64 {
+    let number = |range: std::ops::Range<usize>| stamp[range].parse::<i64>().unwrap();
+    let (year, month, day) = (number(0..4), number(5..7), number(8..10));
+    let (hour, minute, second) = (number(11..13), number(14..16), number(17..19));
+    // Days since 1970-01-01 (Howard Hinnant's days_from_civil).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    (days * 86_400 + hour * 3600 + minute * 60 + second - 9 * 3600) as f64
+}
+
+/// Seat v23w2: the maintainer's beta.6 home as the measurement session read it (plans/v0627-beta6-v23-facts.md,
+/// redacted): the two 12-09 recoveries with their stored epochs, the advanced edition's files, and one log of 622 KB from
+/// 10-20 whose every watcher start writes the command-line engine's pair (`verified`) and the app's pair
+/// (`structurally_compatible`) 30-60 s later, with a doctor's pairs between them on 12-08 and 12-10. Diagnostics named the
+/// app's engine and read "none yet". With these lines the watcher's last line before each recovery names the app's
+/// engine, so a record of the standard route already read "-" (seat v23w); "none yet" came only where the records were
+/// not the standard route's - the advanced edition's marker-free continuation (`engine/markerfree.rs`, the plug's
+/// `ClientId` delivery) sends through `codex queue` too, under the client id core derives from the record
+/// (`ids::continuation_client_id`), which the own report's `another_route` reads as another route's. Both are checked.
+#[test]
+fn v23w2_the_maintainers_beta6_home_reads_no_none_yet() {
+    for marker_free in [false, true] {
+        let worked = maintainers_home(marker_free);
+        assert_eq!(
+            worked.state, UNAVAILABLE,
+            "marker-free {marker_free}: {worked:?}"
+        );
+    }
+}
+
+fn maintainers_home(marker_free: bool) -> worked::Worked {
+    let mut home = Home::new(&format!("v23w2-maintainer-{marker_free}"), &[]);
+    let rows = [
+        (
+            1796760530.3316717,
+            1796763224.8430412,
+            1796763235.801012,
+            1796766104.823228,
+        ),
+        (
+            1796814668.6223447,
+            1796821726.8884,
+            1796821735.000894,
+            1796822105.2235994,
+        ),
+    ];
+    for (detected, claimed, resumed, outcome) in rows {
+        let key = home.record(detected, "recovered", true, &[]);
+        let client = if marker_free {
+            car_machine::domain::ids::continuation_client_id(&key)
+        } else {
+            "5f0c3b1e-8a2d-4c6f-9e17-2b3a4c5d6e7f".to_owned()
+        };
+        rusqlite::Connection::open(home.state().join("state.sqlite"))
+            .unwrap()
+            .execute(
+                "UPDATE interruptions SET detected_at = ?1, last_claim_at = ?2, submitted_at = ?2, resumed_at = ?3, \
+                 outcome_at = ?4, recovery_turn_status = 'completed', last_error = 'progress_observed', \
+                 uncertain = 1, home_key = '', recovery_client_id = ?5 WHERE interruption_id = ?6",
+                (
+                    detected,
+                    claimed,
+                    resumed,
+                    outcome,
+                    client.as_str(),
+                    key.as_str(),
+                ),
+            )
+            .unwrap();
+    }
+    let advanced = std::path::PathBuf::from(&home.control().paths.advanced_dir);
+    std::fs::create_dir_all(&advanced).unwrap();
+    std::fs::write(advanced.join(car_config::paths::OWNER_MARKER), b"ours").unwrap();
+    let pair = |version: &str, word: &str| {
+        vec![
+            format!(
+                "engine {version} is {word}: the engine checks pass. Delivery is still proven per interruption \
+                 before anything is marked resumed."
+            ),
+            format!(
+                "compatibility: acting {word}, found {word} (engine {version}; data cache, cache ok)"
+            ),
+        ]
+    };
+    let mut lines: Vec<(f64, String)> = Vec::new();
+    // Six weeks of a watcher's lines before (10-20 to 12-08), none of them an engine line, as filler of the log's size.
+    let first = kst("2026-10-20 05:59:00");
+    for index in 0..5200 {
+        lines.push((
+            first + f64::from(index) * 900.0,
+            "conversation 0a1b2c3d-0001-7000-8000-000000000001 is idle; nothing to recover yet (polled the Codex \
+             state database, 0 waiting)"
+                .to_owned(),
+        ));
+    }
+    let mut say = |stamp: &str, texts: Vec<String>| {
+        for text in texts {
+            lines.push((kst(stamp), text));
+        }
+    };
+    let start = |pid: u32| {
+        vec![format!(
+            "watcher started (pid {pid}, state C:\\Users\\ExampleUser\\.codex-auto-resume\\config)"
+        )]
+    };
+    let doctor = |version: &str| {
+        vec![format!(
+            "(doctor, pid 9001) engine {version} is verified: the engine checks pass. Delivery is still proven per \
+             interruption before anything is marked resumed."
+        )]
+    };
+    for (when, pid) in [
+        ("2026-12-08 20:55:42", 100),
+        ("2026-12-08 22:47:57", 101),
+        ("2026-12-09 00:51:33", 102),
+    ] {
+        say(when, start(pid));
+    }
+    say("2026-12-08 20:55:42", pair(CLI, "verified"));
+    say("2026-12-08 20:56:19", pair(APP, "structurally_compatible"));
+    say("2026-12-08 20:57:26", doctor(CLI));
+    say("2026-12-08 20:57:27", doctor(APP));
+    say("2026-12-08 22:47:58", pair(CLI, "verified"));
+    say("2026-12-08 22:47:58", doctor(CLI));
+    say("2026-12-08 22:48:01", doctor(APP));
+    say("2026-12-08 22:48:34", pair(APP, "structurally_compatible"));
+    say("2026-12-09 00:51:34", pair(CLI, "verified"));
+    say("2026-12-09 00:52:13", pair(APP, "structurally_compatible"));
+    say(
+        "2026-12-09 05:08:50",
+        vec!["blocking limit bucket uncertain".to_owned()],
+    );
+    say(
+        "2026-12-09 05:53:45",
+        vec!["reserved interruption; submitting continuation via codex queue".to_owned()],
+    );
+    say(
+        "2026-12-09 06:41:44",
+        vec!["recovered (progress_observed)".to_owned()],
+    );
+    say("2026-12-09 17:06:18", start(103));
+    say("2026-12-09 17:06:20", pair(CLI, "verified"));
+    say("2026-12-09 17:07:07", pair(APP, "structurally_compatible"));
+    say(
+        "2026-12-09 22:08:47",
+        vec!["reserved interruption; submitting continuation via codex queue".to_owned()],
+    );
+    say(
+        "2026-12-09 22:15:05",
+        vec!["recovered (progress_observed)".to_owned()],
+    );
+    say("2026-12-09 23:34:14", start(104));
+    say("2026-12-09 23:34:14", pair(CLI, "verified"));
+    say("2026-12-09 23:34:49", pair(APP, "structurally_compatible"));
+    say("2026-12-10 00:41:44", doctor(CLI));
+    say("2026-12-10 00:41:46", doctor(APP));
+    say("2026-12-10 00:42:02", start(105));
+    say("2026-12-10 00:42:03", pair(CLI, "verified"));
+    say("2026-12-10 00:42:38", pair(APP, "structurally_compatible"));
+    say("2026-12-10 01:10:46", doctor(CLI));
+    say("2026-12-13 03:03:50", start(106));
+    say("2026-12-13 03:03:51", pair(CLI, "verified"));
+    say("2026-12-13 03:03:54", pair(APP, "structurally_compatible"));
+    lines.sort_by(|a, b| a.0.total_cmp(&b.0));
+    home.log(&lines);
+    let size = std::fs::metadata(&home.control().paths.log_file)
+        .unwrap()
+        .len();
+    assert!(size > 500_000 && size < 1_000_000, "{size}");
+    home.control().worked_here(&view_of(APP))
+}

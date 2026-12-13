@@ -12,7 +12,8 @@
  },
  "test_advanced_measure.WmiEscapeTests.test_live_the_wmi_started_heartbeat_leaves_the_job_and_survives": {
   "kind": "HELD-ELSEWHERE",
-  "by": "tests/rustdiff/diffs_advmw.py MwLiveTests: the reference's probe() and car-adv's chain (codex-auto-resume-measure) both run live through WMI under CODEX_AR_LIVE_WMI=1 and must agree; the advanced proxy forwards wmi_escape.probe to car-adv, which starts no job there (tests/rustdiff/advproxy/proxy5d_wmi.py), so the live test cannot run on the proxy"
+  "by": "tests/rustdiff/diffs_advmw.py MwLiveTests: the reference's probe() and car-adv's chain (codex-auto-resume-measure) both run live through WMI under CODEX_AR_LIVE_WMI=1 and must agree; the advanced proxy forwards wmi_escape.probe to car-adv, which starts no job there (tests/rustdiff/advproxy/proxy5d_wmi.py), so the live test cannot run on the proxy",
+  "reviewed": "2026-12-13 seat held2: read the green CI log of rustdiff.yml run 48963989796 on dev (head 81f629ada, 2026-12-12), job live-wmi (150603918540, success 10:52 UTC): `run.py --reference v0.6.26 -k MwLiveTests --no-skips` under CODEX_AR_LIVE_WMI=1 ran 1 test, rustdiff.diffs_advmw.MwLiveTests.test_live_the_wmi_started_heartbeat_leaves_the_job_and_survives_on_both ... ok, not skipped (--no-skips), intended differences 1 EQUAL, 0 DIFFER; the run before it, 48933473953 (2026-12-12), passed the same job too"
  },
  "test_app_server_surfaces.CommandLineTests.test_an_open_app_with_no_server_matched_is_said_as_that": {
   "kind": "HELD-ELSEWHERE",
@@ -96,7 +97,8 @@
  },
  "test_continuation.WatcherSendsTheConfiguredMessageTests.test_the_text_is_decided_before_anything_is_claimed": {
   "kind": "HELD-ELSEWHERE",
-  "by": "rust/crates/car-engine/tests/twin_continuation.rs (the Rust core's skip names it: continuation.for_settings and build are patched to raise, which the Rust core's engine never sees; twin: rust/crates/car-engine/tests/twin_continuation.rs)"
+  "by": "rust/crates/car-engine/tests/twin_continuation.rs (the text decided before reserve_ledgered; a failure of the fallback leaves before the claim; the Rust core's skip names it: continuation.for_settings and build are patched to raise, which the Rust core's engine never sees); run: tests/rustdiff/diffs_engine.py EngineTraceDiff.test_continuation_text_fallback. Retired (maintainer 2026-12-13 left the decision to the main session: plans/v0627-rust/DECISIONS.md 'Gate 2: the three Python-only parts of the --held proof'): forcing the failure by patching continuation.for_settings / build to raise - the Rust engine has no such patch point",
+  "reviewed": "2026-12-13 seat held2: reproduced `cargo test --locked -p car-engine --test twin_continuation` (in rust/, every CAR_NO_REAL_* guard and CAR_NO_POWER_ACTION set): 2 passed, rc 0; and `tests/rustdiff/run.py --build -v --reference v0.6.26 --reference-python bundled --no-skips -k test_continuation_text_fallback -k EnginePlugDiff.test_null_is_never_told` (detached): Ran 2, OK, 0 DIFFER - EngineTraceDiff.test_continuation_text_fallback ok (8 steps equal, one send of the standard server_5xx text, continuation_text_fallback logged). The Python test's assertions - no send, the record not claimed/unknown/queued, still waiting - are held by the twin's order (the text decided before reserve_ledgered, a failure of the fallback leaving by ? before the claim); only the forced failure by patch is retired, as the entry says"
  },
  "test_control.BridgeTests.test_a_dashboard_part_that_fails_costs_only_that_part": {
   "kind": "HELD-ELSEWHERE",
@@ -190,7 +192,8 @@
  },
  "test_plug_points.MovedTests.test_null_is_never_told": {
   "kind": "HELD-ELSEWHERE",
-  "by": "rust/crates/car-engine/tests/twin_null_never_told.rs (the Rust core's skip names it: a check the Rust core cannot be asked; twin: rust/crates/car-engine/tests/twin_null_never_told.rs); run: tests/rustdiff/diffs_engine_plug.py EnginePlugDiff.test_null_is_never_told (due -> recovered with NULL and with a plug wanting P14, against the reference: the plug told the moves, no question reaching a plug with NULL; whether NULL's Guarded is entered at all is unobservable, a RETIRED candidate)"
+  "by": "rust/crates/car-engine/tests/twin_null_never_told.rs (a move is told only where the plug is not NULL and the state changes; the Rust core's skip names it: a check the Rust core cannot be asked); run: tests/rustdiff/diffs_engine_plug.py EnginePlugDiff.test_null_is_never_told (due -> recovered with NULL and with a plug wanting P14, against the reference: the plug told the moves, no question reaching a plug with NULL). Retired (maintainer 2026-12-13 left the decision to the main session: plans/v0627-rust/DECISIONS.md 'Gate 2: the three Python-only parts of the --held proof'): whether NULL's Guarded is entered at all - not observable from outside",
+  "reviewed": "2026-12-13 seat held2: reproduced `cargo test --locked -p car-engine --test twin_null_never_told` (in rust/, every CAR_NO_REAL_* guard and CAR_NO_POWER_ACTION set): 1 passed, rc 0; and `tests/rustdiff/run.py --build -v --reference v0.6.26 --reference-python bundled --no-skips -k test_continuation_text_fallback -k EnginePlugDiff.test_null_is_never_told` (detached): Ran 2, OK, 0 DIFFER - EnginePlugDiff.test_null_is_never_told ok (22 steps equal, both end recovered, 5 moves told the plug, none with NULL). The Python test's assertions - recovered with NULL and with a plug, the plug told moves (calls not empty) - are held by the diff; 'NULL never among the told' by the twin's guard (told only where the plug is not NULL) and the diff's no plug question with NULL; whether NULL's Guarded is entered at all is the retired part, as the entry says"
  },
  "test_python315_lazy.SameWithAndWithoutTests.test_every_table_of_every_module_is_the_same": {
   "kind": "RETIRED",
@@ -207,7 +210,8 @@
  },
  "test_single_rules.Utf8Tests.test_the_mcp_server_states_it_on_both_streams_and_tolerates_only_a_missing_method": {
   "kind": "HELD-ELSEWHERE",
-  "by": "rust/crates/car-control/tests/twin_utf8_streams.rs the_mcp_server_writes_utf8_lines_and_reads_a_crlf_line_as_its_line, the_bridge_reads_and_writes_utf8_lines (UTF-8 out, '\n' line ends, a '\r\n' and a lone '\r' line read; the refusal part - no reconfigure, a ValueError or OSError from it - is a RETIRED candidate: no Rust stream lacks or refuses it) (the Rust core's skip names it: the Rust core reconfigures no Python stream; twin: rust/crates/car-control/tests/twin_utf8_streams.rs)"
+  "by": "rust/crates/car-control/tests/twin_utf8_streams.rs the_mcp_server_writes_utf8_lines_and_reads_a_crlf_line_as_its_line, the_bridge_reads_and_writes_utf8_lines (UTF-8 out, LF line ends, a CRLF and a lone CR line read; the Rust core's skip names it: the Rust core reconfigures no Python stream). Retired (maintainer 2026-12-13 left the decision to the main session: plans/v0627-rust/DECISIONS.md 'Gate 2: the three Python-only parts of the --held proof'): the refusal part (a stream without reconfigure, or one whose reconfigure raises ValueError / OSError) - no Rust stream lacks or refuses it",
+  "reviewed": "2026-12-13 seat held2: reproduced `cargo test --locked -p car-control --test twin_utf8_streams` (in rust/, every CAR_NO_REAL_* guard and CAR_NO_POWER_ACTION set): 2 passed (the_mcp_server_writes_utf8_lines_and_reads_a_crlf_line_as_its_line, the_bridge_reads_and_writes_utf8_lines), rc 0. The Python test's output check (utf-8, newline LF) matches the twin's UTF-8 output with LF line ends alone; its input check (utf-8, own newline handling) matches CRLF and lone CR lines read as lines; the refusal checks (no reconfigure, ValueError, OSError) are the retired part, as the entry says. No rustdiff case is named for it"
  },
  "test_start_with_codex.PlugReasonTests.test_the_mcp_server_asks_for_the_look": {
   "kind": "HELD-ELSEWHERE",

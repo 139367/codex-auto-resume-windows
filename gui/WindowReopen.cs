@@ -1196,13 +1196,18 @@ namespace CodexAutoResume
         /// where an update asked it to close while that install's finished page stood, it answers now as any other window
         /// does (CloseForUpdate) - its record and its own close, or its unsaved changes kept and said. True where it
         /// closed: the install says nothing more and opens nothing, and the update opens it again on the new version.
+        ///
+        /// v0.6.27 final (beta.6's live acceptance, W4): true too where it answered and stayed, for unsaved changes - the
+        /// install then opens no new Dashboard and closes nothing, as a window that keeps its edits for an update never
+        /// does. Before, only a window already disposed counted, and one whose close had not disposed it yet went on to
+        /// open the new version and close.
         private bool AnsweredAfterOwn()
         {
             ownInstall = null;
             if (!askedAfterOwn) return false;
             askedAfterOwn = false;
             CloseForUpdate();
-            return IsDisposed;
+            return true;
         }
 
         /// A request this window did not answer (CloseForUpdate returned early): it listens again once the installer has
@@ -1344,8 +1349,18 @@ namespace CodexAutoResume
             // finished page stands - nothing of the run is lost by closing it. Left open, it kept the next update waiting
             // its 10 + 20 seconds on "Closing the Dashboard" and then said a window could not be closed. The page closes,
             // and once its install has returned the window answers as any other does (AnsweredAfterOwn).
+            //
+            // v0.6.27 final (beta.6's live acceptance, W4): only for a later update that runs now - an installer holds its
+            // lock from its start to its end (InstallationRunsNow). The run this window started has ended, and its
+            // installer with it; anything else heard now is no update, and the finished page stands until the person
+            // closes it, the request left to be heard again (updateRearm).
             if (updatingHere && OwnRunEnded(ownInstall))
             {
+                if (!InstallationRunsNow())
+                {
+                    updateRearm = true;
+                    return;
+                }
                 askedAfterOwn = true;
                 ownInstall.Close();
                 return;

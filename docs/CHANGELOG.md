@@ -1,5 +1,46 @@
 # Changelog
 
+## v0.6.27-beta.7 — One Dashboard after an update, and lists that never flash black
+
+> **What the sixth beta's live check found, fixed.** An update that had to close an open Dashboard ends with one Dashboard again, History's and Pending's lists no longer flash black when you switch to them, and the finished page of an update stays until you close it.
+
+**Kind:** Bug fixes
+
+[The commits in this pre-release](https://github.com/songyb111-gachon/codex-auto-resume-windows/compare/v0.6.27-beta.6...v0.6.27-beta.7)
+
+**A pre-release: the eighth of v0.6.27.** It is a GitHub pre-release, so `releases/latest` stays v0.6.26. An installation is offered it
+by *Check for updates* where pre-releases are offered - the check asks first and says it is tested less - and *Install another
+version...* lists it, in the edition you pick. It is a beta because it carries things you can notice, all of them what the live check
+of the sixth beta found. It runs on the alpha's Rust core, and like the alpha it is not signed. Both editions change in the first
+group; the second is the advanced edition's alone.
+
+**From v0.6.26, the alpha and the first six betas.** All of them install it as they install the sixth beta, keeping your settings,
+history, armed choices and waiting recoveries.
+
+**Going back.** Nothing that v0.6.26, the alpha or the first six betas read changes shape; *Install another version...* takes you
+back with everything kept.
+
+**Known in this beta.** While it runs, the watcher's memory grows slowly, by about 6.5 MiB a day, and starts again from its usual size
+each time the watcher starts. The sixth beta has the same growth; the fix is being made for the final.
+
+### Both editions
+
+- **An update that had to close an open Dashboard now ends with exactly one Dashboard,** the one opened again where it was, instead of
+  two on top of each other.
+- **History's and Pending's column headers no longer flash black for a moment when you switch to them,** during the Dashboard's load
+  or after it.
+- **Switching to History or Pending while the Dashboard is still loading no longer shows the list's column headings, or an empty
+  scroll bar under the rows, as a dark strip for a moment.**
+- **The finished page of *Install another version...* and of an update now stays until you close it,** even when the Dashboard under
+  it is minimized or another program asks it to close; only a later update that is really running still closes it.
+- **The *Worked here* line of the Codex compatibility card in Diagnostics shows "-" wherever the log cannot place a recovery** on a
+  version of Codex, and keeps "none yet" for a version the log shows nothing was recovered on.
+
+### Advanced edition
+
+- **The *Switch the Codex account* card no longer starts a short Codex process every few seconds while it is open.** It asks Codex
+  again when the sign-in changes or after 30 seconds.
+
 ## v0.6.27-beta.6 — A setup that logs every run, a stop that stops, and what worked here for each feature
 
 > **Sturdier setup and stops, a readable record.** This last beta before the final logs every run of the setup program, makes a stop asked in the watcher's first moments stop, and, in the advanced edition, shows what each narrowed feature did on your Codex.

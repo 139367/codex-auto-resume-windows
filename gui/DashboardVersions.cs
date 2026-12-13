@@ -564,8 +564,10 @@ namespace CodexAutoResume
             window.ShowDialog(this);
             // WinForms ends a modal window's loop once the window is hidden, with no close asked - the Dashboard
             // minimized under it hid it (v0.6.18 acceptance, B2). The pick follows its run to the end all the same: this
-            // window back as it was, and the setup window shown again, until the installer has ended.
-            while (window.Running && !window.IsDisposed)
+            // window back as it was, and the setup window shown again, until the installer has ended - and, since the
+            // v0.6.27 final (beta.6's live acceptance, W4), until its finished page was closed, not only hidden (Shut): a
+            // page whose loop ended so was taken as closed, and this window opened the new version and closed.
+            while (!window.Shut && !window.IsDisposed && !IsDisposed)
             {
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                 window.ShowDialog(this);
@@ -574,8 +576,13 @@ namespace CodexAutoResume
             updatingHere = false;
             UpdatingPage = null;
             SetBusy(false);
-            // Decision 15: another update asked this window to close while the finished page stood - it has closed for it.
-            if (AnsweredAfterOwn()) return;
+            // Decision 15: another update asked this window to close while the finished page stood - it has answered it, closed
+            // or kept for its unsaved changes; either way nothing more is opened or closed here, and the card says what it said.
+            if (AnsweredAfterOwn())
+            {
+                if (!IsDisposed) diagUpdate.Text = shown;
+                return;
+            }
             // The window stays until the run has ended (InstallerWindow.OnFormClosing); only Windows ending the session
             // closes it sooner, and then the bootstrap may still be at work: said so, never as a failure with nothing
             // under it (v0.6.18 acceptance).

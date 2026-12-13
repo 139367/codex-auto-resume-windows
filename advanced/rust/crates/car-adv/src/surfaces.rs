@@ -208,6 +208,10 @@ pub struct World {
     pub token: Arc<dyn Fn() -> String + Send + Sync>,
     /// `codex/account.read(paths)`: the account signed in, as Codex says it (an app-server session of its own).
     pub account_read: PathsFn<Value>,
+    /// Seat v23w2 (V26): what the account card's read comes from, written out - the Codex home and the stamps of its
+    /// sign-in file and config - or None where it cannot be told; the card shows a read Codex answered again while this
+    /// stays the same (`control::account::card_read`). None in a world that cannot say it: every read asks Codex.
+    pub account_stamp: Option<PathsFn<Option<String>>>,
     /// `codex/account.switch(paths)`: Codex's own sign-out and sign-in, and what it came to.
     pub account_switch: PathsFn<&'static str>,
     /// `codex/restart.busy(paths)`: why Codex may not be restarted now.
@@ -285,6 +289,7 @@ impl World {
             addresses: None,
             token: Arc::new(String::new),
             account_read: Arc::new(|_| crate::codex::account::parse(&Value::Null)),
+            account_stamp: None,
             account_switch: Arc::new(|_| crate::codex::account::FAILED),
             restart_busy: Arc::new(|_| vec![crate::codex::restart::UNKNOWN]),
             restart_run: Arc::new(|_| (crate::codex::restart::FAILED, None)),
@@ -1490,41 +1495,4 @@ fn measure_verdict(runtime: &Runtime, measurement: &Value, verdict: &Value, note
 }
 
 #[cfg(test)]
-mod proxy5j2_environ_tests {
-    use super::*;
-
-    #[test]
-    fn a_said_environment_is_read_in_place_of_this_process_s_own() {
-        let korean: HashMap<String, String> =
-            [("CODEX_AUTO_RESUME_LANG".to_owned(), "ko".to_owned())].into();
-        assert_eq!(
-            with_environ(Some(korean), || locale(&Value::from("system"))),
-            "ko"
-        );
-        let posix: HashMap<String, String> = [("LANG".to_owned(), "ja_JP.UTF-8".to_owned())].into();
-        assert_eq!(
-            with_environ(Some(posix), || locale(&Value::from("system"))),
-            "ja"
-        );
-        // a named language is the window's, whatever the environment says
-        let korean: HashMap<String, String> =
-            [("CODEX_AUTO_RESUME_LANG".to_owned(), "ko".to_owned())].into();
-        assert_eq!(
-            with_environ(Some(korean), || locale(&Value::from("de"))),
-            "de"
-        );
-    }
-
-    #[test]
-    fn the_said_environment_ends_with_its_call() {
-        let korean: HashMap<String, String> =
-            [("CODEX_AUTO_RESUME_LANG".to_owned(), "ko".to_owned())].into();
-        with_environ(Some(korean), || {
-            with_environ(None, || {
-                assert!(ENVIRON.with(|held| held.borrow().is_none()));
-            });
-            assert!(ENVIRON.with(|held| held.borrow().is_some()));
-        });
-        assert!(ENVIRON.with(|held| held.borrow().is_none()));
-    }
-}
+mod proxy5j2_environ_tests;

@@ -1836,6 +1836,18 @@ namespace CodexAutoResume
             }
         }
 
+        /// v0.6.27 final (seat hdr2): the name of the page `control` is on ("-" for none), for the header paints' trace
+        /// (CODEX_AR_HEADER_TRACE, SoftList) alone.
+        internal static string PageOfAny(Control control)
+        {
+            var form = control.FindForm() as SettingsForm;
+            if (form == null) return "-";
+            for (Control up = control; up != null; up = up.Parent)
+                foreach (KeyValuePair<string, Control> page in form.pages)
+                    if (page.Value == up) return page.Key;
+            return "-";
+        }
+
         /// A page, built the first time it is shown. Building all five before the first screen
         /// cost 75-290 ms, for pages most openings never visit. A page built after a snapshot has
         /// arrived is given that snapshot at once, so it never shows its placeholders.

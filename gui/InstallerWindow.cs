@@ -72,6 +72,8 @@ namespace CodexAutoResume
 
         private string page;
         private bool running, unconfirmed, previousRunning, closingAsked;
+        // Closed, not only hidden (Shut).
+        private bool shut;
         // v0.6.24 final (the maintainer, 2026-11-19): the log is shown from the start, under the Progress page's steps, and the
         // toggle hides it. A person's choice is the run's own - a window is made again for the next run - and lives only here.
         private bool logShown = true;
@@ -127,6 +129,10 @@ namespace CodexAutoResume
 
         /// The exit code of the run, or int.MinValue where none ran (the window was closed before it started).
         internal int Code { get { return code; } }
+
+        /// Whether the window was closed - by a person, by a run that closes it, or for an update (OnFormClosed) - and not
+        /// only hidden: WinForms ends a modal window's loop once it is hidden too, with no close (v0.6.27 final, W4).
+        internal bool Shut { get { return shut; } }
 
         /// Whether the person left "Open the Dashboard" on, for a run that succeeded.
         /// An update opens the new Dashboard by itself: the Dashboard it was started from ran before it (v0.6.16).
@@ -1364,12 +1370,16 @@ namespace CodexAutoResume
         /// The Dashboard minimized under the window - by a person's Show desktop, or by another program - hides the
         /// windows it owns (WM_SHOWWINDOW, SW_PARENTCLOSING), and WinForms ends a modal window's loop once it is
         /// hidden, with no close asked: the run went on unseen (v0.6.18 acceptance, B2). While it runs, the window
-        /// stays where it is instead.
+        /// stays where it is instead - and, shown modally over the Dashboard, on its finished page too.
         protected override void WndProc(ref Message m)
         {
             // v0.6.24: the window's own caption first (gui/SoftChrome.cs): its frame, what the pointer is over, its buttons.
             if (chrome != null && chrome.Intercept(ref m, PassOn)) return;
-            if (m.Msg == WM_SHOWWINDOW && running && m.WParam == IntPtr.Zero && m.LParam.ToInt64() == SW_PARENTCLOSING)
+            // v0.6.27 final (beta.6's live acceptance, W4): and the finished page of a run its owner waits on (Modal) stays as
+            // well - hidden, its loop ended with no close and the Dashboard took the page as closed: it opened the new
+            // version and closed, the page unread.
+            if (m.Msg == WM_SHOWWINDOW && (running || Modal) && m.WParam == IntPtr.Zero &&
+                m.LParam.ToInt64() == SW_PARENTCLOSING)
             {
                 m.Result = IntPtr.Zero;
                 return;
@@ -1559,6 +1569,15 @@ namespace CodexAutoResume
             // WM_CLOSE from another program arrives as TaskManagerClosing, and the Dashboard's own closing as
             // FormOwnerClosing. v0.6.18 acceptance: an older installer, run by Install another version..., closed the
             // pick's window part-way that way - the run went on unseen and the pick said it had failed.
+            // v0.6.27 final (beta.6's live acceptance, W4): the finished page of a run the Dashboard waits on (Modal) is the
+            // person's to close - its own buttons, its caption, Alt+F4 - or Windows' as the session ends. A raw WM_CLOSE from
+            // another program (TaskManagerClosing) or the Dashboard's own closing (FormOwnerClosing) leaves it standing.
+            if (!running && Modal && !flow.ClosesWhenDone &&
+                (e.CloseReason == CloseReason.TaskManagerClosing || e.CloseReason == CloseReason.FormOwnerClosing))
+            {
+                e.Cancel = true;
+                return;
+            }
             if (running && e.CloseReason != CloseReason.WindowsShutDown)
             {
                 e.Cancel = true;
@@ -1582,6 +1601,7 @@ namespace CodexAutoResume
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            shut = true;
             answered.Set();
             base.OnFormClosed(e);
         }

@@ -189,6 +189,40 @@ namespace CodexAutoResume
             }
         }
 
+        /// Whether an installation runs now (WindowReopen's CloseForUpdate, v0.6.27 final): the installer's lock - the one
+        /// Repair takes above, which install.ps1, the bootstrap and the setup programs hold from their start to their end
+        /// (an update, a repair, an uninstall, a setup program's run) - is held by someone else. The window's look is
+        /// LookAtInstallLock; a test puts a look at a lock of its own name here (InstallLockHeld), never the real one.
+        internal static Func<bool> InstallationRunsNow = LookAtInstallLock;
+
+        /// The installer's lock by its own name, looked at as the compatibility refresh looks (DashboardCompat,
+        /// RunCompatibilityRefresh) - taken and let go at once, never kept. Nothing here throws: a lock that cannot be
+        /// looked at is no installation.
+        private static bool LookAtInstallLock()
+        {
+            try
+            {
+                using (var gate = new System.Threading.Mutex(false, "Local\\CodexAutoResume.Install"))
+                {
+                    bool held = InstallLockHeld(gate);
+                    return held;
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// Whether `gate` is held by someone else: taken and let go at once where it is free; an abandoned lock is a
+        /// holder that is gone, so it is free.
+        internal static bool InstallLockHeld(System.Threading.Mutex gate)
+        {
+            bool free;
+            try { free = gate.WaitOne(0); }
+            catch (System.Threading.AbandonedMutexException) { free = true; }
+            if (!free) return true;
+            gate.ReleaseMutex();
+            return false;
+        }
+
         /// The last few lines setup printed, which is where it says what went wrong. The
         /// line naming the installation folder is dropped: it is the one line that is a
         /// path rather than a reason.
@@ -357,10 +391,29 @@ namespace CodexAutoResume
                 }, null, Font);
             ownInstall = window;
             window.ShowDialog(this);
+            // v0.6.27 final (beta.6's live acceptance, W4): as Install another version... follows its window (InstallPick) -
+            // hidden with the Dashboard minimized under it, WinForms ends its loop with no close: shown again, this window
+            // back as it was, until it was closed (Shut). Taken as closed, an update's finished page went unread and this
+            // window opened the new version and closed.
+            while (!window.Shut && !window.IsDisposed && !IsDisposed)
+            {
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                window.ShowDialog(this);
+            }
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             updatingHere = false;
             UpdatingPage = null;
-            // Decision 15: another update asked this window to close while the finished page stood - it has closed for it.
-            if (AnsweredAfterOwn()) return;
+            // Decision 15: another update asked this window to close while the finished page stood - it has answered it, closed
+            // or kept for its unsaved changes. Kept, the card is free again and says what the check found; nothing is opened.
+            if (AnsweredAfterOwn())
+            {
+                if (!IsDisposed)
+                {
+                    SetBusy(false);
+                    diagUpdate.Text = UpdateFact(answer, from, to);
+                }
+                return;
+            }
             // v0.6.26: handed over to the release's own setup program, which opens the new version's Dashboard as it ends:
             // this one, the old version's, closes as after an update. One that did not finish ended the window on its code, with
             // the log (HandoverCode), and the card stays as it was.

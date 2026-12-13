@@ -832,6 +832,11 @@ HELD_ARTIFACTS = (
     # the Python-core lanes Stage 1 removes
     (r"outcomes-(?:standard|advanced)-3\.\d+-\d+", "old", "dev", "python"),
     (r"outcomes-release-main-tree-\d+", "old", "main", "python"),
+    # the same standard and advanced lanes as python-lanes.yml runs them weekly on dev since beta.3 (the maintainer's answer
+    # of 2026-12-07): scripts/test_parts.py's parts on the Python core and the release's Python, so no version in the name.
+    # It has no main-tree lane: beside a tests run it shows dev's tree only, and the main view's old ids come from a
+    # side-by-side run that kept outcomes-release-main-tree (the proof says which trees the old lanes ran).
+    (r"outcomes-(?:standard|advanced)-\d+", "old", "dev", "python"),
     # the kept jobs: rust.yml's, called by test.yml, and test.yml's rest and tooling
     (r"rust-outcomes-(?:standard|advanced)-\d+", "new", "dev", "rust"),
     (r"rust-proxy-\d+", "new", "dev", "rust"),
@@ -1041,7 +1046,8 @@ def held(paths, ledger_path: str | None = None, report: str | None = None) -> in
     old, new, intended, reach, read = held_read(paths)
     if not old:
         raise Refused("no outcomes of an old Python-core lane in %s: a side-by-side run keeps them as "
-                      "outcomes-<edition>-<python>-<part> and outcomes-release-main-tree-<part>" % ", ".join(map(str, paths)))
+                      "outcomes-<edition>-<python>-<part> and outcomes-release-main-tree-<part>, python-lanes.yml as "
+                      "outcomes-<edition>-<part>" % ", ".join(map(str, paths)))
     if not new:
         raise Refused("no outcomes of a kept job in %s" % ", ".join(map(str, paths)))
     ledger = held_ledger(ledger_path)
@@ -1062,8 +1068,12 @@ def held(paths, ledger_path: str | None = None, report: str | None = None) -> in
                 job.startswith("outcomes-") for job in jobs) else "not measured")
             by_reach[kind] = by_reach.get(kind, 0) + 1
     gains = sorted(set(new) - set(old))
-    say("read %d outcomes files; the old lanes ran %d test ids (%d with their edition and tree)" % (
-        len(read), len({key[0] for key in old}), len(old)))
+    trees = sorted({key[2] for key in old})
+    say("read %d outcomes files; the old lanes ran %d test ids (%d with their edition and tree) on %s" % (
+        len(read), len({key[0] for key in old}), len(old), " and ".join("%s's tree" % tree for tree in trees)))
+    if "main" not in trees:
+        say("  no old lane ran main's tree here: this run proves dev's tree only; main's needs a run that kept "
+            "outcomes-release-main-tree")
     say("held by a kept job, same edition, same tree: %d (%s)" % (
         tally.get("HELD", 0), ", ".join("%s %d" % (job, number) for job, number in sorted(by_job.items()))))
     say("  what they reached there (tests/rustdiff/reach.py): %s" % ", ".join(
@@ -1081,7 +1091,7 @@ def held(paths, ledger_path: str | None = None, report: str | None = None) -> in
         say("  ... and %d more (--held-report has every one)" % (len(findings) - 300))
     if report:
         Path(report).write_text(json.dumps({
-            "read": read, "tally": tally, "held_by_job": by_job, "held_by_reach": by_reach,
+            "read": read, "trees": trees, "tally": tally, "held_by_job": by_job, "held_by_reach": by_reach,
             "ids": [{"id": key[0], "edition": key[1], "tree": key[2], "was": sorted(old[key]),
                      "verdict": verdicts[key][0], "where": verdicts[key][1], "reach": reach.get(key)}
                     for key in sorted(old)],

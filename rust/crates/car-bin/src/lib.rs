@@ -337,29 +337,128 @@ fn open_dashboard() {
     let Some(home) = install_home() else {
         return;
     };
+    let _ = open_dashboard_in(&home, std::env::vars_os().collect());
+}
+
+/// The variable through which the bootstrap tells the installer which Dashboard waits for the update (its process
+/// id): the installer's close step spares that window, and it closes itself once this program has ended.
+pub const UPDATING_DASHBOARD: &str = "CODEX_AUTO_RESUME_UPDATING_DASHBOARD";
+
+/// What [`open_dashboard_in`] did with the installation's Dashboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DashboardOpen {
+    /// The installation has no `CodexAutoResumeSettings.exe`: nothing to open.
+    NotInstalled,
+    /// A window of that program that is open took the request to come forward where it is.
+    CameForward,
+    /// A process runs that program already - one still starting, with no window to ask yet: it shows itself.
+    RunsAlready,
+    /// None was open or starting, so one was started.
+    Started,
+    /// None was open or starting, and starting one failed (no failure of the install).
+    NotStarted,
+}
+
+/// The new Dashboard at the end of an install that succeeded, opened ONCE, as the setup window's Finish and the
+/// Dashboard's own update open it (gui/HostApp.cs, HandOver.OpenOnce): a window of the installation's program that is
+/// open comes forward where it is; a process that runs that program already - with or without a window yet - is left
+/// to show itself; only where neither is found is one started, on the page the Dashboard that started the update stood
+/// on ([`UPDATING_PAGE`]).
+///
+/// v0.6.27 final (beta.6's live acceptance, result 2, R5): an update closed a Dashboard (install.ps1's close step) and
+/// install.ps1 opened it again where it was (Open-ClosedDashboard: its page, section and bounds, `--after-update`) just
+/// before it ended; half a second later this program started one more, by its file and a page alone. Neither window was
+/// on screen yet, so neither start found the other to hand over to (a window takes an open request only once it is
+/// shown, gui/WindowReopen.cs TakeOpenRequest), and two Dashboards stood on the same rectangle. install.ps1 has always
+/// ended before this runs, so the window it opened again already runs here - however close the two starts are - and it
+/// is the one kept: asked to come forward where it is, never on this program's page.
+///
+/// The Dashboard waiting for the update ([`UPDATING_DASHBOARD`]) is never taken for one: it closes as this ends. The
+/// update moved its program aside (`CodexAutoResumeSettings.exe.old-<stamp>`), so it is not this file anyway; it is
+/// left out by its process id as well. `environment` is this program's: the new window's, less the two words that were
+/// the bootstrap's.
+pub fn open_dashboard_in(home: &Path, environment: Vec<(OsString, OsString)>) -> DashboardOpen {
     let dashboard = home.join("CodexAutoResumeSettings.exe");
     if !dashboard.is_file() {
-        return;
+        return DashboardOpen::NotInstalled;
     }
     // The waiting Dashboard's process id is the bootstrap's word to the installer, and the page it stood on this
     // program's: neither is the new window's.
     let mut page = None;
-    let env: Vec<(OsString, OsString)> = std::env::vars_os()
+    let mut updating = None;
+    let env: Vec<(OsString, OsString)> = environment
+        .into_iter()
         .filter(|(name, value)| {
             let name = name.to_string_lossy();
             if name.eq_ignore_ascii_case(UPDATING_PAGE) {
                 page = page_word(&value.to_string_lossy());
                 return false;
             }
-            !name.eq_ignore_ascii_case("CODEX_AUTO_RESUME_UPDATING_DASHBOARD")
+            if name.eq_ignore_ascii_case(UPDATING_DASHBOARD) {
+                updating = value.to_string_lossy().trim().parse::<u32>().ok();
+                return false;
+            }
+            true
         })
         .collect();
-    let mut argv = vec![dashboard.to_string_lossy().into_owned()];
+    let exe = dashboard.to_string_lossy().into_owned();
+    if came_forward(&exe, updating) {
+        return DashboardOpen::CameForward;
+    }
+    if dashboard_runs(&exe, updating) {
+        return DashboardOpen::RunsAlready;
+    }
+    let mut argv = vec![exe];
     argv.extend(page);
     let spawn = Spawn::new(argv).with_env(env).with_cwd(home);
     // Detached: the window outlives this program and inherits none of its caller's pipes (review install2 B1, the
     // audit of every start that outlives its caller).
-    let _ = SystemStarter.start_detached(&spawn, false);
+    match SystemStarter.start_detached(&spawn, false) {
+        Ok(_) => DashboardOpen::Started,
+        Err(_) => DashboardOpen::NotStarted,
+    }
+}
+
+/// True when a window of the program `exe` that is open - in a process other than `besides` - took the request to come
+/// forward where it is (car-platform's handover, as `handover::hand_over` asks it with no page). Refused, and recorded,
+/// where the Rust lane's launch guard is set (`realworld::NO_REAL_LAUNCH`).
+fn came_forward(exe: &str, besides: Option<u32>) -> bool {
+    use car_platform::handover;
+    if car_platform::realworld::hand_over_refused(exe, None, None) {
+        return false;
+    }
+    let text = handover::request_text(None, None);
+    handover::windows_of(exe)
+        .into_iter()
+        .filter(|(_, pid)| Some(*pid) != besides)
+        .any(|(window, pid)| handover::ask(window, pid, &text))
+}
+
+/// Whether a process other than this one and `besides` runs the program `exe` - that very file, by its full path in one
+/// spelling - whether or not it has a window yet (HandOver.RunsAlready, gui/HostApp.cs). A program of the same name
+/// elsewhere - another installation, the archive's own window program, a Dashboard whose program an update moved aside
+/// - is not it. Where the process list cannot be read, none runs.
+pub fn dashboard_runs(exe: &str, besides: Option<u32>) -> bool {
+    use car_platform::handover::spelled;
+    let target = spelled(exe);
+    let Some(name) = Path::new(exe)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+    else {
+        return false;
+    };
+    let Ok(found) = car_platform::kernel::processes_named(&[name.as_str()], &[]) else {
+        return false;
+    };
+    let own = std::process::id();
+    found.into_iter().any(|process| {
+        process.pid != own
+            && Some(process.pid) != besides
+            && process
+                .path
+                .as_deref()
+                .is_some_and(|path| spelled(path) == target)
+    })
 }
 
 /// One line to stderr, or nothing where it cannot be written: never a panic.

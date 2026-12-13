@@ -36,7 +36,8 @@
     "setup-progress": "the maintainer 2026-12-10 (DECISIONS.md, the answers to the waiting list, decision 5; the beta.3 live check's finding 2): while codex-auto-resume-setup.exe installs an update handed over to it, the archive's window program shows a small installer window (InstallerHandover in gui/InstallerFlow.cs and gui/SetupHandover.cs, seat setupsmall); a tag file that counts or lists the window's types and sources names its two new types and its file, every assertion kept",
     "codex-wait": "the maintainer 2026-12-10 (DECISIONS.md, the answers to the waiting list, decision 6; the beta.3 live check's finding 5): the uninstall waits at most five minutes for codex plugin list --json, shows that wait as a step of its own and says on its Finish page what a plugin left registered needs (seat setupsmall); three installer words join every catalog (installer.step.codex_wait, installer.steps.codex_wait, installer.done.plugin_left), and a tag file that holds a whole catalog carries them, every tag string kept",
     "setupfive": "the maintainer 2026-12-11 (DECISIONS.md, the final split in two and beta.6 as the last beta: beta.6 carries the setup/uninstall five; DEFERRED.md section 0-3; the beta.2 live acceptance's second round, note 4): a reinstall of the advanced edition over data an advanced installation kept says its features come back as they were left, not that each starts off (seat setupfive); one installer word joins every catalog (installer.options.advanced_help_kept), and a tag file that holds a whole catalog carries it, every tag string kept",
-    "tests-rust-centred": "maintainer 2026-12-06 (DECISIONS.md 'Tests Rust-centred', T1/T2/T7/T10; seat gate, v0.6.27-beta.3): test.yml, the README badge's workflow, becomes the Rust gate - it calls rust.yml (the suite on the Rust core in each edition's lane, the advanced proxy, and on main's tree too), runs the release lane's files no Rust job runs on both trees and one tooling job on the newest Python - and the Python-core lanes leave CI once `scripts/test_parts.py --held` proves every test id they ran is held; a tag test that pins test.yml's or python_support.json's shape reads the new shape, every assertion on what gates a merge kept or made stricter (it continues first-beta-release, 2026-12-04)"
+    "tests-rust-centred": "maintainer 2026-12-06 (DECISIONS.md 'Tests Rust-centred', T1/T2/T7/T10; seat gate, v0.6.27-beta.3): test.yml, the README badge's workflow, becomes the Rust gate - it calls rust.yml (the suite on the Rust core in each edition's lane, the advanced proxy, and on main's tree too), runs the release lane's files no Rust job runs on both trees and one tooling job on the newest Python - and the Python-core lanes leave CI once `scripts/test_parts.py --held` proves every test id they ran is held; a tag test that pins test.yml's or python_support.json's shape reads the new shape, every assertion on what gates a merge kept or made stricter (it continues first-beta-release, 2026-12-04)",
+    "final-fixes": "the v0.6.27 final's fixes from the beta.6 live check go into the final (maintainer 2026-12-12: beta.6 is the last beta; after its check the final ships)"
   },
   "classes": {
     "W-i": "the input or anchor follows a maintainer-decided interface change; every behavioural assertion is kept",
@@ -609,10 +610,11 @@
         "1a2c262ac",
         "e524793c2",
         "c96670d9a",
-        "fe34802b4"
+        "fe34802b4",
+        "12a0bed14"
       ],
-      "sha256": "3b54a8946d22f575b6cd8946c7b26e5c11ceeb09165da69bcf97b85b2f668cf4",
-      "keeps": "the tag's checks, and v0.6.26 and the v0.6.27 pre-releases through beta.5 join the shipped tags whose changelog entries must exist (stricter)"
+      "sha256": "a01dd1215b91388332eb3c418ef7cb055ee486ec83d198069719cc30743a1a4f",
+      "keeps": "the tag's checks, and v0.6.26 and the v0.6.27 pre-releases through beta.6 join the shipped tags whose changelog entries must exist (stricter)"
     },
     "tests/test_remote_debug_off.py": {
       "class": "W-d",
@@ -841,10 +843,11 @@
         "d0da80e95",
         "93a38d8d4",
         "68f499ad4",
-        "3deb42a69"
+        "3deb42a69",
+        "9fb3be16b"
       ],
-      "sha256": "311a0275006d0f33061850c9cfa0ff759560bb9d18b14c672faeec5ce16478f2",
-      "keeps": "every tag check of the runner, release.yml and sync-ko.yml; release.yml's test job is the rest in 2 parts, its build needs [rust, test]; test.yml keeps every part's outcomes apart from its seconds, its rest's seconds reach the release lane's table, and HeldTests hold --held (every old test id held with its edition on its tree, or a finding; a skipped subtest or setUpClass held only by its whole test or class passing, a ledger holder only once reviewed, and tests/held_ledger.json naming what each skip names); from the switch (B) the parts, seconds, names and main-tree checks read test.yml's rest (both trees, the main half stripped as a promotion does), a dev run is at most 40 jobs with rust.yml's, and the Korean sync's splitter runs the Rust lane first; and (commit C, 2026-12-07) the refresh's part counts are read past the share argument; and (onewindowpython, kept from dev) the matrix reader evaluates a job's PARTS expression per edition and Python as GitHub expands it, while test.yml's 3.13/3.14/3.15 matrix it read went with the switch (seat gate2int)",
+      "sha256": "bfd2a4b1cb183c95d32acd3f2a10915056185845bd8cf00aae5fefec99a2fba2",
+      "keeps": "every tag check of the runner, release.yml and sync-ko.yml; release.yml's test job is the rest in 2 parts, its build needs [rust, test]; test.yml keeps every part's outcomes apart from its seconds, its rest's seconds reach the release lane's table, and HeldTests hold --held (every old test id held with its edition on its tree, or a finding; a skipped subtest or setUpClass held only by its whole test or class passing, a ledger holder only once reviewed, and tests/held_ledger.json naming what each skip names); from the switch (B) the parts, seconds, names and main-tree checks read test.yml's rest (both trees, the main half stripped as a promotion does), a dev run is at most 40 jobs with rust.yml's, and the Korean sync's splitter runs the Rust lane first; and (commit C, 2026-12-07) the refresh's part counts are read past the share argument; and (onewindowpython, kept from dev) the matrix reader evaluates a job's PARTS expression per edition and Python as GitHub expands it, while test.yml's 3.13/3.14/3.15 matrix it read went with the switch (seat gate2int); and (seat held2, gate 2, 2026-12-13) HeldTests add a python-lanes.yml outcomes rule (outcomes-<edition>-<part>: the old lanes on dev's tree, the report naming the trees a run proves) and its artifact names to the every-artifact-has-a-rule check - an addition only, every assertion kept",
       "also": [
         "maintainerword"
       ]
@@ -3192,6 +3195,15 @@
       ],
       "keeps": "every tag check; from the switch (B) the time limits are test.yml's rest (150) and tooling (30) and sync-ko's fetch (15) where the Python test and main-tree jobs were, and the durations comment names the counts the refresh passes; and (commit C, the maintainer's 2026-12-07 answer) python-lanes.yml's lanes 150 and start 5",
       "sha256": "9ed8cc5731413ce6fe0b77030e8a714d8baec5ef3c389dc16115bd87db084052"
+    },
+    "tests/test_gui_pick_hidden.py": {
+      "class": "W-i",
+      "decision": "final-fixes",
+      "commits": [
+        "51bc53b43"
+      ],
+      "sha256": "701ebd4f9dc122d9e6c18a60628958857a0dbdb9bf1bdaaf6ee04b8e3f38bb27",
+      "keeps": "every test and assertion is the tag's; two anchors follow the changed source (W4, seat w4fin): the pick follows its window until it was closed (while (!window.Shut && !window.IsDisposed && !IsDisposed)) where it followed it while its run went on, and the owner-hide guard holds on the finished page too ((running || Modal), its line read in two parts) - the order and every check after them kept"
     }
   },
   "restored": {},
