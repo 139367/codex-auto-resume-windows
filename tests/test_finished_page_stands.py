@@ -81,7 +81,12 @@ $FlowType = $assembly.GetType('CodexAutoResume.InstallerFlow', $true)
 $WindowType = $assembly.GetType('CodexAutoResume.InstallerWindow', $true)
 $WordsType = $assembly.GetType('CodexAutoResume.InstallerWords', $true)
 $FormType = $assembly.GetType('CodexAutoResume.SettingsForm', $true)
-$FormType.GetField('InstallLockName', $any).SetValue($null, $env:CAR_LOCK)
+# A look at a lock of the test's own name through the window's own look (InstallLockHeld), never the real installer's.
+$held = $FormType.GetMethod('InstallLockHeld', $any)
+$FormType.GetField('InstallationRunsNow', $any).SetValue($null, [Func[bool]]{
+    $gate = [System.Threading.Mutex]::new($false, $env:CAR_LOCK)
+    try { [bool]$held.Invoke($null, [object[]]@([System.Threading.Mutex]$gate)) } finally { $gate.Dispose() }
+})
 $words = $WordsType.GetConstructors($any)[0].Invoke([object[]]@($null, 'en'))
 function NewOwn($running, $code) {
     $flow = $FlowType.GetConstructors($any)[0].Invoke([object[]]@('update', 'C:\Users\ExampleUser\.codex-auto-resume',
@@ -93,8 +98,8 @@ function NewOwn($running, $code) {
     $WindowType.GetField('code', $any).SetValue($window, [int]$code)
     $window
 }
-$runs = $FormType.GetMethod('InstallationRunsNow', $any)
-function Runs { [bool]$runs.Invoke($null, [object[]]@()) }
+$runs = $FormType.GetField('InstallationRunsNow', $any).GetValue($null)
+function Runs { [bool]$runs.Invoke() }
 function Asked($own) {
     $form = [System.Runtime.Serialization.FormatterServices]::GetUninitializedObject($FormType)
     $FormType.GetField('updatingHere', $any).SetValue($form, $true)
@@ -204,11 +209,15 @@ class SourceTests(unittest.TestCase):
         kept = branch[branch.index("if (!InstallationRunsNow())"):branch.index("askedAfterOwn = true;")]
         self.assertIn("updateRearm = true;", kept)
         self.assertIn("return;", kept)
-        runs = guiscan.member_body("SettingsForm", "InstallationRunsNow")
-        self.assertIn("new System.Threading.Mutex(false, InstallLockName)", runs)
-        self.assertIn("gate.ReleaseMutex();", runs)
-        self.assertIn('InstallLockName = "Local\\\\CodexAutoResume.Install";',
-                      guiscan.type_body("SettingsForm", "gui/WindowReopen.cs"))
+        # The look is the installer's lock by its literal name, beside Repair's (DashboardMaintenance.cs): the window's
+        # mutex names stay readable (tests/test_gui_theme.py), and a test looks at a lock of its own through InstallLockHeld.
+        self.assertIn("InstallationRunsNow = LookAtInstallLock;", guiscan.type_body("SettingsForm", "gui/DashboardMaintenance.cs"))
+        look = guiscan.member_body("SettingsForm", "LookAtInstallLock")
+        self.assertIn('new System.Threading.Mutex(false, "Local\\\\CodexAutoResume.Install")', look)
+        self.assertIn("bool held = InstallLockHeld(gate);", look)
+        held = guiscan.member_body("SettingsForm", "InstallLockHeld")
+        self.assertIn("free = gate.WaitOne(0);", held)
+        self.assertIn("gate.ReleaseMutex();", held)
 
     def test_both_installs_follow_the_window_until_it_was_closed_and_open_nothing_after_an_answer(self):
         after = guiscan.member_body("SettingsForm", "AnsweredAfterOwn")
