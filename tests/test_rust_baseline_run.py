@@ -134,6 +134,15 @@ class RoundTests(unittest.TestCase):
         read.assert_not_called()
         self.assertIsNone(found["sample"])
 
+    def test_a_round_times_the_big_sizes_once_and_the_small_ones_often(self):
+        options = baseline_all.parse(["--out", "x"])
+        plans = baseline_all.tick_plans(options)
+        self.assertEqual([plan[0] for plan in plans], ["10,100", "1000"])
+        self.assertEqual((plans[1][1], plans[1][2]), (1, 0))
+        self.assertGreater(plans[0][1], 1)
+        none = baseline_all.parse(["--out", "x", "--big-records", ""])
+        self.assertEqual(len(baseline_all.tick_plans(none)), 1)
+
     def test_core_rows_read_the_three_rows_of_bench_host(self):
         rows = baseline_all.core_rows({"rows": [{"measure": "surfaces", "p50": 5.5}, {"measure": "start", "p50": 21.0},
                                                 {"measure": "bridge", "p50": 0.25}, {"measure": "other", "p50": 9.0}]})

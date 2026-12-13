@@ -309,18 +309,30 @@ def run_tool(arguments: list, cwd: Path, timeout: float = 3 * 3600) -> subproces
     return done
 
 
+def tick_plans(options) -> list:
+    """(records, samples, warmup, budget) of each tick run in a round: the small sizes together, then the big ones (a tick of 1,000
+    waiting records takes minutes on both sides, so a round takes one sample of it and no warm-up; ten rounds give ten)."""
+    plans = []
+    if options.records:
+        plans.append((options.records, options.tick_samples, options.tick_warmup, options.tick_budget))
+    if options.big_records:
+        plans.append((options.big_records, options.big_samples, options.big_warmup, 1.0))
+    return plans
+
+
 def tick_round(options, found: dict, number: int, scratch: Path) -> None:
-    this = {}
+    this = {engine: [] for engine in ENGINES}
     for engine in order_of(number):
-        target = scratch / ("tick-%s-%d.json" % (engine, number))
-        common_arguments = ["--fixtures", str(options.fixtures), "--records", options.records, "--samples", str(options.tick_samples),
-                            "--warmup", str(options.tick_warmup), "--budget", str(options.tick_budget), "--json", str(target)]
-        if engine == "python":
-            run_tool([sys.executable, "-X", "utf8", str(HERE / "bench_reference.py"), "tick"] + common_arguments
-                     + (["--reference", options.reference] if options.reference else []), ROOT)
-        else:
-            run_tool([str(options.harness), "bench", "tick"] + common_arguments, ROOT)
-        this[engine] = json.loads(target.read_text(encoding="utf-8"))["rows"]
+        for step, (records, samples, warmup, budget) in enumerate(tick_plans(options)):
+            target = scratch / ("tick-%s-%d-%d.json" % (engine, number, step))
+            common_arguments = ["--fixtures", str(options.fixtures), "--records", records, "--samples", str(samples),
+                                "--warmup", str(warmup), "--budget", str(budget), "--json", str(target)]
+            if engine == "python":
+                run_tool([sys.executable, "-X", "utf8", str(HERE / "bench_reference.py"), "tick"] + common_arguments
+                         + (["--reference", options.reference] if options.reference else []), ROOT)
+            else:
+                run_tool([str(options.harness), "bench", "tick"] + common_arguments, ROOT)
+            this[engine] += json.loads(target.read_text(encoding="utf-8"))["rows"]
     found["tick"].append(this)
 
 
@@ -516,13 +528,13 @@ def take_rounds(options, recorder: Recorder) -> None:
 
 def make_fixtures(options, recorder: Recorder) -> None:
     fixtures = Path(options.fixtures)
-    wanted = [int(each) for each in options.records.split(",")]
+    wanted = [int(each) for each in (options.records + "," + options.big_records).split(",") if each]
     if all((fixtures / ("records-%d" % each) / "fixture.json").is_file() for each in wanted):
         recorder.step("fixtures exist in %s: reused, not rebuilt" % fixtures)
         return
     recorder.step("the reference makes the tick fixtures in %s" % fixtures)
     run_tool([sys.executable, "-X", "utf8", str(HERE / "bench_reference.py"), "fixtures", "--out", str(fixtures), "--records",
-              options.records] + (["--reference", options.reference] if options.reference else []), ROOT)
+              ",".join(each for each in (options.records, options.big_records) if each)] + (["--reference", options.reference] if options.reference else []), ROOT)
 
 
 def build_release(recorder: Recorder) -> None:
@@ -542,10 +554,13 @@ def parse(argv=None):
     parser.add_argument("--starts", type=int, default=2, help="host starts per engine per round (default 2: 20 over ten rounds)")
     parser.add_argument("--cli-runs", type=int, default=5, help="runs of each command per engine per round (default 5: 50 over ten rounds)")
     parser.add_argument("--warmup", type=int, default=2, help="host starts per engine before the rounds, not counted")
-    parser.add_argument("--records", default="10,100,1000")
+    parser.add_argument("--records", default="10,100", help="waiting-record sizes timed with --tick-samples per round")
+    parser.add_argument("--big-records", default="1000", help="sizes timed with --big-samples per round (a tick takes minutes)")
+    parser.add_argument("--big-samples", type=int, default=1)
+    parser.add_argument("--big-warmup", type=int, default=0)
     parser.add_argument("--fixtures", default=None, help="the tick fixtures (default: OUT/fixtures); made by the reference once, never rebuilt")
-    parser.add_argument("--tick-samples", type=int, default=60)
-    parser.add_argument("--tick-warmup", type=int, default=5)
+    parser.add_argument("--tick-samples", type=int, default=30)
+    parser.add_argument("--tick-warmup", type=int, default=3)
     parser.add_argument("--tick-budget", type=float, default=30.0, help="seconds per size per side per round")
     parser.add_argument("--hour-pairs", type=int, default=10, help="watchers of each engine in the hour run (default 10)")
     parser.add_argument("--hour-seconds", type=float, default=3600.0)
