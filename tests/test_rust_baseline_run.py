@@ -140,9 +140,14 @@ class RoundTests(unittest.TestCase):
         self.assertEqual(rows, {"surfaces": 5.5, "start": 21.0, "bridge_p50": 0.25})
 
     def test_busy_programs_counts_only_the_names_that_mean_work(self):
-        listing = '"cargo.exe","1","Console","1","10 K"\n"rustc.exe","2","Console","1","10 K"\n"rustc.exe","3","Console","1","10 K"\n' \
-                  '"notepad.exe","4","Console","1","10 K"\n"python.exe","5","Console","1","10 K"\n'
+        listing = 'cargo.exe\nrustc.exe\nRustc.EXE\nnotepad.exe\npython.exe\n'
         self.assertEqual(baseline_all.busy_programs(listing), {"cargo": 1, "rustc": 2, "python": 1})
+
+    def test_the_process_list_is_read_without_starting_a_program(self):
+        names = baseline_all.process_names().lower().splitlines()
+        self.assertIn("python.exe", names)
+        text = (ROOT / "tests" / "rustdiff" / "baseline_all.py").read_text(encoding="utf-8")
+        self.assertNotIn("tasklist", text.replace("`tasklist` hung", ""))
 
     def test_the_load_readings_are_numbers_of_the_whole_pc(self):
         found = baseline_all.read_load("now")

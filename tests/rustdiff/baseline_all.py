@@ -113,15 +113,34 @@ def memory_percent() -> float:
     return float(status.load)
 
 
+def process_names() -> str:
+    """The file names of every running program, one per line (a Toolhelp snapshot: names only, no path, no command line, nothing
+    is opened). `tasklist` hung for good on a loaded PC (2026-12-14), so no program is started for this."""
+    kernel = soak._kernel()
+    names = []
+    snapshot = kernel.CreateToolhelp32Snapshot(0x2, 0)
+    if snapshot in (None, -1, ctypes.c_void_p(-1).value):
+        return ""
+    try:
+        entry = soak._Entry()
+        entry.dwSize = ctypes.sizeof(entry)
+        more = kernel.Process32FirstW(snapshot, ctypes.byref(entry))
+        while more:
+            names.append(entry.szExeFile)
+            more = kernel.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        kernel.CloseHandle(snapshot)
+    return "\n".join(names)
+
+
 def busy_programs(listing: str | None = None) -> dict:
-    """{program name: how many are running} for the names that mean work on this PC (a compiler, a build, a test run, a Codex),
-    from `tasklist` (names only, nothing is opened or signalled); `listing` is a tasklist /FO CSV /NH text, for a test."""
+    """{program name: how many are running} for the names that mean work on this PC (a compiler, a build, a test run, a Codex);
+    `listing` is the text of `process_names()`, for a test."""
     if listing is None:
-        listing = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, encoding="utf-8", errors="replace",
-                                 creationflags=common.NO_WINDOW).stdout
+        listing = process_names()
     counts = {}
     for line in listing.splitlines():
-        name = line.split('","', 1)[0].strip('"').lower()
+        name = line.strip().strip('"').lower()
         if name.endswith(".exe"):
             name = name[:-4]
         if name in BUSY_NAMES:
@@ -137,7 +156,7 @@ def read_load(label: str) -> dict:
 class Recorder:
     """The report being made: its raw data and the load readings, saved to the JSON after every step."""
 
-    def __init__(self, found: dict, path: Path, say=print):
+    def __init__(self, found: dict, path: Path, say=lambda text: print(text, flush=True)):
         self.found, self.path, self.say = found, path, say
 
     def load(self, label: str) -> None:
@@ -327,7 +346,7 @@ def core_rows(report: dict) -> dict:
 # ------------------------------------------------------------------------------------------------------------- the hour
 
 
-def hour_run(worlds: Worlds, pairs: int, after: float, every: float, first: float, say=print, clock=time.perf_counter,
+def hour_run(worlds: Worlds, pairs: int, after: float, every: float, first: float, say=lambda text: print(text, flush=True), clock=time.perf_counter,
              pause=time.sleep) -> dict:
     """`pairs` watchers of each engine at once for `after` seconds: {engine: [series of readings]}. Each watcher is on a scratch
     tree of its own; a reading is `memory.sample`'s (private, working set, handles, threads, CPU seconds, children, t)."""
@@ -405,7 +424,7 @@ def read_sizes(standard_dir: Path, advanced_dir: Path, v0626_dist: Path | None, 
     return found
 
 
-def build_abort(target: Path, say=print) -> dict:
+def build_abort(target: Path, say=lambda text: print(text, flush=True)) -> dict:
     """The release binaries of both workspaces built with `panic = "abort"`, in `target` (a folder of its own), by environment
     variable: no profile of the tree changes. {"standard": dir, "advanced": dir} of the built files."""
     out = {}
@@ -524,6 +543,7 @@ def parse(argv=None):
     parser.add_argument("--cli-runs", type=int, default=5, help="runs of each command per engine per round (default 5: 50 over ten rounds)")
     parser.add_argument("--warmup", type=int, default=2, help="host starts per engine before the rounds, not counted")
     parser.add_argument("--records", default="10,100,1000")
+    parser.add_argument("--fixtures", default=None, help="the tick fixtures (default: OUT/fixtures); made by the reference once, never rebuilt")
     parser.add_argument("--tick-samples", type=int, default=60)
     parser.add_argument("--tick-warmup", type=int, default=5)
     parser.add_argument("--tick-budget", type=float, default=30.0, help="seconds per size per side per round")
@@ -545,7 +565,7 @@ def parse(argv=None):
                         help="take one part and add it to the raw JSON already in --out (sheet: only rewrite the sheet)")
     options = parser.parse_args(argv)
     options.out = Path(options.out)
-    options.fixtures = options.out / "fixtures"
+    options.fixtures = Path(options.fixtures) if options.fixtures else options.out / "fixtures"
     options.exe = Path(options.exe) if options.exe else Path(options.core_dir) / "codex-auto-resume.exe"
     options.harness = Path(options.harness) if options.harness else Path(options.core_dir) / "car-harness.exe"
     return options
