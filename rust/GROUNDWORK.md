@@ -24253,3 +24253,50 @@ Facts read-only from the maintainer's home: `plans/v0627-beta6-v23-facts.md`.
   diffs' scripted worlds), and the switch's and the restart's own reads (`World::account_read` directly); a switch
   drops the kept read. No C# change. Test `car-adv/tests/v23w2_account_card.rs` (fails with the view reading Codex every
   time; five mutations each fail it); bridge43_starts, d15_account, acctmask_card, ntr_account, narrowtry_account pass.
+
+## Seat memfix2: the watcher host on the segment heap (branch `car-v0627-memfix2`, from dev `49f962b07`, 2026-12-14)
+
+Gate 6 of the v0.6.27 final, again: the 24-hour paired soak on beta.6's tree (`de3e0d24f`, seat memfix's host fix in it)
+answered 574 of 574 events with handles and threads flat, but the Rust watcher's private commit rose 16.0 -> 22.5 MiB
+(+6.51) against v0.6.26's +3.12 (allowed +4.12). The hourly medians climbed in a straight line, about +0.27 MiB an hour,
+with no plateau; v0.6.26's flattened.
+
+**Cause: Windows' default heap, the process heap car_core.dll allocates from.** Rust's `System` allocator and the bundled
+SQLite's `malloc` both take blocks from it. Each tick reads more as the soak's world grows: the newest records, the failed
+turns Codex keeps, the state database's pages. Those reads are freed at the end of the tick. The NT heap kept every page
+it had once committed for them, because longer-lived blocks made between two reads (SQLite's page cache, the capped
+collections) sat scattered over the same pages, so few pages were ever wholly free.
+
+Evidence (probe core `soak-probe`, a probe host with `CAR_SOAK_HOST_LEAVE` set: the runtime's own collections, as a shipped
+host has them; accelerated soak `--slot-seconds 25`, 1.5-2.5 h, scratchpad `car-v0627-memfix2/diagA..diagD`):
+
+* diagA, the tree as it is, 345 events: the process heap's committed pages 5.9 -> 10.0 MiB, what its blocks held 2.4 ->
+  3.6 MiB. In the address-space walk the growth is the heap's 2, 4 and 8 MiB segments (+1.2, +0.9, +2.1 MiB). Rust's live
+  bytes 0.32 -> 0.58 MiB and SQLite's 0.27 -> 1.09 MiB (the state connection's page cache 0.11 -> 0.93, capped at 2 MiB):
+  together about the blocks' growth, a quarter of the commit's. Rust's peak between two probe lines grew 0.47 -> 1.32 MiB
+  with the world (largest single block 64 KiB): the tick's reads. The .NET runtime's reservation went 0.30 -> 1.02 MiB in
+  the first hour and stayed there; the host hands out about 1.5 MB an hour (the probe's own lines among it).
+* diagB, `PRAGMA shrink_memory` on the state connection after every tick: the page cache seen after a tick halved; the
+  private commit's rise the same (+1.1 MiB over the windows where diagA's did +2.4 with two runs side by side).
+* diagC, `HeapSetInformation(NULL, HeapOptimizeResources)` after every tick: the same rise (+1.1 MiB). The pages are not
+  wholly free, so nothing is decommitted.
+* diagD, the probe core unchanged and the host's manifest asking for the segment heap: private commit 15.8 -> 16.2-16.6
+  MiB over 1.5 h (soak samples, 15-minute medians 15.05, 15.8, 16.0, 16.1, 16.3, 16.6, 16.2); the heap's committed pages
+  flat at 5.0-5.5 MiB from the second quarter hour while the blocks grew as before.
+
+**Fix (`9c57c71e6`).** gui/host.manifest asks for `heapType SegmentHeap` (the 2020 WindowsSettings namespace, Windows 10
+2004 and later; older Windows read nothing there and keep the default heap). The process heap is then a segment heap: the
+same blocks, and the pages a tick's reads freed go back to Windows between ticks. No Rust, no C# code and no behaviour
+changed: the same outputs, timing, retries and texts; only the heap under them. The probe-only host additions
+(`6a0ca147d`): `allocated` (every byte the runtime handed out) and `CAR_SOAK_HOST_LEAVE`.
+
+Not taken: a `shrink_memory` or `HeapOptimizeResources` call per tick (diagB, diagC: no effect), and a Rust heap trim would
+also have put car-platform's `unsafe` count past its ratchet (218).
+
+**Test.** tests/test_host_memory.py: `ManifestTests` (the element, in its namespace, inside `<windowsSettings>`) and
+`HeapTests`: a harness compiled with the host's manifest and again with the manifest without `heapType` runs 600 events of
+a growing world on the process heap (each event's reads grow and are freed, a page and four entries are kept), pauses 4 s
+as between two ticks, and reports its private memory's growth: at most 12 MiB, and under 0.7 of the default heap's
+(measured 8.8-8.9 MB against 17.6-18.7 MB); and the host as built (test_host_shell's `build_host`) carries the element.
+Mutations, each alone, all red: the element removed (the fix reverted: 3 tests fail), the value `NtHeap` (3), the element
+outside `<windowsSettings>` (2), the 2005 namespace (2), the element in the compatibility section (1: the heap test).
