@@ -392,6 +392,10 @@ GREEN = {
     "test_advanced_remote_reach.py": "Integration 15 part 2 (proxy5b4's remote card, courier api and keep with proxy5k's fleet; folder_problem's shape answered before its guarded homes are read)",
     # seat inthost (2026-12-14): the integrated host's CLI half (LAST-FILES-DESIGN H3b) is the advanced lane's stub
     "test_advanced_keep_on.py": "inthost (ReinstallTests: `cli.main([... 'install', '--edition-from', 'standard'])` with `edition.plug` patched runs the advanced lane's car-core-stub (seat coreharness: car-bin's install with car-adv's plug, `product::plug_in` over the test's --home, CAR_STUB_PLUG advanced) - car-bin decides whether to tell the plug, car-adv's Arming::edition_entered turns the home's rows off, read back through advserve; the rest proxy5f2's)",
+    # seat inthost, H3a (the maintainer's answer (a) to LAST-FILES-DESIGN section 4, 2026-12-14): the tags' old methods are
+    # the test's subject, run as on the reference lane; every v0.6.26 behaviour car-adv's
+    "test_advanced_usagestop_legacy_hold.py": "inthost H3a (v0.6.25's and v0.6.26-beta's UsageStop methods patched onto the forwarded class: the replaced tick asked with core's own view, the old errand run in core's guard; what they read of the code car-adv's - its Scoped's continuations, the base class's _mark/holding/_count - and the hold written by car-adv's state: inthost_legacy.py, advserve hooked.rs `method_call`)",
+    "test_advanced_usagestop_doubt_legacy.py": "inthost H3a (v0.6.25's UsageStop over the doubt car-adv wrote: as legacy_hold's row)",
 }
 
 # The beta's intended differences a file's tests meet (seat GF4, #70's Goal try; v0.6.27 beta): file -> [(the test, the
@@ -450,15 +454,6 @@ RUN_WAITS = {
     # proxy4a's --run (bundled 3.14.10)
     # proxy5a2's --run (bundled 3.14.10), traced
     # proxy4a2: engine.usage is THROUGH (its constants data); these drive the module's class by name
-    # decided (maintainer's rule Q3 (c): all 281 unedited on Rust, never a reference-only class): these two patch an old
-    # version's whole UsageStop in (`patch.multiple(UsageStop, **vars(old.UsageStop))`) - Python code of v0.6.25 run as
-    # the code; only the integrated host can run that beside car-adv
-    "test_advanced_usagestop_doubt_legacy.py": ("integrated host", "patches v0.6.25's whole UsageStop over the class "
-                                                "(legacy_hold.legacy): old Python code run as the code - waits for the "
-                                                "integrated host, never a reference-only class (maintainer Q3 (c))"),
-    "test_advanced_usagestop_legacy_hold.py": ("integrated host", "patches an old version's whole UsageStop over the "
-                                               "class: waits for the integrated host, never a reference-only class "
-                                               "(maintainer Q3 (c))"),
     # proxy4a2's --run (bundled 3.14.10)
     # seat page's --run: red alike on both lanes, a test of the window's build and not of the proxy
     "test_advanced_page_standard.py": ("S6.2a (D18)", "both tests fail alike on both lanes: the v0.6.26 test reads "

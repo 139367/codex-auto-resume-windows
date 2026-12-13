@@ -61,6 +61,13 @@ pub fn call(line: &Value) -> Result<Value, Fault> {
             word(field(line, "hook")).unwrap_or_default(),
         )
         .map_err(|class| Fault::class(&class)),
+        // seat inthost (H3a): usage_pause's own method an older version's replaced method calls on the code
+        Some(("hooked", "method")) => crate::hooked::method_call(
+            word(field(line, "capability")).unwrap_or_default(),
+            word(field(line, "name")).unwrap_or_default(),
+            field(line, "args"),
+        )
+        .map_err(|class| Fault::class(&class)),
         _ => Err(Fault::new(
             "AttributeError",
             "advproxy: no such p5a2 method",

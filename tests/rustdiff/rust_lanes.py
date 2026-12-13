@@ -296,10 +296,6 @@ REFERENCE_ONLY = {
     "test_advanced_manual_switch.py": "the Python manual switch's bridge command; waits for S7.3d (ledger RUN_WAITS)",
     "test_advanced_report_github.py": "the Python GhSession's job and processes; waits for S7.3d (ledger RUN_WAITS)",
     "test_advanced_start_wait.py": "core's and the Python picker's restart waits (control.pythons, retired by D8)",
-    "test_advanced_usagestop_doubt_legacy.py": "v0.6.25's Python UsageStop patched over the class; waits for the "
-                                               "integrated host (ledger RUN_WAITS)",
-    "test_advanced_usagestop_legacy_hold.py": "an old version's Python UsageStop patched over the class; waits for the "
-                                              "integrated host (ledger RUN_WAITS)",
 }
 # What the release's build and publish take after the tests, for --plan's release line: the release run took 83-90 minutes
 # with 65-67 of them the Python parts (release.yml's old `test` comment), so build and publish about 20.

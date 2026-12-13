@@ -61,6 +61,10 @@ class RustCode:
         if name == "_session" and self.capability in ("goal_continuation", "marker_free_continuation"):
             # seat proxy5a2: the code's own `_session()` a test asks for - the one car-adv's world opens (`session`)
             return lambda: _class(self.capability)._session(_Shadow(self._runtime, self))
+        # seat inthost (H3a): an older version's UsageStop methods a test put on the class, and what they read of the code
+        legacy = __import__(__spec__.parent + ".inthost_legacy", fromlist=["x"]).attribute(self, name)
+        if legacy is not None:
+            return legacy
         made = self.MADE.get(self.capability, {}).get(name)
         if made is not None:
             # seat proxy5a3: an attribute of the code a test reaches (codex_chat's `channel`), or a hook it calls

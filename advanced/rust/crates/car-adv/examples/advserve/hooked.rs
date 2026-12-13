@@ -88,6 +88,92 @@ pub fn inner_call(capability: &str, hook: &str) -> Result<Value, String> {
     Ok(Value::Object(map))
 }
 
+/// Seat inthost (H3a): `{"call": "p5a2", "method": "hooked.method", "capability", "name", "args"}` - a method of
+/// usage_pause's code that an older version's replaced methods call on the code (`self._mark()`, `self.holding()`,
+/// `self._count(code)`: the base class's, never replaced), car-adv's - on the code whose patched hook is asking now
+/// (`INNER`, borrowed for that ask), or `{"not_inner": true}` where none is asking (the caller then asks the runtime's
+/// code, advserve `code_call`).
+pub fn method_call(capability: &str, name: &str, args: &Value) -> Result<Value, String> {
+    let found = INNER.with(|inner| {
+        inner
+            .borrow()
+            .iter()
+            .rev()
+            .find(|(id, _)| id == capability)
+            .map(|(_, at)| *at)
+    });
+    let Some((code, _view)) = found else {
+        let mut map = Map::new();
+        map.insert("not_inner".into(), Value::Bool(true));
+        return Ok(Value::Object(map));
+    };
+    // SAFETY: see `Hooked::asked` - the code is alive and borrowed for the ask this request is made inside.
+    let code = unsafe { &mut *code };
+    let stop = code
+        .as_any()
+        .and_then(|any| any.downcast_mut::<car_adv::engine::usagestop::UsageStop>())
+        .ok_or_else(|| "AttributeError".to_owned())?;
+    stop_method(stop, name, args)
+}
+
+/// usage_pause's own `name(*args)` (seat inthost, H3a): what the test's RustCode reaches of car-adv's stop - the base
+/// class's marking, holding and counting, and the stop's own memory (`_waiting`, `_once`, `_notice`, `notices`).
+pub fn stop_method(
+    stop: &car_adv::engine::usagestop::UsageStop,
+    name: &str,
+    args: &Value,
+) -> Result<Value, String> {
+    let items: Vec<Value> = match args {
+        Value::Array(items) => items.clone(),
+        _ => Vec::new(),
+    };
+    let first = items.first().cloned().unwrap_or(Value::Null);
+    let rows = |value: &Value| -> Vec<Map> {
+        match value {
+            Value::Array(items) => items
+                .iter()
+                .filter_map(|item| match item {
+                    Value::Object(row) => Some(row.clone()),
+                    _ => None,
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
+    };
+    let listed = |found: Vec<Map>| Value::Array(found.into_iter().map(Value::Object).collect());
+    match name {
+        "_mark" => Ok(listed(stop.with(|inner| inner.core.mark()))),
+        "holding" => stop
+            .with(|inner| inner.core.holding())
+            .map(Value::Bool)
+            .map_err(|raised| raised.class),
+        "_count" => {
+            let Some(code) = word(&first) else {
+                return Err("TypeError".to_owned());
+            };
+            stop.with(|inner| inner.core.count(code));
+            Ok(Value::Null)
+        }
+        "_waiting" => Ok(listed(stop.with(|inner| inner.waiting()))),
+        "_once" => Ok(listed(stop.with(|inner| inner.once(rows(&first))))),
+        "_notice" => {
+            let (Some(kind), Some(Value::Object(window))) = (word(&first), items.get(1)) else {
+                return Err("TypeError".to_owned());
+            };
+            Ok(Value::Bool(stop.with(|inner| inner.notice(kind, window))))
+        }
+        "notices" => {
+            let now = match first {
+                Value::Int(whole) => whole.as_i64().unwrap_or(0) as f64,
+                Value::Float(each) => each,
+                _ => return Err("TypeError".to_owned()),
+            };
+            Ok(Value::Array(stop.with(|inner| inner.notices(now))))
+        }
+        _ => Err("AttributeError".to_owned()),
+    }
+}
+
 /// The hooks a request names as patched (none where it names none).
 pub fn set(line: &Value) {
     let found = match field(line, "patched") {
@@ -157,12 +243,17 @@ impl Hooked {
             inner.push((self.id.clone(), at));
             inner.len() - 1
         });
+        // seat inthost: the view this hook was handed, by the id the test gave it (proxied VIEWS), so the test's function
+        // is handed core's own view as on the reference - a replaced tick that keeps it for its errand reads it there
+        let viewed = crate::proxied::VIEWS
+            .with(|views| views.borrow().last().cloned().unwrap_or(Value::Null));
         let found = wire::ask(
             "hooked",
             vec![
                 ("session", int(self.session)),
                 ("capability", text(&self.id)),
                 ("hook", text(hook)),
+                ("view", viewed),
             ],
         );
         INNER.with(|inner| inner.borrow_mut().truncate(depth));
