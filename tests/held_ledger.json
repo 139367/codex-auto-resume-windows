@@ -12,7 +12,8 @@
  },
  "test_advanced_measure.WmiEscapeTests.test_live_the_wmi_started_heartbeat_leaves_the_job_and_survives": {
   "kind": "HELD-ELSEWHERE",
-  "by": "tests/rustdiff/diffs_advmw.py MwLiveTests: the reference's probe() and car-adv's chain (codex-auto-resume-measure) both run live through WMI under CODEX_AR_LIVE_WMI=1 and must agree; the advanced proxy forwards wmi_escape.probe to car-adv, which starts no job there (tests/rustdiff/advproxy/proxy5d_wmi.py), so the live test cannot run on the proxy"
+  "by": "tests/rustdiff/diffs_advmw.py MwLiveTests: the reference's probe() and car-adv's chain (codex-auto-resume-measure) both run live through WMI under CODEX_AR_LIVE_WMI=1 and must agree; the advanced proxy forwards wmi_escape.probe to car-adv, which starts no job there (tests/rustdiff/advproxy/proxy5d_wmi.py), so the live test cannot run on the proxy",
+  "reviewed": "2026-12-13 seat held2: read the green CI log of rustdiff.yml run 48963989796 on dev (head 81f629ada, 2026-12-12), job live-wmi (150603918540, success 10:52 UTC): `run.py --reference v0.6.26 -k MwLiveTests --no-skips` under CODEX_AR_LIVE_WMI=1 ran 1 test, rustdiff.diffs_advmw.MwLiveTests.test_live_the_wmi_started_heartbeat_leaves_the_job_and_survives_on_both ... ok, not skipped (--no-skips), intended differences 1 EQUAL, 0 DIFFER; the run before it, 48933473953 (2026-12-12), passed the same job too"
  },
  "test_app_server_surfaces.CommandLineTests.test_an_open_app_with_no_server_matched_is_said_as_that": {
   "kind": "HELD-ELSEWHERE",
