@@ -185,6 +185,11 @@ def soak_lines(soak_found: dict) -> list:
     return out
 
 
+def bytes_of(entry):
+    """The size in bytes of an archives() entry ({"name", "bytes", "sha256"}), of a plain number, or None."""
+    return entry.get("bytes") if isinstance(entry, dict) else entry
+
+
 def sizes_lines(sizes: dict) -> list:
     out = []
     binaries = sizes.get("binaries") or {}
@@ -199,9 +204,10 @@ def sizes_lines(sizes: dict) -> list:
     if archives:
         out += ["", "| the four release files | v0.6.26 | this tree | goal |", "|---|---|---|---|"]
         goals = {"standard zip": "at most 5 MiB", "advanced zip": "at most 6.5 MiB"}
-        names = sorted(set((archives.get("v0626") or {}).keys()) | set((archives.get("tree") or {}).keys()))
+        names = [name for name in ("standard zip", "standard setup", "advanced zip", "advanced setup")
+                 if name in (archives.get("v0626") or {}) or name in (archives.get("tree") or {})]
         for name in names:
-            old, new = (archives.get("v0626") or {}).get(name), (archives.get("tree") or {}).get(name)
+            old, new = bytes_of((archives.get("v0626") or {}).get(name)), bytes_of((archives.get("tree") or {}).get(name))
             out.append("| %s | %s | %s | %s |" % (name, common.mib(old), common.mib(new), goals.get(name, "")))
     return out
 

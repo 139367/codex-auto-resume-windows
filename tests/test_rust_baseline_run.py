@@ -243,7 +243,8 @@ class SheetTests(Scratch):
     def test_the_sizes_and_the_abort_table(self):
         found = rounds_report()
         found["sizes"] = {"binaries": {"standard": {"car_core.dll": 11_000_000, "codex-auto-resume.exe": None}},
-                          "archives": {"v0626": {"standard zip": 12_870_080}, "tree": {"standard zip": 13_212_889}}}
+                          "archives": {"v0626": {"standard zip": {"name": "a.zip", "bytes": 12_870_080, "sha256": "x"}, "standard setup": None},
+                                       "tree": {"standard zip": {"name": "b.zip", "bytes": 13_212_889, "sha256": "y"}, "standard setup": None}}}
         found["abort"] = {"files": {"standard car_core.dll": {"unwind": 1000, "abort": 900, "unwind_deflated": 500, "abort_deflated": 460},
                                     "standard missing.exe": {"unwind": None, "abort": 5}}}
         text = baseline_sheet.sheet(found)
