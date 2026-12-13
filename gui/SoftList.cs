@@ -1179,6 +1179,9 @@ namespace CodexAutoResume
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            // v0.6.27 final (seat hdr2): the header's paints answered by the list (HeaderPaint), on every list. Held by the
+            // list as pinnedHeader is.
+            headerPaint = HeaderPaint.Attach(this);
             // v0.6.20: only in a picture drawn at a scale pinned apart from this machine's (SettingsForm.RenderPinned). Held
             // by the list (v0.6.24-beta.2): a NativeWindow nothing refers to is collected, and its window let go with it.
             if (SettingsForm.RenderPinned) pinnedHeader = PinnedHeader.Attach(this);
@@ -1299,6 +1302,188 @@ namespace CodexAutoResume
                     DeleteObject(made);
                     DeleteDC(dc);
                 }
+            }
+        }
+
+        // ---------------------------------------------------------------- the header's own paint (v0.6.27 final, seat hdr2)
+        // The beta.6 live check (V8b SK1 and SK3, again after seat skhdr): History's column header, and now and then
+        // Pending's, black across the list for a frame - up to 1.5 s once, over the skeleton and then over the rows -
+        // during the load and after it, both themes and mirrored, never the rows under it. Read back from the window's own
+        // surface at the end of each page switch's composited pass (tests/test_gui_list_header_band.py): the header's band
+        // black in 10 of 27 switches to History or Pending, light, dark and Arabic, during the load and after it. In every
+        // one the pass painted the list alone - its own paint (PaintOwn) had made its header wait no more (seat sk1b) and
+        // drawn it into the list's buffer in its place - and the band it put on the surface was black: the paint's region
+        // was worked out with the header's place in it (WS_CLIPCHILDREN off for BeginPaint), but the style was put back
+        // as soon as the paint had begun, before the buffer was put down. Kept off until the paint ends
+        // (EndPaintWithChildren), 0 of 27. The header, made to wait no more, was painted only after the pass, on the
+        // window's next free turn: a frame later, or as late as the work that follows a switch or a snapshot let it.
+        //
+        // And the header never stays made to wait no more by anything but its own paint: the list's paint makes it wait
+        // again once it is over (OweHeader), so it paints itself next whatever that paint put on the surface. Its paint
+        // is answered here: its ground filled with the list's own (Card, as DrawHeader's columns are), its columns drawn
+        // over it as the header draws them (WM_PRINTCLIENT: owner-drawn as ever, DrawHeader), into a buffer, then onto
+        // the screen - whatever part it was asked for, nothing left as the surface held it. A paint of it asked for from
+        // inside the list's own (the ListView's WM_PRINTCLIENT paints its header there and then when the header waits: a
+        // paint nested in another, which throws a composited pass away, seat sk1b) is made to wait no more there and
+        // again after it, as the list's own paint makes it.
+        private HeaderPaint headerPaint;
+
+        /// How deep the list is in its own paint (PaintOwn) now, and whether its header was made to wait no more meanwhile and
+        /// so is to be made to wait again once that paint is over (OweHeader).
+        private int ownPaintDepth;
+        private bool owedHeader;
+
+        /// The header's paints, answered: a buffered paint over its ground, never one that leaves its place as it was.
+        private sealed class HeaderPaint : NativeWindow
+        {
+            private const int WM_PAINT = 0x000F, WM_ERASEBKGND = 0x0014, WM_PRINTCLIENT = 0x0318, PRF_CLIENT = 0x0004;
+            private const int LVM_GETHEADER = 0x101F;
+            private readonly SoftList list;
+
+            private HeaderPaint(SoftList list) { this.list = list; }
+
+            internal static HeaderPaint Attach(SoftList list)
+            {
+                IntPtr header = SendHeaderMessage(list.Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
+                if (header == IntPtr.Zero) return null;
+                var paints = new HeaderPaint(list);
+                paints.AssignHandle(header);
+                return paints;
+            }
+
+            /// How many paints of the header were answered here, and how many were left for after the list's own paint:
+            /// read by tests/test_gui_list_header_band.py.
+            internal int Painted, Deferred;
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == WM_PAINT && m.WParam == IntPtr.Zero)
+                {
+                    if (list.ownPaintDepth > 0)
+                    {
+                        // Asked from inside the list's own paint: not painted there, and made to wait again after it
+                        // (OweHeader) - its place drawn by the list's paint meanwhile.
+                        HeaderRect asked;
+                        if (!GetUpdateRect(Handle, out asked, false)) asked = new HeaderRect();
+                        ValidateRect(Handle, IntPtr.Zero);
+                        list.owedHeader = true;
+                        Deferred++;
+                        if (HeaderTrace.On)
+                            HeaderTrace.Line(list, "header", Handle, asked, "skipped: asked inside the list's own paint; to paint itself after it");
+                        m.Result = IntPtr.Zero;
+                        return;
+                    }
+                    Paint();
+                    m.Result = IntPtr.Zero;
+                    return;
+                }
+                // Its ground is its paint's own (Paint): erased first, it would reach the screen on its own.
+                if (m.Msg == WM_ERASEBKGND)
+                {
+                    m.Result = (IntPtr)1;
+                    return;
+                }
+                base.WndProc(ref m);
+            }
+
+            private void Paint()
+            {
+                IntPtr paint = Marshal.AllocHGlobal(128);   // a PAINTSTRUCT is 72 bytes on x64
+                try
+                {
+                    IntPtr dc = BeginPaint(Handle, paint);
+                    HeaderRect asked = new HeaderRect
+                    {
+                        Left = Marshal.ReadInt32(paint, IntPtr.Size + 4), Top = Marshal.ReadInt32(paint, IntPtr.Size + 8),
+                        Right = Marshal.ReadInt32(paint, IntPtr.Size + 12), Bottom = Marshal.ReadInt32(paint, IntPtr.Size + 16)
+                    };
+                    string drawn = "skipped: no surface to paint";
+                    try
+                    {
+                        HeaderRect client;
+                        if (dc != IntPtr.Zero && GetClientRect(Handle, out client) && client.Right > 0 && client.Bottom > 0)
+                        {
+                            var size = new Size(client.Right, client.Bottom);
+                            using (Graphics screen = Graphics.FromHdc(dc))
+                            using (BufferedGraphics buffer = BufferedGraphicsManager.Current.Allocate(screen, new Rectangle(Point.Empty, size)))
+                            {
+                                Graphics g = buffer.Graphics;
+                                g.FillRectangle(Soft.Fill(list.BackColor), 0, 0, size.Width, size.Height);
+                                IntPtr into = g.GetHdc();
+                                try { SendHeaderMessage(Handle, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT); }
+                                finally { g.ReleaseHdc(into); }
+                                buffer.Render(screen);
+                            }
+                            drawn = "painted: its ground and columns";
+                        }
+                        Painted++;
+                    }
+                    finally { EndPaint(Handle, paint); }
+                    if (HeaderTrace.On) HeaderTrace.Line(list, "header", Handle, asked, drawn);
+                }
+                finally { Marshal.FreeHGlobal(paint); }
+            }
+        }
+
+        /// How many paints of the header were answered by its HeaderPaint and how many were left for after the list's own
+        /// paint, 0 and 0 without one: read by tests/test_gui_list_header_band.py.
+        internal int HeaderPainted { get { return headerPaint == null ? 0 : headerPaint.Painted; } }
+        internal int HeaderDeferred { get { return headerPaint == null ? 0 : headerPaint.Deferred; } }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetUpdateRect(IntPtr window, out HeaderRect rect, bool erase);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr window, out HeaderRect rect);
+
+        // ---------------------------------------------------------------- the header's paints, written down (seat hdr2)
+        /// v0.6.27 final (seat hdr2): every paint of a list's column header written down, for the measurement session -
+        /// only when CODEX_AR_HEADER_TRACE is set (to anything). One line each: the time, the page, the window (the list or
+        /// its header, and its handle), the part painted, and whether it was painted or left, and why; kept here and
+        /// added to the Dashboard's errors.log a second later, off the window's thread (UiFaults.Trace). Unset, each paint
+        /// tests one field that is null, and nothing is read, kept or written.
+        private static class HeaderTrace
+        {
+            private static readonly StringBuilder kept =
+                string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CODEX_AR_HEADER_TRACE")) ? null : new StringBuilder();
+            private static System.Threading.Timer flushing;
+
+            internal static bool On { get { return kept != null; } }
+
+            internal static void Line(SoftList list, string window, IntPtr handle, HeaderRect part, string what)
+            {
+                if (kept == null) return;
+                try
+                {
+                    var form = list.FindForm() as SettingsForm;
+                    string page = form == null ? "-" : form.PageOf(list);
+                    string line = DateTime.Now.ToString("HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) +
+                                  " page " + page + " " + window + " 0x" + handle.ToInt64().ToString("X") +
+                                  (list.ComposedAround ? " composited" : " ordinary") +
+                                  " rect " + part.Left + "," + part.Top + "," + part.Right + "," + part.Bottom + " " + what;
+                    lock (kept)
+                    {
+                        kept.Append(line).Append('\n');
+                        if (flushing == null)
+                        {
+                            flushing = new System.Threading.Timer(Flush, null, 1000, 1000);
+                            AppDomain.CurrentDomain.ProcessExit += delegate { Flush(null); };
+                        }
+                    }
+                }
+                catch (Exception) { /* a line not written down; the window goes on */ }
+            }
+
+            private static void Flush(object state)
+            {
+                string text;
+                lock (kept)
+                {
+                    if (kept.Length == 0) return;
+                    text = kept.ToString();
+                    kept.Length = 0;
+                }
+                UiFaults.Trace("the column headers' paints (CODEX_AR_HEADER_TRACE)", text);
             }
         }
 
@@ -1580,18 +1765,31 @@ namespace CodexAutoResume
         // part, yet the header, if it waited too, was made to wait no more: its place kept whatever the window's surface held
         // there, and inside a composited pass that is black. Seen only while the Dashboard loads: the list answers its paints
         // itself then (its skeleton on screen) and its header, made in the switch to its page, waits for its first paint.
+        //
+        // v0.6.27 final (seat hdr2): and its children kept unclipped until the paint ends (EndPaintWithChildren), so the
+        // header's place drawn here reaches the surface inside a composited pass too, and the header made to wait again
+        // once the paint is over (OweHeader), so it paints itself next (HeaderPaint). Its place is drawn where the header
+        // stands once the ListView has printed the rows - laid out again first if its rows or its size changed meanwhile.
         private void PaintOwn(ref Message m)
         {
             IntPtr header = SendHeaderMessage(Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
             if (header != IntPtr.Zero && !IsWindowVisible(header)) header = IntPtr.Zero;
             Rectangle headerBox = header == IntPtr.Zero ? Rectangle.Empty : HeaderBounds;
             IntPtr paint = Marshal.AllocHGlobal(128);   // a PAINTSTRUCT is 72 bytes on x64
+            string covered = "";
+            ownPaintDepth++;
             try
             {
-                IntPtr dc = BeginPaintWithChildren(paint, headerBox);
+                long restore;
+                IntPtr dc = BeginPaintWithChildren(paint, headerBox, out restore);
                 try
                 {
-                    if (header != IntPtr.Zero) ValidateRect(header, IntPtr.Zero);
+                    if (header != IntPtr.Zero)
+                    {
+                        ValidateRect(header, IntPtr.Zero);
+                        owedHeader = true;
+                    }
+                    if (HeaderTrace.On) covered = " begun over " + PaintRegion(dc);
                     Size size = ClientSize;
                     if (size.Width > 0 && size.Height > 0)
                         using (Graphics screen = Graphics.FromHdc(dc))
@@ -1605,6 +1803,8 @@ namespace CodexAutoResume
                                 SendHeaderMessage(Handle, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT);
                                 if (!headerBox.IsEmpty)
                                 {
+                                    Rectangle standing = HeaderBounds;
+                                    if (!standing.IsEmpty) headerBox = standing;
                                     SetViewportOrgEx(into, headerBox.Left, headerBox.Top, IntPtr.Zero);
                                     try { SendHeaderMessage(header, WM_PRINTCLIENT, into, (IntPtr)PRF_CLIENT); }
                                     finally { SetViewportOrgEx(into, 0, 0, IntPtr.Zero); }
@@ -1612,14 +1812,62 @@ namespace CodexAutoResume
                             }
                             finally { g.ReleaseHdc(into); }
                             PaintSkeleton(g);
+                            if (HeaderTrace.On) covered += ", put over " + PaintRegion(dc);
                             buffer.Render(screen);
                         }
                     OwnPaints++;
                 }
-                finally { EndPaint(Handle, paint); }
+                finally { EndPaintWithChildren(paint, restore); }
             }
-            finally { Marshal.FreeHGlobal(paint); }
+            finally
+            {
+                ownPaintDepth--;
+                Marshal.FreeHGlobal(paint);
+            }
+            if (HeaderTrace.On && header != IntPtr.Zero)
+                HeaderTrace.Line(this, "list", Handle, new HeaderRect { Left = headerBox.Left, Top = headerBox.Top,
+                                 Right = headerBox.Right, Bottom = headerBox.Bottom },
+                                 "painted: the header's place, in the list's own paint (" + covered.Trim() +
+                                 "); the header to paint itself after");
+            OweHeader();
             m.Result = IntPtr.Zero;
+        }
+
+        /// The header made to wait again, to paint itself next, where the list's own paint made it wait no more.
+        private void OweHeader()
+        {
+            if (!owedHeader || ownPaintDepth > 0) return;
+            owedHeader = false;
+            IntPtr header = IsHandleCreated ? SendHeaderMessage(Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero) : IntPtr.Zero;
+            if (header != IntPtr.Zero) InvalidateRect(header, IntPtr.Zero, false);
+        }
+
+        [DllImport("user32.dll", EntryPoint = "InvalidateRect")]
+        private static extern bool InvalidateRect(IntPtr window, IntPtr rect, bool erase);
+
+        [DllImport("user32.dll")]
+        private static extern bool ValidateRect(IntPtr window, IntPtr rect);
+
+        [DllImport("gdi32.dll")]
+        private static extern int GetRandomRgn(IntPtr dc, IntPtr region, int which);
+
+        [DllImport("gdi32.dll")]
+        private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+        [DllImport("gdi32.dll")]
+        private static extern int GetRgnBox(IntPtr region, out HeaderRect box);
+
+        /// For the trace alone: the box of what `dc` may draw on now (its system region, in the screen's coordinates).
+        private static string PaintRegion(IntPtr dc)
+        {
+            IntPtr region = CreateRectRgn(0, 0, 0, 0);
+            try
+            {
+                HeaderRect box;
+                if (GetRandomRgn(dc, region, 4) != 1 || GetRgnBox(region, out box) == 0) return "nothing";
+                return box.Left + "," + box.Top + "," + box.Right + "," + box.Bottom;
+            }
+            finally { DeleteObject(region); }
         }
 
         private const long WS_CLIPCHILDREN = 0x02000000;
@@ -1628,33 +1876,36 @@ namespace CodexAutoResume
         private static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
 
         [DllImport("user32.dll")]
-        private static extern bool ValidateRect(IntPtr window, IntPtr rect);
-
-        [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr window);
 
         [DllImport("gdi32.dll")]
         private static extern bool SetViewportOrgEx(IntPtr dc, int x, int y, IntPtr previous);
 
         // BeginPaint with the list's children (its header) inside what the paint may draw: WS_CLIPCHILDREN taken off for the
-        // call alone, which is when the paint's region is worked out, and put back at once. v0.6.27 final (seat skhdr): and
-        // `header`, the header's place, added to what the paint is asked for first, so the paint that takes the header's own
-        // paint away (PaintOwn) always draws its place - whatever part of the list the paint was asked for.
-        private IntPtr BeginPaintWithChildren(IntPtr paint, Rectangle header)
+        // call, which is when the paint's region is worked out. v0.6.27 final (seat skhdr): and `header`, the header's place,
+        // added to what the paint is asked for first, so the paint that takes the header's own paint away (PaintOwn) always
+        // draws its place - whatever part of the list the paint was asked for. v0.6.27 final (seat hdr2): and kept off until
+        // the paint ends (EndPaintWithChildren; `restore` is the style to put back, 0 for none): put back as soon as the paint
+        // had begun, the header's place it drew reached the surface black in 10 of 27 composited passes of a page switch.
+        private IntPtr BeginPaintWithChildren(IntPtr paint, Rectangle header, out long restore)
         {
             long style = GetWindowLongPtr(Handle, -16).ToInt64();
             bool clipping = (style & WS_CLIPCHILDREN) != 0;
+            restore = clipping ? style : 0;
             if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style & ~WS_CLIPCHILDREN));
-            try
+            if (!header.IsEmpty)
             {
-                if (!header.IsEmpty)
-                {
-                    var place = new HeaderRect { Left = header.Left, Top = header.Top, Right = header.Right, Bottom = header.Bottom };
-                    InvalidateRect(Handle, ref place, false);
-                }
-                return BeginPaint(Handle, paint);
+                var place = new HeaderRect { Left = header.Left, Top = header.Top, Right = header.Right, Bottom = header.Bottom };
+                InvalidateRect(Handle, ref place, false);
             }
-            finally { if (clipping) SetWindowLongPtr(Handle, -16, new IntPtr(style)); }
+            return BeginPaint(Handle, paint);
+        }
+
+        // EndPaint, and the list's children clipped out of its paints again (BeginPaintWithChildren).
+        private void EndPaintWithChildren(IntPtr paint, long restore)
+        {
+            try { EndPaint(Handle, paint); }
+            finally { if (restore != 0) SetWindowLongPtr(Handle, -16, new IntPtr(restore)); }
         }
 
         [DllImport("user32.dll")]

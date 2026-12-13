@@ -2221,6 +2221,22 @@ namespace CodexAutoResume
             Write(error);
         }
 
+        /// v0.6.27 final (seat hdr2): lines a trace asked for by the measurement session (CODEX_AR_HEADER_TRACE, SoftList)
+        /// added to errors.log under `title`, as an exception is; nothing without the installation's logs folder.
+        internal static void Trace(string title, string lines)
+        {
+            try
+            {
+                if (home == null) return;
+                string logs = Path.Combine(home, "logs");
+                if (!Directory.Exists(logs)) return;
+                File.AppendAllText(Path.Combine(logs, "errors.log"),
+                                   "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +
+                                   "] the window: " + title + "\n" + lines, new UTF8Encoding(false));
+            }
+            catch (Exception) { /* not written: the window goes on */ }
+        }
+
         private static void Write(Exception error)
         {
             try
