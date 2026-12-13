@@ -885,6 +885,26 @@ class HeldTests(unittest.TestCase):
                                     ("test_a.A.test_y", "standard", "dev"): "HELD",
                                     ("test_q.Q.test_z", "advanced", "dev"): "HELD",
                                     ("test_a.A.test_x", "standard", "main"): "HELD"})
+        self.assertEqual(report["trees"], ["dev", "main"])
+
+    def test_python_lanes_outcomes_are_the_old_lanes_on_devs_tree_and_prove_that_tree_only(self):
+        """python-lanes.yml (weekly on dev since beta.3) keeps the old standard and advanced lanes as
+        outcomes-<edition>-<part>, no Python version in the name and no main-tree lane: beside a tests run they are the old
+        ids of dev's tree, held as any old lane's, and the proof says main's tree was not in it."""
+        artifacts = self.run_of(**{"outcomes-standard-3.13-1": None, "outcomes-standard-3.15-1": None,
+                                   "outcomes-advanced-3.14-1": None, "outcomes-release-main-tree-1": None,
+                                   "outcomes-standard-1": self.OLD, "outcomes-advanced-1": self.OLD_ADVANCED})
+        code, said, report = self.held(artifacts)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(report["trees"], ["dev"])
+        self.assertEqual({(row["id"], row["edition"], row["tree"]) for row in report["ids"]},
+                         {("test_a.A.test_x", "standard", "dev"), ("test_a.A.test_y", "standard", "dev"),
+                          ("test_q.Q.test_z", "advanced", "dev")})
+        self.assertTrue(any("proves dev's tree only" in line for line in said), said)
+        # and a weekly lane's id no kept job holds is a finding, as an old lane's is
+        code, said, report = self.held(dict(artifacts, **{"rust-proxy-1": dict(self.PROXY, outcomes={})}))
+        self.assertEqual(code, 1, said)
+        self.assertEqual([row["verdict"] for row in report["ids"] if row["edition"] == "advanced"], ["MISSING"])
 
     def test_an_id_no_kept_job_ran_is_missing_and_one_run_another_way_is_other_place(self):
         code, said, report = self.held(self.run_of(**{"rust-main-view-1": None}))
@@ -1014,12 +1034,20 @@ class HeldTests(unittest.TestCase):
     def test_every_artifact_the_workflows_keep_outcomes_in_has_a_rule(self):
         for name, expected in (("outcomes-standard-3.13-4", ("old", "dev", "python", "outcomes-standard-3.13")),
                                ("outcomes-release-main-tree-6", ("old", "main", "python", "outcomes-release-main-tree")),
+                               ("outcomes-advanced-6", ("old", "dev", "python", "outcomes-advanced")),
+                               ("outcomes-standard-4", ("old", "dev", "python", "outcomes-standard")),
                                ("rust-main-view-proxy-2", ("new", "main", "rust", "rust-main-view-proxy")),
                                ("outcomes-rest-main-2", ("new", "main", "python", "outcomes-rest-main")),
                                ("outcomes-tooling", ("new", "dev", "python", "outcomes-tooling"))):
             with self.subTest(name):
                 self.assertEqual(parts.held_artifact(name), expected)
         self.assertIsNone(parts.held_artifact("seconds-release-rest-dev-1"))
+        # python-lanes.yml's outcomes, by the name it keeps them under: the old lanes, on dev's tree
+        lanes = workflow("python-lanes.yml")
+        self.assertIn("\n          name: outcomes-${{ matrix.edition }}-${{ matrix.part }}\n", lanes)
+        for edition in ("standard", "advanced"):
+            with self.subTest(edition):
+                self.assertEqual(parts.held_artifact("outcomes-%s-2" % edition)[:3], ("old", "dev", "python"))
 
     def test_the_tooling_files_are_the_ci_and_harness_tests_of_tests(self):
         files = parts.tooling_files()
