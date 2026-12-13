@@ -24253,3 +24253,68 @@ Facts read-only from the maintainer's home: `plans/v0627-beta6-v23-facts.md`.
   diffs' scripted worlds), and the switch's and the restart's own reads (`World::account_read` directly); a switch
   drops the kept read. No C# change. Test `car-adv/tests/v23w2_account_card.rs` (fails with the view reading Codex every
   time; five mutations each fail it); bridge43_starts, d15_account, acctmask_card, ntr_account, narrowtry_account pass.
+
+## Seat r0base: R0's baseline and rails, taken (branch `car-v0627-r0base`, from dev `b1f2f48a1` = v0.6.27-beta.7, 2026-12-14)
+
+A beta.8 seat under the maintainer's no-shipped-file rule: tests and tools only. R0 (section "Seat R0" above) had already put the
+rails in: `car-harness bench` (tick, host, stats), the counting allocator, the ratchet and its test, `bench_reference.py`, the
+`baseline_*.py` tools. What was missing was the one command that takes everything beside each other and the numbers themselves.
+
+### What is new
+
+| Piece | Where | What it does |
+|---|---|---|
+| one command | `tests/rustdiff/baseline_all.py` | `python -X utf8 tests/rustdiff/baseline_all.py --out DIR [--build]`: N interleaved rounds (default 10; the engines' order swaps every round) of host start (2 starts each, the first also sampled 10 s after "watcher started"), command line (5 runs of `bridge status`, MCP first reply, the Python floor), tick (10 and 100 records x 30 samples, 1,000 records x 1 sample, `bench_reference.py tick` then `car-harness bench tick`), `bench host --runs 2`; then an hour run (10 watchers of each engine side by side, sampled every minute), the 24-hour rows of a paired soak report (`--soak-report`, no soak is run), sizes (binaries, the four release files of v0.6.26 and of `--tree-dist`) and the `panic = "abort"` build (env var `CARGO_PROFILE_RELEASE_PANIC`, `CARGO_TARGET_DIR` of its own, deleted after; no profile in the tree is touched). `--only rounds|hour|soak|sizes|abort|sheet` takes one part and adds it to `DIR/baseline.json`; `--note` adds a line to the sheet |
+| the load | same | before and after every step: CPU busy % (GetSystemTimes over 0.5 s), memory in use %, and the count of build/test/Codex programs running (a Toolhelp snapshot, names only: `tasklist` hung once for minutes on the loaded PC) |
+| the sheet | `tests/rustdiff/baseline_sheet.py` | pure functions: the spread of each measure (median, 10th-90th percentile, n; nearest rank like the other tools), the 24-hour soak rows (`soak.memory_verdict`'s windows and slope, CPU per hour and per answered event), the markdown |
+| tests | `tests/test_rust_baseline_run.py` (38) | the spread and gain rules, the rounds' order, the memory sample's wait, the hour run with fake worlds, the soak rows, the sheet, the abort build's command (env var, own target, Git's bash), the guards in every child's environment, no console window, no real state |
+
+The one thing a later seat must know: `bash` on PATH can be WSL's launcher (System32), which has no cargo and fails `pwd -W` in
+`tools/rustflags.sh`; the tools start builds in Git's bash (`baseline_all.git_bash`).
+
+### Measured (PC busy: CPU busy median 48 %, highest 75 %; other seats built the whole time)
+
+Sheet and raw JSON: `plans/v0627-rust/baseline/BASELINE.md`, `baseline.json` (outside the repository; the tick fixtures beside them). Median (10th-90th
+percentile), v0.6.26 against Rust:
+
+```
+host start, process to "watcher started"   1.783 s (1.43-2.49)  0.195 s (0.13-0.34)  n=20 each
+host start, process to first heartbeat     2.531 s (2.00-3.53)  0.893 s (0.69-1.41)
+core car_start -> first snapshot           -                    135 ms (112-189), n=10; surfaces event 87 ms; bridge in-process 1.13 ms
+bridge status round trip                   1312 ms (998-2124)   142 ms (107-233)   n=50 each
+MCP first reply                            1311 ms (1036-2040)  133 ms (112-182)
+private memory 10 s after start            28.21 MiB            13.85 MiB          n=10 each
+private memory after 1 h (10 side by side) 28.22 MiB            13.94 MiB
+host CPU in that hour (idle, contended)    3.4 s                7.3 s
+tick p50, 10 / 100 / 1,000 records         332 / 3,411 / 59,704 ms     283 / 2,864 / 48,929 ms      (1.2x each)
+tick p99, 10 / 100 records                 516 / 4,498 ms              536 / 3,606 ms
+Rust allocations per tick                  44,803 / 435,253 / 4,339,631 (3.6 / 35 / 351 MB)
+```
+
+The 24-hour rows come from the paired soak `soak-rust-24h-20261212-234211` (both runs): private 30.1 -> 33.4 MiB for v0.6.26, 14.0 -> 22.6 MiB
+for Rust (rise 3.12 against 6.51 MiB, slope 3.0 against 6.7 MiB a day), CPU 2,716 s against 3,073 s, handles max 168 / 276, threads max 4 / 8.
+Sizes: raw `car_core.dll` 11.53 MiB and `codex-auto-resume.exe` 13.01 MiB (standard), 20.15 and 22.44 MiB (advanced); zips 12.27 -> 12.32 MiB (standard) and
+14.35 -> 20.43 MiB (advanced); setups 12.81 -> 12.88 and 14.89 -> 21.00 MiB. `panic = "abort"` would save 2.8 / 3.3 MB raw (standard
+core / exe, 23-24 %) and 6.5 / 7.2 MB (advanced), 0.72-1.76 MB deflated each, and ends D15's catch at a boundary.
+
+What the numbers say against RUSTIFY-DESIGN 5's goals: the tick goal (p99 at most a tenth of v0.6.26's) is far off (1.0-1.2x; both sides are
+CPU-bound in the same work and a 1,000-record tick takes about a minute on each), the size goals are all over, the memory goal (9 MiB
+after 1 h) is 13.9 MiB, and the 24-hour memory and CPU are worse than v0.6.26's. Start, bridge and MCP are 3-10x better. A quiet-PC rerun
+decides the absolute figures; the gains were taken side by side and hold.
+
+### Rails
+
+`car-harness ratchet` is green on this tree: its counts equal the baseline file's (written at `1ef6fc811`), so nothing has crept in since and
+nothing is loose; `ratchet`, `bench_alloc` and `bench::tests` pass (13 + 4 + 4). Mutations, each edited into one committed file, one test run,
+restored with `git checkout`, tree clean after: the ratchet allows a count to grow (`a_raised_count_raised_in_a_scratch_copy_fails_the_ratchet`
+fails); a `realloc` is not counted (`a_growing_vector_is_counted_each_time_it_asks_for_more`); the nearest rank rounds down
+(`nearest_rank_is_the_reference_rule`, `a_row_has_the_keys_both_sides_write_in_order`); and nine on the new tools, each failing
+`test_rust_baseline_run`: the median is the 51st percentile, the gain upside down, the engines never swap, the memory sample is not
+waited for, the abort build sets another profile variable, the real-engine guard off, every hour series filed under Rust, CPU per hour
+off by a factor, `bench host`'s start row read from p90.
+
+### For later seats
+
+* After the stage-3 seats rerun the same command into `plans/v0627-rust/baseline-after/` with `--fixtures plans/v0627-rust/baseline/fixtures` (built once by the reference; never rebuild it between measurements).
+* Rerun on a quiet PC: nothing of this seat's can be quoted as an absolute figure.
+* `--soak-report` takes the Rust JSON of a paired soak; its `-reference.json` must be beside it.
