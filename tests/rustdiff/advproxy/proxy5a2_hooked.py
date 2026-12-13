@@ -33,7 +33,10 @@ def _classes():
 
 
 def _own(made, name, value) -> bool:
-    return getattr(value, "__qualname__", None) == "%s.%s" % (made.__qualname__, name)
+    # seat inthost: its module too - an older version's UsageStop (test_advanced_usagestop_legacy_hold `legacy`, a
+    # module of its own) has the same class name, so its `tick` has the forwarder's own qualified name
+    return (getattr(value, "__qualname__", None) == "%s.%s" % (made.__qualname__, name)
+            and getattr(value, "__module__", None) == made.__module__)
 
 
 def function_hooks() -> list:
@@ -68,7 +71,11 @@ def answer(runtime, line):
     made = _classes()[capability]
     function = vars(made)[hook]
     code = runtime._code_of(runtime.registry.get(capability))
-    found = function(code, _HookView())
+    # seat inthost (H3a): core's own view, the one the test gave car-adv's tick (an older version's tick keeps it for its
+    # errand, which reads `thread_enabled` of it); _HookView where car-adv named none
+    from .inthost_legacy import view_of
+    seen = view_of(runtime, line)
+    found = function(code, seen if seen is not None else _HookView())
     if isinstance(found, _Inner):
         return {"inner": found.number}
     return runtime._encode(found)
@@ -93,11 +100,66 @@ def inner(code, hook):
 
 
 class UsageStop:
-    """usage_pause's code class as a test patches it: its hooks car-adv's (`inner`)."""
+    """usage_pause's code class as a test patches it: its hooks car-adv's (`inner`).
+
+    Seat inthost (H3a): it also carries every other name of v0.6.25's and v0.6.26-beta's UsageStop, so a test's
+    `patch.multiple(UsageStop, **vars(old.UsageStop))` finds each (inthost_legacy.py). Where it holds its own, the code's
+    own memory is car-adv's (`_waiting`, `_once`, `_notice`, `notices`: advserve hooked.rs `stop_method`, on the runtime's
+    code); the steps car-adv runs only inside its own tick and errand (reading Codex, the stops, the continuations after
+    the reset) have no seam a test can call from outside them, and say so."""
 
     def tick(self, view):
         return inner(self, "tick")
 
     def records(self, view):
         return inner(self, "records")
+
+    def _waiting(self):
+        return _stop_own(self, "_waiting")
+
+    def _once(self, newly):
+        return _stop_own(self, "_once", newly)
+
+    def _notice(self, kind, window):
+        return _stop_own(self, "_notice", kind, window)
+
+    def notices(self, now):
+        return _stop_own(self, "notices", now)
+
+    def _codex_home(self):
+        _inside("_codex_home")
+
+    def _source(self):
+        _inside("_source")
+
+    def _locale(self):
+        _inside("_locale")
+
+    def _running(self, view):
+        _inside("_running")
+
+    def _remember(self, thread, turn, window):
+        from .proxy5a3_chat import _remember        # car-adv's `remember` (advserve ops_proxy5a3 code_call)
+        return _remember(self)(thread, turn, window)
+
+    def stop_all(self, targets, window, guard=None):
+        _inside("stop_all")
+
+    def after_reset(self, view, guard=None):
+        _inside("after_reset")
+
+    def _carry(self, row, rule, start, guard, now, failures):
+        _inside("_carry")
+
+    def _message_instead(self, row, rows, now):
+        _inside("_message_instead")
+
+
+def _stop_own(code, name, *arguments):
+    from .inthost_legacy import base
+    return base(code, name)(*arguments)
+
+
+def _inside(name):
+    raise NotImplementedError("advproxy: car-adv's own %s runs inside its tick and errand only" % name)
 

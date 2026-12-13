@@ -24318,3 +24318,62 @@ off by a factor, `bench host`'s start row read from p90.
 * After the stage-3 seats rerun the same command into `plans/v0627-rust/baseline-after/` with `--fixtures plans/v0627-rust/baseline/fixtures` (built once by the reference; never rebuild it between measurements).
 * Rerun on a quiet PC: nothing of this seat's can be quoted as an absolute figure.
 * `--soak-report` takes the Rust JSON of a paired soak; its `-reference.json` must be beside it.
+
+## Seat inthost (2026-12-14)
+
+The integrated host for the advanced proxy (a v0.6.28 item moved into v0.6.27-beta.8, DECISIONS.md "beta.8"): every file
+of `tests/rustdiff/advproxy/ledger.py` RUN_WAITS run against car-adv through the existing pipes, or named with why not.
+Design: `plans/v0627-rust/LAST-FILES-DESIGN.md` (H3a/H3b/H3c). No shipped file changed (beta.8's rule): only
+`tests/rustdiff/**` and car-adv's `examples/advserve`.
+
+* **The maintainer's answer, 2026-12-14.** LAST-FILES-DESIGN section 4, (a): H3a for the legacy files (doubt_legacy,
+  legacy_hold) - the old tags' methods run as on the reference lane, every v0.6.26 behaviour car-adv's, proved by
+  mutations M1-M4. In scope, kept last and in commits of their own.
+* **keep_on (H3b) - GREEN.** Nothing new was needed: since seat coreharness the advanced lane's shim starts the advanced
+  workspace's car-core-stub with car-adv's plug over the test's --home (CAR_STUB_PLUG advanced), so ReinstallTests'
+  `cli.main([... "install", "--edition-from", "standard"])` reaches car-bin's `edition_changed` and car-adv's
+  `Arming::edition_entered`; the RUN_WAITS row (proxy5f2's "integrated host") was older than that. 28 of 28 equal.
+* **legacy_hold, doubt_legacy (H3a) - GREEN.** `patch.multiple(UsageStop, **vars(old.UsageStop))` patches the tag's
+  methods onto the forwarded class (proxy5a2_hooked.UsageStop), which now carries every name of the old classes:
+  - the forwarder's own functions are told by module as well as qualified name (`_own`): the old class is also named
+    UsageStop, so the qualified name alone took the old `tick` for the forwarder's and car-adv never asked it - the
+    first run was green and hollow (no `p5a2` call), found by tracing;
+  - advserve's `hooked` ask carries the view car-adv's tick was handed (proxied VIEWS), and the test's function gets
+    core's own view (`inthost_legacy.view_of`), so an old tick that keeps it for its errand reads it there;
+  - usage_pause's RustCode answers a replaced name with that function bound to the code (`worlds.RustCode.__getattr__`
+    -> `inthost_legacy.attribute`); what the old methods read of the code is car-adv's: `_scoped` (proxy5a3), the base
+    class's `_mark`/`holding`/`_count`/`_waiting`/`_once`/`_notice`/`notices` (advserve `hooked.method_call` on the code
+    whose hook is asking, through the INNER pointer, else `code_call`; both through one `hooked::stop_method`), the
+    runtime's paths; the old slots (`_notices`, `_backoff`, `_stopped`, `_unsure`, `_missing`) are v0.6.26's __init__
+    values. car-adv's own `_codex_home`/`_running`/`stop_all`/`_carry`/... raise: they run inside its tick and errand.
+* **Runs (ledger.py --run, release advserve and car-harness, bundled 3.14.10).** The three moved files and every GREEN
+  file that reaches usage_pause or the forwarded UsageStop (33 in all): GREEN 33 of 33; doubt_legacy now with 4 `p5a2`
+  calls, legacy_hold with 8. The held proof over the three moved files (the old advanced lane's outcomes and the
+  proxy lane's, as `gh run download` leaves them; `scripts/test_parts.py --held` with tests/held_ledger.json): exit 0,
+  34 ids held by rust-proxy, no findings. The whole rediff (rediff_advproxy.py, every GREEN file) was not run here: about 3 minutes
+  a file on both lanes; CI's rust-proxy job runs it.
+* **Mutations (temporary, reverted; Rust lane).** M1 `add_held_continuation` keeps the catalog's words: legacy_hold RED
+  (29 failures: `test_the_hold_has_no_words`, `test_no_tagged_usage_pause_would_start_it` per tag,
+  `test_v0_6_25_and_v0_6_26_beta_start_nothing_from_it`). M2 `doubt_continuation` keeps the words: doubt_legacy RED
+  (`test_the_doubted_row_has_no_words`, `test_v0_6_25_starts_nothing_beside_the_message` "2 != 1"). M3 the forwarder
+  without `_message_instead`: legacy_hold RED (`[v0.6.26-beta]` AttributeError). M4 M2 with the old tick taken as the
+  forwarder's own: `starts_nothing_beside_the_message` turns green again - the old v0.6.25 tick is what starts the extra
+  turn, so the old code runs (likewise M1 with car-adv's Scoped withheld: 29 failures drop to 1, the old
+  methods read the hold through it). K1
+  `Arming::edition_entered` turns nothing off: keep_on RED (`ReinstallTests.test_the_same_edition_installed_again_keeps_
+  every_choice_and_an_entry_turns_them_off`). K2 car-bin's
+  install tells the plug without `--edition-from`: keep_on RED (the same test, the reinstall's choices turned off).
+  The proxy's own mutations alone (the view not crossed, the replaced name unbound, the old slots or base withheld) stay
+  green: the tests assert what is NOT started and car-adv's own tick starts nothing either; M4 is what proves the reach.
+* **Still waiting, each with why (RUN_WAITS reasons kept).**
+  - `test_advanced_manual_switch.py` (12 of 17 equal today, not the row's old 16): `test_the_bridge_command` patches
+    `control.autoswitch._saved` with the test's Profiles; car-adv's `saved(paths)` (control/autoswitch.rs,
+    `state::seam::accounts::live_profiles`) and `commands.rs::switch` have no seam. `test_the_look_switches_through_
+    put_in` patches `AutoSwitch.put_in`, which engine/autoswitch.rs's test seam `replaced` does not answer (waiting,
+    why_not, choose, swap.* only). Both are product changes, so the maintainer's. The other three call `busy` and
+    `_keep` of the forwarded AutoSwitch (proxy5c_accounts), which has neither: test-side, left while the file is red.
+  - `test_advanced_report_github.py`: :342 needs a starter seam in car-adv `report/github.rs` `ProcessRunner::run`
+    (it starts through `SystemStarter.start_listed`; only `jobs` is a seam) - a product change; :380 (the HOLDER child
+    Python) needs a child-proxy boot and an advserve stdin-EOF watcher, test-side, but pointless while :342 blocks.
+  - Not this seat's: page_standard (S6.2a, ui3), shots and shots_render (pictures), courier_stream_headers and
+    start_wait (retired), capability_pairs (S7.3a).

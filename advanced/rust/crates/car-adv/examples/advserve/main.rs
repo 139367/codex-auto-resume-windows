@@ -1068,32 +1068,16 @@ fn runtime_call(
                     .as_any()
                     .and_then(|any| any.downcast_mut::<car_adv::engine::usagestop::UsageStop>())
                     .ok_or_else(|| Fault::new("AttributeError", "no such method of this code"))?;
-                let first = match &arguments {
-                    Value::Array(items) => items.first().cloned().unwrap_or(Value::Null),
-                    _ => Value::Null,
-                };
-                match word(&method).unwrap_or_default() {
-                    "notices" => {
-                        let now = match first {
-                            Value::Int(whole) => whole.as_i64().unwrap_or(0) as f64,
-                            Value::Float(each) => each,
-                            _ => return Err(Fault::class("TypeError")),
-                        };
-                        Ok(Value::Array(stop.with(|inner| inner.notices(now))))
+                // `notices`, `holding`, seat proxy5c2's `_mark()` and seat inthost's (H3a) `_count`, `_waiting`, `_once`
+                // and `_notice`: the stop's own methods (hooked.rs `stop_method`)
+                let method = word(&method).unwrap_or_default();
+                crate::hooked::stop_method(stop, method, &arguments).map_err(|class| {
+                    if class == "AttributeError" {
+                        Fault::new("AttributeError", method)
+                    } else {
+                        Fault::class(&class)
                     }
-                    "holding" => stop
-                        .with(|inner| inner.core.holding())
-                        .map(Value::Bool)
-                        .map_err(|raised| Fault::class(&raised.class)),
-                    // seat proxy5c2: the pause's P8 `_mark()` as a test calls it on the code
-                    "_mark" => Ok(Value::Array(
-                        stop.with(|inner| inner.core.mark())
-                            .into_iter()
-                            .map(Value::Object)
-                            .collect(),
-                    )),
-                    other => Err(Fault::new("AttributeError", other)),
-                }
+                })
             })
         }
         "acted" => Ok(Value::Array(
