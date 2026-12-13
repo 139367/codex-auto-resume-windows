@@ -603,6 +603,8 @@ def main(argv=None) -> int:
                 raise SystemExit("%s is missing: build the release (--build) or name --core-dir" % needed)
         recorder.load("start")
         if want("rounds"):
+            found["rounds"] = options.rounds
+            found["commit"], found["taken_utc"] = git_head(), now_utc()
             make_fixtures(options, recorder)
             take_rounds(options, recorder)
         if want("hour"):
