@@ -42,8 +42,12 @@ $FlowType = $assembly.GetType('CodexAutoResume.InstallerFlow', $true)
 $WindowType = $assembly.GetType('CodexAutoResume.InstallerWindow', $true)
 $WordsType = $assembly.GetType('CodexAutoResume.InstallerWords', $true)
 $FormType = $assembly.GetType('CodexAutoResume.SettingsForm', $true)
-# A lock of the test's own name, never the real installer's (tests/test_finished_page_stands.py holds it taken).
-$FormType.GetField('InstallLockName', $any).SetValue($null, $env:CAR_LOCK)
+# A look at a lock of the test's own name through the window's own look (InstallLockHeld), never the real installer's.
+$held = $FormType.GetMethod('InstallLockHeld', $any)
+$FormType.GetField('InstallationRunsNow', $any).SetValue($null, [Func[bool]]{
+    $gate = [System.Threading.Mutex]::new($false, $env:CAR_LOCK)
+    try { [bool]$held.Invoke($null, [object[]]@([System.Threading.Mutex]$gate)) } finally { $gate.Dispose() }
+})
 $words = $WordsType.GetConstructors($any)[0].Invoke([object[]]@($null, 'en'))
 function NewOwn($running, $code) {
     $flow = $FlowType.GetConstructors($any)[0].Invoke([object[]]@('update', 'C:\Users\ExampleUser\.codex-auto-resume',

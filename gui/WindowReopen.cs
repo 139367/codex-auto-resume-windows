@@ -1210,30 +1210,6 @@ namespace CodexAutoResume
             return true;
         }
 
-        /// The installer's lock (install.ps1 and the bootstrap: Local\CodexAutoResume.Install), which every installer holds
-        /// from its start to its end - an update, a repair, an uninstall, a setup program's run. A test names its own.
-        internal static string InstallLockName = "Local\\CodexAutoResume.Install";
-
-        /// Whether an installation runs now: the installer's lock is held by someone else. Looked at as the compatibility
-        /// refresh looks (DashboardCompat, RunCompatibilityRefresh) - taken and let go at once, never kept; an abandoned
-        /// lock is a holder that is gone. Nothing here throws: a lock that cannot be looked at is no installation.
-        internal static bool InstallationRunsNow()
-        {
-            try
-            {
-                using (var gate = new System.Threading.Mutex(false, InstallLockName))
-                {
-                    bool free;
-                    try { free = gate.WaitOne(0); }
-                    catch (System.Threading.AbandonedMutexException) { free = true; }
-                    if (!free) return true;
-                    gate.ReleaseMutex();
-                    return false;
-                }
-            }
-            catch (Exception) { return false; }
-        }
-
         /// A request this window did not answer (CloseForUpdate returned early): it listens again once the installer has
         /// let the event go, so the next update finds it listening (ListenForUpdateAgain).
         private bool updateRearm;

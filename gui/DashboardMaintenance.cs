@@ -189,6 +189,40 @@ namespace CodexAutoResume
             }
         }
 
+        /// Whether an installation runs now (WindowReopen's CloseForUpdate, v0.6.27 final): the installer's lock - the one
+        /// Repair takes above, which install.ps1, the bootstrap and the setup programs hold from their start to their end
+        /// (an update, a repair, an uninstall, a setup program's run) - is held by someone else. The window's look is
+        /// LookAtInstallLock; a test puts a look at a lock of its own name here (InstallLockHeld), never the real one.
+        internal static Func<bool> InstallationRunsNow = LookAtInstallLock;
+
+        /// The installer's lock by its own name, looked at as the compatibility refresh looks (DashboardCompat,
+        /// RunCompatibilityRefresh) - taken and let go at once, never kept. Nothing here throws: a lock that cannot be
+        /// looked at is no installation.
+        private static bool LookAtInstallLock()
+        {
+            try
+            {
+                using (var gate = new System.Threading.Mutex(false, "Local\\CodexAutoResume.Install"))
+                {
+                    bool held = InstallLockHeld(gate);
+                    return held;
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// Whether `gate` is held by someone else: taken and let go at once where it is free; an abandoned lock is a
+        /// holder that is gone, so it is free.
+        internal static bool InstallLockHeld(System.Threading.Mutex gate)
+        {
+            bool free;
+            try { free = gate.WaitOne(0); }
+            catch (System.Threading.AbandonedMutexException) { free = true; }
+            if (!free) return true;
+            gate.ReleaseMutex();
+            return false;
+        }
+
         /// The last few lines setup printed, which is where it says what went wrong. The
         /// line naming the installation folder is dropped: it is the one line that is a
         /// path rather than a reason.

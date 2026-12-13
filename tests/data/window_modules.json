@@ -49,6 +49,7 @@
   "tests/test_gui_compat_local.py",
   "tests/test_gui_day_icons_follow.py",
   "tests/test_gui_decisions.py",
+  "tests/test_gui_finished_page.py",
   "tests/test_gui_json.py",
   "tests/test_gui_layout_audit_2.py",
   "tests/test_gui_layout_audit_3.py",
