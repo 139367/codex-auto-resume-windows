@@ -64,6 +64,18 @@ GUARDS = {"CODEX_AUTO_RESUME_CODEX_EXE": "D:/car-no-codex/codex.exe", "CAR_NO_RE
           "CAR_NO_REAL_LAUNCH": "1", "CAR_NO_REAL_PROCESSES": "1", "CAR_NO_REAL_SECRETS": "1", "CAR_NO_REAL_NETWORK": "1"}
 
 
+def git_bash() -> str:
+    """Git's bash (what `tools/rustflags.sh` is written for), found beside the git on PATH; `bash` alone may be the WSL launcher
+    in System32, which has no cargo and no `pwd -W`."""
+    git = shutil.which("git")
+    if git:
+        for relative in (("bin", "bash.exe"), ("usr", "bin", "bash.exe")):
+            found = Path(git).resolve().parent.parent.joinpath(*relative)
+            if found.is_file():
+                return str(found)
+    return shutil.which("bash") or "bash"
+
+
 def now_utc() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -446,7 +458,7 @@ def build_abort(target: Path, say=lambda text: print(text, flush=True)) -> dict:
         environment = safe_environment()
         environment.update(CARGO_TARGET_DIR=str(into), CARGO_PROFILE_RELEASE_PANIC="abort", CARGO_BUILD_JOBS="4")
         say("building the %s workspace with panic = abort into %s" % (edition, into))
-        done = subprocess.run(["bash", "-c", ". tools/rustflags.sh release && cargo build --release --locked"], cwd=str(workspace),
+        done = subprocess.run([git_bash(), "-c", ". tools/rustflags.sh release && cargo build --release --locked"], cwd=str(workspace),
                               env=environment, capture_output=True, encoding="utf-8", errors="replace",
                               creationflags=common.NO_WINDOW, stdin=subprocess.DEVNULL, timeout=3 * 3600)
         if done.returncode != 0:
@@ -540,7 +552,7 @@ def make_fixtures(options, recorder: Recorder) -> None:
 def build_release(recorder: Recorder) -> None:
     for folder in ("rust", os.path.join("advanced", "rust")):
         recorder.step("cargo build --release --locked in %s" % folder)
-        done = subprocess.run(["bash", "-c", ". tools/rustflags.sh release && cargo build --release --locked"],
+        done = subprocess.run([git_bash(), "-c", ". tools/rustflags.sh release && cargo build --release --locked"],
                               cwd=str(ROOT / folder), env=safe_environment(), capture_output=True, encoding="utf-8",
                               errors="replace", creationflags=common.NO_WINDOW, stdin=subprocess.DEVNULL, timeout=3 * 3600)
         if done.returncode != 0:

@@ -316,6 +316,13 @@ class AbortTests(Scratch):
             self.assertIn("--locked", arguments[-1])
             self.assertTrue(options["creationflags"] == baseline_common.NO_WINDOW)
 
+    def test_the_builds_run_in_gits_bash_not_a_launcher_of_wsl(self):
+        bash = baseline_all.git_bash()
+        self.assertTrue(bash.lower().endswith("bash.exe"), bash)
+        self.assertNotIn("system32", bash.lower())
+        text = (ROOT / "tests" / "rustdiff" / "baseline_all.py").read_text(encoding="utf-8")
+        self.assertNotIn('["bash"', text)
+
     def test_a_failed_abort_build_is_an_error_not_a_number(self):
         with mock.patch.object(baseline_all.subprocess, "run", return_value=mock.Mock(returncode=1, stdout="", stderr="no")):
             with self.assertRaises(RuntimeError):
