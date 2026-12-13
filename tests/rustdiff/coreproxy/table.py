@@ -287,3 +287,27 @@ MODULES["codex_auto_resume.control.policy"] = Row(
          "holds and a world of this process's own answers; a plug of an edition's own is refused (the standard edition's "
          "NULL plug only)",
 )
+
+# Seat watchproxy (plans/v0627-rust/WATCHPROXY.md): the watcher side. Group 1, the catalogs: l10n is car-words' own
+# (tests/rustdiff/coreproxy/words.py) through the platform area's `call`.
+MODULES["codex_auto_resume.l10n"] = Row(
+    "watchproxy",
+    forwards={name: "words.l10n_" + name.lstrip("_") for name in (
+        "_windows_preferred", "preferred_languages", "from_system", "resolve", "current", "catalog", "text", "fill",
+        "messages", "placeholders", "available", "normalize", "right_to_left", "first_strong", "embedded",
+        "offered_endonyms")},
+    waits={
+        "set_preference": "the process's Interface language: the module global (`_preference`) a test sets; its "
+                          "`current` is forwarded, handed the global as it is at the call",
+        "preference": "reads that module global",
+        "message": "`text(\"msg.\" + key, current(environ))`: both forwarded",
+        "read_catalog": "reads a file a test names (its own catalogs' directory)",
+        "_read": "a private helper of `catalog` (forwarded)",
+        "_no_duplicates": "a private helper of `read_catalog`",
+        "CatalogError": "the reference's exception class",
+        "Locale": "the vocabulary's enum, the reference's data",
+    },
+    note="seat watchproxy: the catalogs, the language a process speaks and the direction of a value are car-words' "
+         "(car-harness leaves/words.rs `words.*` and `l10n.*` in leaves.batch) and the Windows probe car-platform's "
+         "(coreproxy_words.rs), through coreproxy_platform.rs; a test's own catalogs are refused",
+)

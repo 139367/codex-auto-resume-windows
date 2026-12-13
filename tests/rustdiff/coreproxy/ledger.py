@@ -293,6 +293,10 @@ KILLS = {
 _settings_ledger = _load("rustdiff_coreproxy_settings_ledger", HERE / "settings_ledger.py")
 DIFFERS.update(_settings_ledger.DIFFERS)
 SETTINGS_KILLS = _settings_ledger.KILLS
+# Seat watchproxy: the watcher side - the catalogs, the control layer's other mixins (watch_ledger.py), merged the same way.
+_watch_ledger = _load("rustdiff_coreproxy_watch_ledger", HERE / "watch_ledger.py")
+DIFFERS.update(_watch_ledger.DIFFERS)
+WATCH_KILLS = _watch_ledger.KILLS
 
 
 def read_ledger(path: Path = LEDGER) -> list:

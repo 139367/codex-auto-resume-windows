@@ -17,6 +17,7 @@ pub mod coreproxy_settings;
 pub mod coreproxy_settings_config;
 pub mod coreproxy_settings_control;
 pub mod coreproxy_store;
+pub mod coreproxy_words;
 pub mod covhost;
 pub mod defaults;
 pub mod engine;
