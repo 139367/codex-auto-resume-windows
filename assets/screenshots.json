@@ -30,7 +30,7 @@
   "window_drawn": "offscreen",
   "inputs": {
     ".codex-plugin/plugin.json": "69e497a194ab3197300ca5dc57040e73091cf199dcf813048a59e55d48c3e572",
-    "<window sources>": "79d06f79b83d1cf6eeca1c016f2b8bc74bf410e1b95ffa2082d7274bbc1732ff",
+    "<window sources>": "3938527887bc1afb87223776b6f628a930bbf1812026dbb431403930105c358d",
     "gui/app.manifest": "db5f16dcf2448fdd7e3812dfdaa6d2da893b92c27a982721d3f04cdc05559870",
     "assets/codex-auto-resume.ico": "45c3f3a0d02d78f9be0b80532eedc2f524cd7ebe1056007dacdb286ca743bd52",
     "build/capture_window.ps1": "91783b1712ba042fb0d075a674b005501e69e0b6820bb26238e568e0128483e5",
