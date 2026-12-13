@@ -63,10 +63,12 @@ class StripHeightTests(unittest.TestCase):
                                            (readme, strips["notification-card"], strips["tray-popup"]))
 
     def test_a_thinner_popup_strip_is_seen(self):
-        text = (ROOT / "README.md").read_text(encoding="utf-8")
-        shown = int(re.search(r'tray-popup-motion\.png"[^>]*?\swidth="(\d+)"', text).group(1))
-        plan = json.loads((ROOT / "build" / "motion" / "popup-en.json").read_text(encoding="utf-8"))
-        popup = plan["taskbar"]["height"] * (shown - 44) / picture_width(ROOT / "docs" / "images" / "tray-popup-motion.png")
+        # README.md is English on dev and main and Korean on the ko branch: take whichever popup it shows.
+        popups = [found for found in PAIR.findall((ROOT / "README.md").read_text(encoding="utf-8")) if found[0] == "tray-popup"]
+        self.assertEqual(len(popups), 1, "README.md should show the tray popup once")
+        _, ko, shown = popups[0]
+        plan = json.loads((ROOT / "build" / "motion" / ("popup-%s.json" % ("ko" if ko else "en"))).read_text(encoding="utf-8"))
+        popup = plan["taskbar"]["height"] * (int(shown) - 44) / picture_width(ROOT / "docs" / "images" / ("tray-popup-motion%s.png" % ko))
         self.assertGreater(abs(shown_strips("README.md")["notification-card"] - popup), 0.5,
                            "a popup shown 44 px narrower must read as a thinner strip")
 
