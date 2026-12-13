@@ -12,6 +12,7 @@ Python core's lanes ran until then.
     python -X utf8 tests/rustdiff/rust_lanes.py --proxy [--part K/N] --report F --seconds F  # the advanced proxy's GREEN files
     python -X utf8 tests/rustdiff/rust_lanes.py --plan [--parts standard=7,advanced=7,proxy=4] [--before]   # the deal, dry
     python -X utf8 tests/rustdiff/rust_lanes.py --refresh-seconds DIR --parts standard=7,advanced=7,proxy=4  # the table
+    python -X utf8 tests/rustdiff/rust_lanes.py --estimate-missing [--check]   # new test files' figures, in their commit
     python -X utf8 tests/rustdiff/rust_lanes.py --python-share RUSTDIR --rest RESTDIR --out DIR  # the Python tables' share
 
 * `--lane standard|advanced --part K/N` - scripts/test_parts.py's own run of one part of tests/, as test.yml's Python lanes ran it
@@ -32,7 +33,9 @@ Python core's lanes ran until then.
 * `--plan` - the deal a run would make, printed, with each part's expected seconds and rust.yml's expected wall (`--before`:
   the deal as it was), and the release run's (`release.yml`: rust.yml called, the rest beside it, then build and
   publish); `--refresh-seconds DIR` - the table refreshed from a finished run's seconds files
-  (.github/workflows/rust-durations.yml).
+  (.github/workflows/rust-durations.yml); `--estimate-missing` - each file a core lane runs that the table lacks gets the
+  lane's median, in the commit that adds the file (`--check`: name them and exit 1, write nothing), so test_rust_ci_deal's
+  cap is never reached between two refreshes.
 * `--release-rest [--part K/N] [--outcomes F] [--seconds F]` - release.yml's `test` job (seat relrust), and from
   v0.6.27-beta.3 test.yml's `rest` on dev, main and pull requests (seat gate): the files of the Python release lane
   (`scripts/test_parts.py --lane release`, what the release ran before the first beta) that no Rust job of rust.yml runs,
@@ -595,6 +598,8 @@ def main(argv=None) -> int:
     which.add_argument("--plan", action="store_true", help="print the deal and rust.yml's expected wall; run nothing")
     which.add_argument("--refresh-seconds", nargs="+", metavar="PATH",
                        help="write the Rust durations table from a run's seconds files, when worth it (rust_deal.py)")
+    which.add_argument("--estimate-missing", action="store_true",
+                       help="give the core lanes' files the Rust table lacks the lane's median (rust_deal.py)")
     which.add_argument("--release-rest", action="store_true",
                        help="release.yml's test job: the release lane's files no Rust job runs, on Python")
     which.add_argument("--python-share", nargs="+", metavar="DIR",
@@ -609,6 +614,8 @@ def main(argv=None) -> int:
     parser.add_argument("--parts", metavar="standard=N,advanced=N,proxy=N", default="standard=7,advanced=7,proxy=4",
                         help="with --plan or --refresh-seconds: each lane's part count (rust.yml's)")
     parser.add_argument("--before", action="store_true", help="with --plan: the deal as it was, by the Python durations")
+    parser.add_argument("--check", action="store_true",
+                        help="with --estimate-missing: name the files the table lacks and exit 1 if any; write nothing")
     parser.add_argument("--part", metavar="K/N", help="part K of N")
     parser.add_argument("--files", nargs="+", metavar="SUITE/FILE", help="with --lane: these files alone")
     parser.add_argument("--must-run", nargs="*", default=[], metavar="SUITE/FILE",
@@ -643,6 +650,22 @@ def main(argv=None) -> int:
             print(line)
         for path in deal.write_share(share, runs, args.out):
             print("written: %s" % path)
+        return 0
+    if args.estimate_missing:
+        if args.check:
+            lacking = [(lane, name) for lane, names in deal.missing().items() for name in names]
+            for lane, name in lacking:
+                print("missing: lane %s: %s has no Rust figure" % (lane, name))
+            if lacking:
+                table = deal.TABLE.as_posix()
+                if deal.TABLE.is_relative_to(deal.ROOT):
+                    table = deal.TABLE.relative_to(deal.ROOT).as_posix()
+                print("run: python -X utf8 tests/rustdiff/rust_lanes.py --estimate-missing, and commit %s" % table)
+            return 1 if lacking else 0
+        lines = deal.estimate_missing()
+        for line in lines:
+            print(line)
+        print("written: %s" % deal.TABLE if lines else "kept: every file the core lanes run has a Rust figure")
         return 0
     if args.refresh_seconds:
         written, lines = deal.refresh_seconds(args.refresh_seconds, deal.parse_counts(args.parts))

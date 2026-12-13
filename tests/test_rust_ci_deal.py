@@ -12,10 +12,13 @@ Nothing here runs a workflow, builds Rust or runs the suite.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import re
+import statistics
 import sys
 import tempfile
 import unittest
@@ -76,7 +79,8 @@ class TheTableTests(unittest.TestCase):
         for lane in deal.CORE_LANES:
             with self.subTest(lane=lane):
                 lacking = [name for name in deal.lane_files(lane) if name not in table[lane]]
-                self.assertLessEqual(len(lacking), 5, lacking[:5])
+                self.assertLessEqual(len(lacking), 5, "%s - run python -X utf8 tests/rustdiff/rust_lanes.py --estimate-missing "
+                                                      "in the commit that adds a test file" % lacking[:5])
 
     def test_the_table_keeps_to_files_the_lane_runs(self):
         table = deal.read_table()
@@ -309,6 +313,25 @@ class TheRefreshTests(unittest.TestCase):
         self.assertTrue(written, lines)
         self.assertTrue(any(line.startswith("stale: lane advanced: %s" % some) for line in lines), lines)
 
+    def test_a_file_the_table_lacks_is_written_whatever_it_took(self):
+        """A new file's few seconds were never far enough from its Python figure, so the table never took it and new files
+        piled up until the cap turned every lane red (dev CI 48670091107, 49147490774)."""
+        new = self.files["standard"][3]
+        document = json.loads(self.table.read_text(encoding="utf-8"))
+        del document["lanes"]["standard"][new]
+        self.table.write_text(json.dumps(document), encoding="utf-8")
+        self.everything()   # every file took what it is dealt by: the new one its Python figure
+        written, lines = self.refresh()
+        self.assertTrue(written, lines)
+        self.assertTrue(any(line.startswith("stale: lane standard: %s" % new) and "(its Rust table has none)" in line
+                            for line in lines), lines)
+        self.assertIn(new, deal.read_table(self.table)["standard"])
+        self.assertEqual(deal.missing(self.table)["standard"], [])
+        # and once it has a figure, the same seconds leave the table alone again
+        before = self.table.read_bytes()
+        self.assertFalse(self.refresh()[0])
+        self.assertEqual(self.table.read_bytes(), before)
+
     def test_a_run_that_lost_parts_never_rewrites_the_table(self):
         self.everything()
         names = self.files["standard"]
@@ -351,6 +374,60 @@ class TheRefreshTests(unittest.TestCase):
         self.seconds("rust-standard-1", "standard", dict({name: 10.0 for name in self.files["standard"]}, **{self.heavy: 1000.0}))
         self.assertTrue(self.refresh()[0])
         self.assertNotIn("tests/test_gone.py", deal.read_table(self.table)["standard"])
+
+
+class TheEstimateTests(unittest.TestCase):
+    """`rust_lanes.py --estimate-missing [--check]`: a new test file's Rust figure in the commit that adds it."""
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.table = Path(scratch.name) / "rust.json"
+        self.files = {lane: deal.lane_files(lane) for lane in deal.LANES}
+        lanes_ = {lane: {name: float(index % 9) for index, name in enumerate(names)} for lane, names in self.files.items()}
+        self.gone = {"standard": self.files["standard"][2:4], "advanced": self.files["advanced"][7:8]}
+        for lane, names in self.gone.items():
+            for name in names:
+                del lanes_[lane][name]
+        self.medians = {lane: round(statistics.median(lanes_[lane].values()), 1) for lane in deal.CORE_LANES}
+        self.table.write_text(json.dumps({"about": "x", "lanes": lanes_}), encoding="utf-8")
+
+    def cli(self, *argv):
+        out = io.StringIO()
+        with unittest.mock.patch.object(deal, "TABLE", self.table), contextlib.redirect_stdout(out):
+            code = lanes.main(["--estimate-missing", *argv])
+        return code, out.getvalue()
+
+    def test_each_file_the_table_lacks_gets_its_lanes_median_and_the_rest_stay(self):
+        before = deal.read_table(self.table)
+        self.assertEqual(deal.missing(self.table), self.gone)
+        lines = deal.estimate_missing(self.table)
+        self.assertEqual(len(lines), 3, lines)
+        after = deal.read_table(self.table)
+        for lane in deal.CORE_LANES:
+            for name in self.gone[lane]:
+                self.assertEqual(after[lane][name], self.medians[lane])
+            self.assertEqual({key: value for key, value in after[lane].items() if key not in self.gone[lane]}, before[lane])
+        self.assertEqual(after["proxy"], before["proxy"])
+        self.assertEqual(deal.missing(self.table), {"standard": [], "advanced": []})
+
+    def test_a_second_estimate_writes_nothing(self):
+        deal.estimate_missing(self.table)
+        written = self.table.read_bytes()
+        self.assertEqual(deal.estimate_missing(self.table), [])
+        self.assertEqual(self.table.read_bytes(), written)
+
+    def test_check_names_the_lacking_files_and_writes_nothing(self):
+        before = self.table.read_bytes()
+        code, out = self.cli("--check")
+        self.assertEqual(code, 1)
+        for lane, names in self.gone.items():
+            for name in names:
+                self.assertIn("missing: lane %s: %s has no Rust figure" % (lane, name), out)
+        self.assertIn("--estimate-missing", out)
+        self.assertEqual(self.table.read_bytes(), before)
+        self.assertEqual(self.cli()[0], 0)
+        self.assertEqual(self.cli("--check"), (0, ""))
 
 
 class TheRefreshWorkflowTests(unittest.TestCase):

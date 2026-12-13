@@ -270,6 +270,31 @@ def write_table(measured: dict, how: str, path: Path | None = None) -> None:
     path.write_bytes((json.dumps(document, indent=2) + "\n").encode("utf-8"))
 
 
+def missing(path: Path | None = None) -> dict:
+    """{core lane: [the files it runs that its Rust table has no figure for]}, files in the lane's order."""
+    table = read_table(path)
+    return {lane: [name for name in lane_files(lane) if name not in table[lane]] for lane in CORE_LANES}
+
+
+def estimate_missing(path: Path | None = None) -> list:
+    """Give each file a core lane runs and its Rust table lacks the lane's median figure, until rust-durations.yml measures
+    it (`rust_lanes.py --estimate-missing`, in the commit that adds the file). Writes the table only when it adds a figure;
+    returns a line for each figure added."""
+    table, lines, measured = read_table(path), [], {}
+    for lane, names in missing(path).items():
+        if not names:
+            continue
+        figures = sorted(table[lane].values())
+        middle = len(figures) // 2
+        median = (figures[middle] if len(figures) % 2 else (figures[middle - 1] + figures[middle]) / 2) if figures else 0.0
+        measured[lane] = {name: round(median, 1) for name in names}
+        lines.extend("estimated: lane %s: %s at %.1f s, the lane's median" % (lane, name, round(median, 1)) for name in names)
+    if measured:
+        write_table(measured, "by --estimate-missing (the lane's median for each file it had no figure for, until "
+                              "rust-durations.yml measures them)", path)
+    return lines
+
+
 def gains(medians: dict, counts: dict, path: Path | None = None) -> dict:
     """For each lane `medians` times, its longest part under the current table and under the refreshed one, both predicted
     by the fresh seconds (test_parts' lane_gain), the lanes in LANES' order."""
@@ -293,10 +318,13 @@ def stale_files(medians: dict, path: Path | None = None) -> list:
             continue
         dealt, have = durations(lane, path), set(lane_files(lane))
         for name, measured in sorted(medians[lane].items()):
-            figure = dealt.get(name, 0.0)
-            if name not in have or abs(measured - figure) < parts.STALE_SECONDS:
+            figure, lacking = dealt.get(name, 0.0), name not in table[lane]
+            # a file the table lacks is written whatever it took: dealt by its Python figure, a new file of a few seconds was
+            # never far enough from it, so new files piled up without a figure until test_rust_ci_deal's cap (five) turned
+            # every lane red (dev CI 48670091107, 49147490774)
+            if name not in have or (not lacking and abs(measured - figure) < parts.STALE_SECONDS):
                 continue
-            if name not in table[lane] or measured > parts.STALE_FACTOR * figure or figure > parts.STALE_FACTOR * measured:
+            if lacking or measured > parts.STALE_FACTOR * figure or figure > parts.STALE_FACTOR * measured:
                 found.append("stale: lane %s: %s is dealt by %.0f s%s and took %.0f s" % (
                     lane, name, figure, "" if name in table[lane] else " (its Rust table has none)", measured))
     return found
