@@ -447,8 +447,19 @@ RUN_WAITS = {
     # Integration 12: S7.3a2 made these two codes; advserve makes them with refusing hands (refused.rs), so a test's own
     # seams for them (a handler read, a PowerShell runner) do not reach car-adv's code - an asked world (worlds.rs) would.
     # S7.3a2's --run (debug advserve, bundled 3.14.10)
-    "test_advanced_manual_switch.py": ("S7.3d", "16 of 17 equal; test_the_bridge_command hands Python stand-ins for the "
-                                       "switch the Rust bridge reaches through surfaces::World (the bare world here)"),
+    # seat inthost (2026-12-14, the integrated host's run): what holds each is a product seam, which beta.8 may not add
+    # (no shipped file); the maintainer's
+    "test_advanced_manual_switch.py": ("a product seam (beta.8: the maintainer)",
+                                       "12 of 17 equal (release advserve, bundled 3.14.10). test_the_bridge_command "
+                                       "patches control.autoswitch._saved with the test's Profiles, which car-adv's "
+                                       "`saved(paths)` (control/autoswitch.rs, state::seam::accounts::live_profiles) and "
+                                       "commands.rs `switch` never ask ('option_invalid'); "
+                                       "SharedPathTests.test_the_look_switches_through_put_in patches AutoSwitch.put_in, "
+                                       "which car-adv's look runs as its own - engine/autoswitch.rs's test seam `replaced` "
+                                       "answers waiting, why_not, choose and swap.* only; and the two EndToEndTests and "
+                                       "test_a_person_s_switch_is_not_counted_toward_the_ceiling call `busy` and `_keep` "
+                                       "of the forwarded AutoSwitch (proxy5c_accounts), which has neither - test-side, but "
+                                       "the file stays red without the two seams"),
     # proxy2 part 2: the files whose one red test is a send of a plug record (P11 at reserve_record)
     # proxy4b's --run (release advserve, bundled 3.14.10)
     # proxy4a's --run (bundled 3.14.10)
@@ -474,7 +485,7 @@ RUN_WAITS = {
                                "resolve the locale 'system' from advserve's own CODEX_AUTO_RESUME_LANG (std::env), never "
                                "the test process's, which read_answers sets - a proxy world to hand (the test's language "
                                "per request), not a port difference"),
-    "test_advanced_report_github.py": ("S7.3d", "proxy5e: find_gh, environment, blob_sha, inspect, publish and run_process "
+    "test_advanced_report_github.py": ("a product seam (beta.8: the maintainer)", "proxy5e: find_gh, environment, blob_sha, inspect, publish and run_process "
                                        "car-adv's (23 of 25 on car-adv's code, the test's FakeGh asked); two JobTests do not "
                                        "reach it - test_one_that_cannot_be_put_in_the_job_is_ended_unrun_and_gh_failed builds "
                                        "the reference's GhSession over its own run_process with the test's subprocess.Popen "
@@ -491,7 +502,9 @@ RUN_WAITS = {
                                        "are the reference module's _job/_kernel, both in the test process - car-adv starts gh with "
                                        "car-platform's starter as a std::process::Child, which no process the test started can be, "
                                        "and a seam that let the test's Popen start car-adv's gh would leave its pipes, its wait and "
-                                       "its time limit in the test process: the reference's own run_process, hollow"),
+                                       "its time limit in the test process: the reference's own run_process, hollow. "
+                                       "Seat inthost (2026-12-14) found the same two: the starter seam is in car-adv's "
+                                       "report/github.rs ProcessRunner::run - a shipped file beta.8 may not touch"),
     # seat proxy5h's traces (debug advserve, bundled 3.14.10)
     "test_advanced_shots_render.py": ("S6.2a", "the Advanced page drawn offscreen by the C# window (a GUI set, "
                                       "gui_lock.sh): the window's seat; a proxy seat runs no GUI test"),

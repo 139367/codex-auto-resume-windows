@@ -293,8 +293,10 @@ REFERENCE_ONLY = {
     "test_advanced_capability_pairs.py": "two advanced capabilities armed together on the Python runtime (expectedFailure "
                                          "findings of the v0.6.17 audit); car-adv's own pairs are not reached",
     "test_advanced_courier_stream_headers.py": "courier.http.stream, retired with the Python picker (D8): no Rust counterpart",
-    "test_advanced_manual_switch.py": "the Python manual switch's bridge command; waits for S7.3d (ledger RUN_WAITS)",
-    "test_advanced_report_github.py": "the Python GhSession's job and processes; waits for S7.3d (ledger RUN_WAITS)",
+    "test_advanced_manual_switch.py": "the Python manual switch's bridge command; waits for a product seam "
+                                      "(ledger RUN_WAITS)",
+    "test_advanced_report_github.py": "the Python GhSession's job and processes; waits for a product seam "
+                                      "(ledger RUN_WAITS)",
     "test_advanced_start_wait.py": "core's and the Python picker's restart waits (control.pythons, retired by D8)",
 }
 # What the release's build and publish take after the tests, for --plan's release line: the release run took 83-90 minutes
