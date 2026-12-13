@@ -269,6 +269,16 @@ class SheetTests(Scratch):
             self.assertEqual(baseline_all.main(["--out", str(out), "--only", "sheet"]), 0)
         self.assertIn("| host start", (out / "BASELINE.md").read_text(encoding="utf-8"))
 
+    def test_a_note_goes_to_the_sheet_and_the_raw_json_once(self):
+        out = self.base / "out"
+        out.mkdir()
+        (out / "baseline.json").write_text(json.dumps(dict(rounds_report(), rounds=2)), encoding="utf-8")
+        with mock.patch("builtins.print"):
+            for _ in range(2):
+                baseline_all.main(["--out", str(out), "--only", "sheet", "--note", "the PC was busy"])
+        self.assertEqual((out / "BASELINE.md").read_text(encoding="utf-8").count("* the PC was busy"), 1)
+        self.assertEqual(json.loads((out / "baseline.json").read_text(encoding="utf-8"))["notes"], ["the PC was busy"])
+
     def test_the_real_install_is_refused_as_an_output(self):
         real = Path(os.environ.get("USERPROFILE", str(self.base))) / ".codex-auto-resume" / "baseline"
         with self.assertRaises(SystemExit):

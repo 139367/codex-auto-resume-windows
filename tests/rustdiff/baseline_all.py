@@ -588,6 +588,7 @@ def parse(argv=None):
     parser.add_argument("--abort-target", default=None, help="where the panic = abort build goes (default: beside the Rust target)")
     parser.add_argument("--no-abort", action="store_true")
     parser.add_argument("--build", action="store_true", help="build both workspaces' release first")
+    parser.add_argument("--note", action="append", default=[], help="a line for the sheet's notes (kept in the raw JSON; repeatable)")
     parser.add_argument("--only", choices=("all", "rounds", "hour", "soak", "sizes", "abort", "sheet"), default="all",
                         help="take one part and add it to the raw JSON already in --out (sheet: only rewrite the sheet)")
     options = parser.parse_args(argv)
@@ -645,6 +646,9 @@ def main(argv=None) -> int:
             recorder.load("after the abort build")
             shutil.rmtree(target, ignore_errors=True)
         recorder.load("end")
+        recorder.save()
+    if options.note:
+        found["notes"] += [each for each in options.note if each not in found["notes"]]
         recorder.save()
     (options.out / "BASELINE.md").write_text(sheet.sheet(found), encoding="utf-8")
     print(sheet.sheet(found))
