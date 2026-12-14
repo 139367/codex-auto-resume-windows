@@ -170,7 +170,9 @@ jobs:
           [ "$(stat -c %s "$refresh/durations.json")" -le 1000000 ] || fail "the table is over 1 MB"
           "$jq" -e '(keys == ["about", "lanes"]) and (.lanes | type == "object") and ((.lanes | keys) == ["advanced", "proxy", "standard"])' \
             "$refresh/durations.json" > /dev/null || fail "the refresh is not a Rust durations table"
-          mapfile -t lines < <(grep -E '^lane [a-z]+: longest of [0-9]+ parts [0-9]+[.][0-9] min under the current table, [0-9]+[.][0-9] min under the fresh one( - enough)?$' "$refresh/report.txt" || true)
+          # report.txt was written on windows-latest (measure): its lines end in CR LF, and grep's $ would never match
+          # before a CR, so the CRs go first. Until 2026-12-14 every run with a table to write stopped here and none was written.
+          mapfile -t lines < <(tr -d '\r' < "$refresh/report.txt" | grep -E '^lane [a-z]+: longest of [0-9]+ parts [0-9]+[.][0-9] min under the current table, [0-9]+[.][0-9] min under the fresh one( - enough)?$' || true)
           [ "${#lines[@]}" -ge 1 ] || fail "the refresh names no lane's longest part"
           message=$(printf 'The Rust CI parts are dealt by the seconds of rust run %s\n\nMade by .github/workflows/rust-durations.yml from the seconds every part of that run kept. For each lane, its longest part as those seconds predict it, under the table before and after:\n\n%s\n\nRefreshed-by: .github/workflows/rust-durations.yml' "$RUN" "$(printf '%s\n' "${lines[@]}")")
 
