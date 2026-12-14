@@ -649,6 +649,8 @@ namespace CodexAutoResume
                                Col(S("history.col_detected", "Detected"), 130),
                                Col(S("history.col_finished", "Finished"), 130));
             historyList.SelectedIndexChanged += delegate { if (!filling) UpdateHistoryButtons(); };
+            // v0.6.27-beta.8 (Discussion #76): a heading's click sorts the timeline by its column, again the other way (SortHistory).
+            historyList.ColumnClick += delegate(object sender, ColumnClickEventArgs e) { SortHistory(e.Column); };
             historyEmpty = GroundText(S("history.empty", "No recoveries yet"));
             historyEmpty.ForeColor = Secondary;
             historyEmpty.Dock = DockStyle.Top;
@@ -680,6 +682,8 @@ namespace CodexAutoResume
             row.Controls.Add(historyNote);
             page.Controls.Add(ListCard(historyList));
             page.Controls.Add(historyEmpty);
+            // v0.6.27-beta.8 (Discussion #76): the filter row over the list and the line over it (BuildHistoryFilters).
+            page.Controls.Add(BuildHistoryFilters());
             page.Controls.Add(row);
             UpdateHistoryButtons();
             return page;
