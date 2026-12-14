@@ -24300,3 +24300,12 @@ as between two ticks, and reports its private memory's growth: at most 12 MiB, a
 (measured 8.8-8.9 MB against 17.6-18.7 MB); and the host as built (test_host_shell's `build_host`) carries the element.
 Mutations, each alone, all red: the element removed (the fix reverted: 3 tests fail), the value `NtHeap` (3), the element
 outside `<windowsSettings>` (2), the 2005 namespace (2), the element in the compatibility section (1: the heap test).
+
+**The 4-hour paired soak on `9c57c71e6`** (release core, shipped host; `soak.py --engine rust --hours 4 --paired
+--reference v0.6.26`; scratchpad `car-v0627-memfix2/soak4h/soak-rust-4h-20261214-052427.txt`, `.json` and
+`-reference.json`): "soak: rust watcher, 4.00 h, PASSED" - no crash; at parity, rose 0.58 MiB against v0.6.26's 0.12
+(allowed 1.12; windows [1200 s, 4800 s] and [10800 s, 14400 s], medians 14.3 then 14.9 MiB); handles max 270 then 275,
+threads 9 then 9; 94 of 94 events answered, 63 continuations. Hourly medians of private commit, Rust 14.21, 14.46, 14.68,
+14.86 MiB; v0.6.26 30.62, 30.67, 30.72, 30.73 MiB. Slope 5.37 MB a day against beta.6's 24-hour run's 7.04 (its first
+hours 15.67, 16.04, 16.58, 16.88). The segment heap took about half of the climb; about 0.2 MiB an hour is left, which
+seat memfix2b looks for below.
