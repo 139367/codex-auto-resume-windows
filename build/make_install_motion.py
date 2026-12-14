@@ -1,7 +1,8 @@
 """Make the install motion pictures: the setup program's window installing the product, every frame drawn by the
 window's own code, offscreen.
 
-    python -X utf8 build/make_install_motion.py                  # docs/images/install-motion.png and -ko.png
+    python -X utf8 build/make_install_motion.py                  # docs/images/install-motion.png and -ko.png, if stale
+    python -X utf8 build/make_install_motion.py --all            # both, stale or not
     python -X utf8 build/make_install_motion.py install-ko       # one of them (a plan's name under build/motion/)
     python -X utf8 build/make_install_motion.py --dry-run        # only the frames each plan asks for, scene by scene
     python -X utf8 build/make_install_motion.py --fidelity       # only the window held to the captured stills
@@ -10,6 +11,11 @@ window's own code, offscreen.
     python -X utf8 build/make_install_motion.py --out DIR --client-only   # a proof with no still: the client area
     python -X utf8 build/make_install_motion.py build/motion/update-preview-ko.json --out DIR --client-only
                                                        # a scratch plan (`flow: update`): an update's window, never in docs/images
+
+With no plan named, no --all and no --out, only a picture that is stale is drawn (`stale`): one whose picture and
+inputs are what assets/install-motion.json records - the record tests/test_install_motion.py MadeTests hold a made
+picture to - is kept, with a line saying so, and with both kept nothing is compiled. A flag it does not know stops
+the run.
 
 A plan (build/motion/install-en.json, install-ko.json, their scenes and the installer's lines in
 install-scenes.json) says, on one clock, what a person does and what the installer prints: the Welcome page of a
@@ -62,6 +68,8 @@ import motion_plan  # noqa: E402
 PLAN_NAMES = ("install-en", "install-ko")
 PLANS = motion_plan.PLANS
 MANIFEST = ROOT / "assets" / "install-motion.json"
+# The flags the command line takes, beside --out DIR and plan names; any other stops it.
+KNOWN_FLAGS = ("--all", "--dry-run", "--fidelity", "--still", "--client-only")
 # The picture-build shim, compiled with the setup program's own sources only here.
 SHIM = "build/motion/InstallerRender.cs"
 ENTRY = "CodexAutoResume.InstallerRender"
@@ -499,6 +507,46 @@ def prune(manifest: dict) -> dict:
     return manifest
 
 
+def stale(plan: dict, manifest: dict) -> str | None:
+    """Why `plan`'s picture must be drawn again, or None when it is current: when it is there, is the bytes the
+    manifest records, recorded within the plan's cap, made from what the working tree holds now (`render_input`) and
+    from a window that was held to the stills - each what tests/test_install_motion.py MadeTests asks of a made
+    picture, by the manifest writer's own keys and digests."""
+    output = ROOT / plan["output"]
+    key = str(Path(plan["output"])).replace("\\", "/")
+    if not output.is_file():
+        return "%s is not there" % key
+    recorded = (manifest.get("images") or {}).get(key)
+    if recorded is None:
+        return "%s has no record of %s" % (MANIFEST.name, key)
+    if recorded.get("sha256") != hashlib.sha256(output.read_bytes()).hexdigest():
+        return "%s is not the picture %s records" % (key, MANIFEST.name)
+    cap = (plan.get("budget") or {}).get("cap")
+    if not isinstance(recorded.get("bytes"), int) or (cap is not None and recorded["bytes"] > cap):
+        return "its recorded size is not within the plan's cap"
+    fidelity = manifest.get("fidelity") or {}
+    if not (fidelity and all(result.get("passed") for result in fidelity.values())):
+        return "the window it was made from was not held to the stills"
+    if (manifest.get("inputs") or {}).get("<install-motion:%s>" % plan["name"]) != render_input(plan):
+        return "what it is made from moved"
+    return None
+
+
+def only_stale(plans: list, manifest: dict | None = None) -> list:
+    """The plans of `plans` that are `stale`, each with a line saying why it is drawn, or why it is kept."""
+    manifest = read_manifest() if manifest is None else manifest
+    todo = []
+    for plan in plans:
+        why = stale(plan, manifest)
+        if why is None:
+            print("kept     %-11s current: its picture and what it is made from are what %s records"
+                  % (plan["name"], MANIFEST.name))
+        else:
+            print("stale    %-11s %s" % (plan["name"], why))
+            todo.append(plan)
+    return todo
+
+
 def write_manifest(manifest: dict) -> None:
     prune(manifest)
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
@@ -592,9 +640,22 @@ def main(argv=None) -> int:
         at = argv.index("--out")
         out_dir = Path(argv[at + 1])
         del argv[at:at + 2]
-    names = [item for item in argv if not item.startswith("--")] or list(PLAN_NAMES)
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
+    unknown = [item for item in argv if item.startswith("-") and item not in KNOWN_FLAGS]
+    if unknown:
+        raise SystemExit("make_install_motion.py does not know %s: it takes plan names, --out DIR, %s and --help"
+                         % (", ".join(unknown), ", ".join(KNOWN_FLAGS)))
+    named = [item for item in argv if not item.startswith("--")]
+    names = named or list(PLAN_NAMES)
+    # Only what is stale, unless plans are named, --all asks for both, or the pictures are a proof (--out) or none are
+    # drawn (--fidelity).
+    stale_only = not named and "--all" not in argv and out_dir is None and "--fidelity" not in argv
     plans = [load(name) for name in names]
     if "--dry-run" in argv:
+        if stale_only:
+            plans = only_stale(plans)
         for plan in plans:
             print("%s -> %s" % (plan["name"], plan["output"]))
             print(describe(plan))
@@ -617,6 +678,12 @@ def main(argv=None) -> int:
                                                                                          theme=theme, edition=edition)))
         if out_dir is not None:
             stills_root = out_dir
+    if stale_only:
+        # After --still: a still drawn again may have moved what a picture is made from.
+        plans = only_stale(plans)
+        if not plans:
+            print("nothing to draw: both pictures are what %s records (--all draws them anyway)" % MANIFEST.name)
+            return 0
     framing = {plan["name"]: plan_still(plan, stills_root) for plan in plans}
     missing = sorted({str(path) for _locale, path in framing.values() if not path.is_file()})
     if missing and not client_only:

@@ -1,13 +1,20 @@
 """Make the README's motion pictures: the product at work, every frame drawn by its own code, offscreen.
 
-    python -X utf8 build/make_motion.py                 # docs/images/readme-motion.png and readme-motion-ko.png
+    python -X utf8 build/make_motion.py                 # every picture whose inputs moved (the rest are kept)
     python -X utf8 build/make_motion.py readme-en       # one of them (a plan's name under build/motion/, or a path)
-    python -X utf8 build/make_motion.py --dry-run       # only the frames each plan asks for, scene by scene
+    python -X utf8 build/make_motion.py --dry-run       # only the frames each plan that would be drawn asks for
     python -X utf8 build/make_motion.py --fidelity      # only the window held to today's stills, recorded
     python -X utf8 build/make_motion.py card-en card-ko # the notification card appearing, on its own
     python -X utf8 build/make_motion.py logo-light logo-dark   # the README's logo, moving (build/motion_logo.py)
     python -X utf8 build/make_motion.py popup-en popup-ko   # the icon, its hover card and the popup it opens, used by a pointer
-    python -X utf8 build/make_motion.py --all           # all ten: the final's picture pass
+    python -X utf8 build/make_motion.py --all           # all eight, stale or not: the final's picture pass
+    python -X utf8 build/make_motion.py --all --jobs 4  # four plans drawn at once, each in a process of its own
+    python -X utf8 build/make_motion.py --help          # this, and nothing drawn
+
+With no plan named and no --all only the plans whose picture or inputs moved are drawn: a plan whose picture and
+inputs are what assets/motion.json records - the record tests/test_motion_fidelity.py holds a made picture to - is
+kept, with a line saying so. How a pass goes (which plans, how many at once) is build/motion_pass.py's, which no
+picture is made from. A flag it does not know stops the run: --help once drew the README's two.
 
 The README's two show the Dashboard alone, the window bare, with no shadow (RGBA, its rounded corners clear);
 the card's two the card appearing as the product shows it, on the canvas colour; the popup's two the right end of a
@@ -44,7 +51,6 @@ import hashlib
 import json
 from pathlib import Path
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 for _path in (str(ROOT / "src"), str(ROOT / "build")):
@@ -200,6 +206,27 @@ def read_manifest() -> dict:
 
 def write_manifest(manifest: dict) -> None:
     MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def image_key(plan: dict) -> str:
+    """The key a plan's picture is recorded under in the manifest's images: its output, with forward slashes."""
+    return str(Path(plan["output"])).replace("\\", "/")
+
+
+def input_key(plan: dict) -> str:
+    """The key what a plan's picture is made from (`render_input`) is recorded under in the manifest's inputs."""
+    return "<motion:%s>" % plan["name"]
+
+
+def picture_digest(path: Path) -> str:
+    """The digest a picture's bytes are recorded by (the manifest's images' sha256)."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def image_record(plan: dict, drawn: dict) -> dict:
+    """The manifest's record of a plan's picture as it now is, from what drawing it said (`draw_one`)."""
+    return {"sha256": picture_digest(ROOT / plan["output"]), "size": drawn["size"], "bytes": drawn["bytes"],
+            "frames": drawn["frames"], "ms": drawn["ms"], "scenes": drawn["scenes"]}
 
 
 # ---------------------------------------------------------------------------------------------------- making one
@@ -383,73 +410,49 @@ def make(plan: dict, exe: Path | None, work: Path, forms=None) -> object:
             render.close()
 
 
+def draw_one(plan: dict, exe: Path | None, work: Path) -> dict:
+    """Draws one plan's picture and returns what drawing it said, as plain JSON values: {"size", "bytes", "frames",
+    "ms", "scenes", "over_target"}. The picture is written beside its output first and put in its place whole once
+    it is done, so a run stopped half way leaves the picture that was there. `exe` is the compiled window (None for
+    a plan with no window), `work` a scratch folder of the run's."""
+    import os
+    if plan.get("kind") == "logo":
+        import motion_logo
+        size = (int(plan["size"]),) * 2
+    else:
+        import motion_window
+        plan_forms = {locale: {"answers": motion_window.answers(locale, stored)}
+                      for locale, stored in plan.get("forms", {}).items()}
+        # Another state of the installation each language's frames may be in (`variant`): the replies of a
+        # paused one, under "<locale>-paused" (gui/WindowRender.cs opens the window on them).
+        for variant in plan.get("variants", ()):
+            for locale, stored in plan.get("forms", {}).items():
+                plan_forms["%s-%s" % (locale, variant)] = {"answers": motion_window.answers(
+                    locale, stored, paused=variant == "paused")}
+        size = tuple(plan["canvas"]["size"])
+    output = ROOT / plan["output"]
+    drawing = output.with_name("%s.drawing-%d" % (output.name, os.getpid()))
+    # Only the assembler reads `output`: the same plan, written beside it.
+    beside = dict(plan, output=str(drawing))
+    try:
+        if plan.get("kind") == "logo":
+            report = motion_logo.make(beside)
+        else:
+            report = make(beside, exe, Path(work) / plan["name"], plan_forms)
+        os.replace(drawing, output)
+    finally:
+        if drawing.exists():
+            drawing.unlink()
+    said = {"size": "%dx%d" % size, "bytes": report.size, "frames": report.frames, "ms": report.ms,
+            "scenes": report.scenes, "over_target": bool(report.over_target)}
+    # As a worker process hands it over (build/motion_pass.py): the same values whichever way it was drawn.
+    return json.loads(json.dumps(said, ensure_ascii=True))
+
+
 def main(argv=None) -> int:
-    argv = list(sys.argv[1:] if argv is None else argv)
-    names = [item for item in argv if not item.startswith("--")] or list(ALL_PLANS if "--all" in argv
-                                                                          else PLAN_NAMES)
-    plans = [load(name) for name in names]
-    if "--dry-run" in argv:
-        for plan in plans:
-            print("%s -> %s" % (plan["name"], plan.get("output")))
-            print(describe_logo(plan) if plan.get("kind") == "logo" else describe(plan))
-        return 0
-    import make_screenshots as shots
-    import motion_fidelity
-    import motion_window
-    # A card on its own has no window: no stills to be fresh, no window to hold to them.
-    windowed = any("window" in plan for plan in plans)
-    recorded = json.loads(shots.MANIFEST.read_text(encoding="utf-8"))
-    if windowed and shots.stills_dpi_problem(recorded):
-        raise SystemExit(shots.stills_dpi_problem(recorded))
-    if windowed and recorded["inputs"].get("<window sources>") != shots.window_digest():
-        raise SystemExit("the window's stills are stale: run build/make_screenshots.py first")
-    manifest = read_manifest()
-    with tempfile.TemporaryDirectory() as name:
-        work = Path(name)
-        exe = motion_window.compile_window(work) if windowed else None
-        locales = sorted({locale for plan in plans if "window" in plan for locale in plan.get("forms", {})})
-        forms = {locale: {"answers": motion_window.answers(locale)} for locale in locales}
-        results = motion_fidelity.check(exe, work, locales, forms) if windowed else {}
-        if windowed:
-            manifest["fidelity"] = dict(results, window=shots.window_digest())
-            write_manifest(manifest)
-        failed = sorted(key for key, result in results.items() if not result["passed"])
-        for key in sorted(results):
-            result = results[key]
-            print("fidelity %-18s %s  exact %.4f%%  worst %d  outside %d  light %d"
-                  % (key, "pass" if result["passed"] else "FAIL", 100 * result["exact"], result["worst"],
-                     result["outside"], result["light"]))
-        if failed:
-            raise SystemExit("the window drawn offscreen is not the captured one on %s" % ", ".join(failed))
-        if "--fidelity" in argv:
-            return 0
-        for plan in plans:
-            if plan.get("kind") == "logo":
-                import motion_logo
-                report = motion_logo.make(plan)
-                size = (int(plan["size"]),) * 2
-            else:
-                plan_forms = {locale: {"answers": motion_window.answers(locale, stored)}
-                              for locale, stored in plan.get("forms", {}).items()}
-                # Another state of the installation each language's frames may be in (`variant`): the replies of a
-                # paused one, under "<locale>-paused" (gui/WindowRender.cs opens the window on them).
-                for variant in plan.get("variants", ()):
-                    for locale, stored in plan.get("forms", {}).items():
-                        plan_forms["%s-%s" % (locale, variant)] = {"answers": motion_window.answers(
-                            locale, stored, paused=variant == "paused")}
-                report = make(plan, exe, work / plan["name"], plan_forms)
-                size = tuple(plan["canvas"]["size"])
-            output = ROOT / plan["output"]
-            key = str(Path(plan["output"])).replace("\\", "/")
-            manifest["inputs"]["<motion:%s>" % plan["name"]] = render_input(plan)
-            manifest["images"][key] = {"sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
-                                       "size": "%dx%d" % size, "bytes": report.size,
-                                       "frames": report.frames, "ms": report.ms,
-                                       "scenes": report.scenes}
-            write_manifest(manifest)
-            print("%s  %d bytes, %d frames, %.2f s%s" % (key, report.size, report.frames, report.ms / 1000.0,
-                                                         "  OVER THE TARGET" if report.over_target else ""))
-    return 0
+    """The pass: which plans (build/motion_pass.py), the window held to its stills, then the pictures."""
+    import motion_pass
+    return motion_pass.main(sys.argv[1:] if argv is None else argv)
 
 
 if __name__ == "__main__":
