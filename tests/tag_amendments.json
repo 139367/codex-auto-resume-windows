@@ -38,7 +38,8 @@
     "setupfive": "the maintainer 2026-12-11 (DECISIONS.md, the final split in two and beta.6 as the last beta: beta.6 carries the setup/uninstall five; DEFERRED.md section 0-3; the beta.2 live acceptance's second round, note 4): a reinstall of the advanced edition over data an advanced installation kept says its features come back as they were left, not that each starts off (seat setupfive); one installer word joins every catalog (installer.options.advanced_help_kept), and a tag file that holds a whole catalog carries it, every tag string kept",
     "tests-rust-centred": "maintainer 2026-12-06 (DECISIONS.md 'Tests Rust-centred', T1/T2/T7/T10; seat gate, v0.6.27-beta.3): test.yml, the README badge's workflow, becomes the Rust gate - it calls rust.yml (the suite on the Rust core in each edition's lane, the advanced proxy, and on main's tree too), runs the release lane's files no Rust job runs on both trees and one tooling job on the newest Python - and the Python-core lanes leave CI once `scripts/test_parts.py --held` proves every test id they ran is held; a tag test that pins test.yml's or python_support.json's shape reads the new shape, every assertion on what gates a merge kept or made stricter (it continues first-beta-release, 2026-12-04)",
     "final-fixes": "the v0.6.27 final's fixes from the beta.6 live check go into the final (maintainer 2026-12-12: beta.6 is the last beta; after its check the final ships)",
-    "#76": "the maintainer 2026-12-14, Discussion #76 (DECISIONS.md 'Discussion #76 goes into beta.8', \"0.6.27 beta.8\uc5d0 \uac19\uc774 \ub123\uc790\"): History is one timeline of the recoveries and the advanced edition's completed messages, sortable by a column's heading and filtered by conversation, kind, outcome and date (seat hist76); History's filter words join every catalog (history.filter.all_conversations, .all_kinds, .all_outcomes, .clear, .day, .none), and a tag file that holds a whole catalog carries them, every tag string kept"
+    "#76": "the maintainer 2026-12-14, Discussion #76 (DECISIONS.md 'Discussion #76 goes into beta.8', \"0.6.27 beta.8\uc5d0 \uac19\uc774 \ub123\uc790\"): History is one timeline of the recoveries and the advanced edition's completed messages, sortable by a column's heading and filtered by conversation, kind, outcome and date (seat hist76); History's filter words join every catalog (history.filter.all_conversations, .all_kinds, .all_outcomes, .clear, .day, .none), and a tag file that holds a whole catalog carries them, every tag string kept",
+    "picspeed": "maintainer 2026-12-14 ('이건 릴리즈랑은 상관없는 작업 아니야? / 지금 해두자', '생성 자체를 빠르게 할 방법은 없나'): the motion pictures are drawn stale-only and several plans at once, the scheduling in build/motion_pass.py outside the pictures' inputs; a tag test that reads the motion tool's source follows the code to its new file, every check kept"
   },
   "classes": {
     "W-i": "the input or anchor follows a maintainer-decided interface change; every behavioural assertion is kept",
@@ -2691,12 +2692,16 @@
     },
     "tests/test_pinned_stills.py": {
       "class": "W-i",
-      "decision": "maintainerword",
-      "commits": [
-        "d0da80e95"
+      "decision": "picspeed",
+      "also": [
+        "maintainerword"
       ],
-      "sha256": "66f4ecbc6adbb8624c4c5249320ebf910149d99e2a126a50edd9fb513bdce48f",
-      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner"
+      "commits": [
+        "d0da80e95",
+        "be8523c87"
+      ],
+      "sha256": "5475f1b4cbb2e0d3cec7b2c02898454d8323d6e70ab3a4a0ff7ff45141381550",
+      "keeps": "every test and assertion is the tag's; comments, docstrings and messages name the maintainer where they named the owner (maintainerword); the pinned-scale source check follows the stills' DPI refusal from make_motion.py into build/motion_pass.py, where seat picspeed moved the motion scheduling - make_motion, motion_pass and advanced_shots read no system DPI, motion_pass and advanced_shots refuse stills of another DPI"
     },
     "tests/test_popup_card_still.py": {
       "class": "W-i",
