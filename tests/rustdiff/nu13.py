@@ -32,6 +32,11 @@ catalog value, `MAKER` (compat.meaning.CHECKED, in Korean only). `take_out` puts
 does for the Compatible sentence, counted apart (`maker_sentence`); `settle` judges that count under `<label> [makerword]`
 (intended.json `makerword-checked-*`).
 
+Seat hist76 (v0.6.27-beta.8, DECISIONS.md "Discussion #76 goes into beta.8") added six words to every catalog for History's
+filter row alone (`HISTORY`, gen_catalogs.HISTORY_WORDS). The core never says them either; `take_out` takes them out as it
+takes the installer's, counted apart (`history_words`), and `judge` judges that count under `<label> [hist76]` (intended.json
+`hist76-words-*`).
+
 `settle_counts(test, label, pairs)` (seat gate1fix) is for an answer that counts a catalog's words rather than carrying
 them (the popup's `words.vocabulary`, the tray's `set_strings`): each Rust count must be the reference's plus exactly this
 checkout's added words (NU13's, the moved and the installer's), judged under the same three labels.
@@ -58,6 +63,9 @@ MOVED = ("power.unavailable.no_power_action", "reason.channel_not_taken", "selfc
 SETUP = ("installer.step.codex_wait", "installer.steps.codex_wait", "installer.done.plugin_left",
          # seat setupfive: the Options page's line for a reinstall over kept advanced choices
          "installer.options.advanced_help_kept")
+# Seat hist76: History's filter row (gen_catalogs.HISTORY_WORDS).
+HISTORY = ("history.filter.all_conversations", "history.filter.all_kinds", "history.filter.all_outcomes",
+           "history.filter.clear", "history.filter.day", "history.filter.none")
 LEVELS = (3, 2, 1, 0)
 SEPARATORS = (", ", ",", ",\n  ", ",\n    ", ",\r\n  ")
 COLONS = (": ", ":")
@@ -146,9 +154,9 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
         if found:
             states += [each[0] for each in found]
             got = pattern.sub("", got)
-    entries = changed = moved = setup = maker = 0
+    entries = changed = moved = setup = maker = history = 0
     for ours, old in pairs():
-        for key in ADDED + MOVED + SETUP:
+        for key in ADDED + MOVED + SETUP + HISTORY:
             value = ours.get(key)
             if value is None:
                 continue
@@ -169,6 +177,8 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
                                         moved += count
                                     elif key in SETUP:
                                         setup += count
+                                    elif key in HISTORY:
+                                        history += count
                                     else:
                                         entries += count
                             # the last member of an object: its separator stands before it
@@ -183,6 +193,8 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
                                             moved += count
                                         elif key in SETUP:
                                             setup += count
+                                        elif key in HISTORY:
+                                            history += count
                                         else:
                                             entries += count
         box = [got]
@@ -190,7 +202,7 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
         maker += put_back(ours, old, MAKER, want, box)
         got = box[0]
     return got, {"local": states, "catalog_entries": entries, "compatible_sentence": changed, "moved_words": moved,
-                 "setup_words": setup, "maker_sentence": maker}
+                 "setup_words": setup, "maker_sentence": maker, "history_words": history}
 
 
 def put_back(ours: dict, old: dict, key: str, want, box: list) -> int:
@@ -233,17 +245,19 @@ NOTHING = {"local": [], "catalog_entries": 0, "compatible_sentence": 0}
 UNMOVED = {"moved_words": 0}
 NO_SETUP = {"setup_words": 0}
 NO_MAKER = {"maker_sentence": 0}
+NO_HISTORY = {"history_words": 0}
 
 
 def judge(test, label: str, made: dict) -> None:
     """`made` (take_out's summary) through `intended.held`, each part that is not nothing under its own label: NU13's under
-    `<label> [nu13]`, the moved words' count under `[catjson]`, the installer's words' under `[setup]` and the Korean
-    Checked sentence under `[makerword]`."""
+    `<label> [nu13]`, the moved words' count under `[catjson]`, the installer's words' under `[setup]`, the Korean
+    Checked sentence under `[makerword]` and History's filter words under `[hist76]`."""
     from rustdiff import intended
     made = dict(made)
     parts = [("catjson", UNMOVED, {"moved_words": made.pop("moved_words")}),
              ("setup", NO_SETUP, {"setup_words": made.pop("setup_words")}),
-             ("makerword", NO_MAKER, {"maker_sentence": made.pop("maker_sentence")})]
+             ("makerword", NO_MAKER, {"maker_sentence": made.pop("maker_sentence")}),
+             ("hist76", NO_HISTORY, {"history_words": made.pop("history_words", 0)})]
     if made != NOTHING:
         intended.held(test, "%s [nu13]" % label, NOTHING, made)
     for name, nothing, found in parts:
@@ -259,7 +273,7 @@ def added_per_catalog() -> dict | None:
     for ours, old in pairs():
         added = [key for key in ours if key not in old]
         kinds = {"catalog_entries": sum(key in ADDED for key in added), "moved_words": sum(key in MOVED for key in added),
-                 "setup_words": sum(key in SETUP for key in added)}
+                 "setup_words": sum(key in SETUP for key in added), "history_words": sum(key in HISTORY for key in added)}
         if sum(kinds.values()) != len(added) or any(key not in ours for key in old) or found not in (None, kinds):
             return None
         found = kinds
@@ -280,7 +294,7 @@ def settle_counts(test, label: str, counts) -> bool:
     times = len(counts)
     judge(test, label, {"local": [], "catalog_entries": kinds["catalog_entries"] * times, "compatible_sentence": 0,
                         "moved_words": kinds["moved_words"] * times, "setup_words": kinds["setup_words"] * times,
-                        "maker_sentence": 0})
+                        "maker_sentence": 0, "history_words": kinds["history_words"] * times})
     return True
 
 

@@ -25,6 +25,10 @@
 // settled. Chosen, the note under History says the words that were sent and what its outcome means - the one place the
 // person can see them, since this product does not check what the Codex app shows of a steered line. Clear history leaves the steers as they are.
 //
+// v0.6.27-beta.8 (Discussion #76, seat hist76): History is one timeline - these rows stand among the recoveries by when
+// each happened, not under them, sorted and filtered as the person chose (gui/DashboardData.cs HistoryTimeline); each carries
+// its two times as a recovery's row does (Timed), and Clear history counts every recovery History has, filtered out or not.
+//
 // C# 5 (the in-box compiler), as the rest of the window.
 
 using System;
@@ -340,8 +344,18 @@ namespace CodexAutoResume
             // Its times as a recovery's are written in History (When): when it was due, when it finished.
             var cells = new[] { ConversationOf(Str(row, "thread_id")), outcome, Word("page.pending.kind.message", "Scheduled message"),
                                 Mirror.Embed(When(Number(row, "due_at"))), Mirror.Embed(When(Number(row, "finished_at"))) };
-            return Joined(KindDone, "done " + Whole(Get(row, "prompt_id")).ToString(CultureInfo.InvariantCulture), "recovered",
-                          row, cells, outcome);
+            return Timed(Joined(KindDone, "done " + Whole(Get(row, "prompt_id")).ToString(CultureInfo.InvariantCulture), "recovered",
+                                row, cells, outcome), Number(row, "due_at"), Number(row, "finished_at"));
+        }
+
+        /// v0.6.27-beta.8 (Discussion #76): a History row of this edition's own carries its two times as a recovery's row
+        /// does - `at` in Detected's place, `finished` in Finished's (0: not yet) - so History's one timeline sorts and
+        /// filters it beside the recoveries (HistoryTimeline).
+        private static Dictionary<string, object> Timed(Dictionary<string, object> joined, double at, double finished)
+        {
+            joined["detected_at"] = at;
+            joined["outcome_at"] = finished > 0 ? (object)finished : null;
+            return joined;
         }
 
         /// When a History row of this edition's own happened, for its order: a steer when it was asked, a message when it
@@ -363,8 +377,8 @@ namespace CodexAutoResume
             double finished = Number(row, "finished_at");
             var cells = new[] { ConversationOf(Str(row, "thread_id")), stands, Word("page.pending.kind.steer", "Steer"),
                                 Mirror.Embed(When(Number(row, "created_at"))), finished > 0 ? Mirror.Embed(When(finished)) : "" };
-            return Joined(KindSteer, "steer " + Whole(Get(row, "steer_id")).ToString(CultureInfo.InvariantCulture), code,
-                          row, cells, SteerNote(row));
+            return Timed(Joined(KindSteer, "steer " + Whole(Get(row, "steer_id")).ToString(CultureInfo.InvariantCulture), code,
+                                row, cells, SteerNote(row)), Number(row, "created_at"), finished);
         }
 
         /// Where a steer stands, in a word for History's Outcome column: three outcomes and the wait before them.
@@ -518,9 +532,9 @@ namespace CodexAutoResume
             handled = true;
             if (busy > 0) return;
             int recoveries = 0;
-            foreach (ListViewItem item in historyList.Items)
+            // v0.6.27-beta.8 (Discussion #76): every row History has, the ones its filters hide too - Clear history clears them all.
+            foreach (Dictionary<string, object> row in HistoryRows())
             {
-                var row = item.Tag as Dictionary<string, object>;
                 if (row != null && !EditionRow(row) && !IsDemo(row) && Number(row, "outcome_at") > 0) recoveries++;
             }
             var ids = new List<string>();

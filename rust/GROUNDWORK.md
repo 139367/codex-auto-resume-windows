@@ -24550,3 +24550,40 @@ noise (17.37, 17.81, 17.49 MiB). For the 24-hour rule (second hour against the l
 0.3 MiB, the page cache at most 1.2, Rust's collections about 0.4: about 2 MiB against beta.6's v0.6.26 rise of 3.12
 (allowed 4.12). Nothing here is fixed: the page cache and the collections are the reference's own, and the gen0 fill
 is the CLR's one-time budget, which only a forced collection or a GC setting would move.
+
+## Seat hist76 (2026-12-14)
+
+Discussion #76 item 1 (@cervinho; the maintainer 2026-12-14 "0.6.27 beta.8에 같이 넣자", DECISIONS.md "Discussion #76 goes
+into beta.8"): History is one timeline, sortable by a heading's click and filtered by a row over the list, in both editions.
+
+* **Where.** All in the window; the core's `history` rows and their order (detected_at DESC) are unchanged, so an older or
+  a Python core is sorted and filtered the same way and no wire golden but `strings` moves. gui/DashboardData.cs, section
+  "History as one timeline": `HistoryTimeline` (called from `FillList` for History after `ListRowsJoined`) puts every row
+  in one order, with Show me what happens' made-up row first and never filtered. Before any click the recoveries keep
+  the core's order and each edition row stands before the first recovery older than it (`MergeTimeline`), so nothing a
+  core sends is reordered; `SortHistory` (a heading's `ColumnClick`, BuildHistory) sorts by that column, again the other way, a time newest first
+  and words from A, a row with no time last either way, equal rows in the order they came (`TimelineOrder`); the choice
+  is a field of the window, kept while it is open. `DrawHeader` keeps the sorted heading's end for an arrow
+  (`DrawSortArrow`); `HeadingWidth` and the column fitting are unchanged. `BuildHistoryFilters` (docked over the empty
+  line): conversation, kind, outcome and date (all, 24 h, 7 d, 30 d; `WithinHistoryRange`), choices made from every row
+  (`WriteHistoryChoices`), a chosen value kept while no row has it; Clear filters. Building the row fills nothing
+  (`historyChoosing` around its first choice): a fill while the page was built measured the cells before the list's font
+  and the later fill, finding the same rows, kept those widths (test_gui_v065_rows' columns caught it). `ShowHistoryEmpty` says
+  `history.filter.none` for a list the filters emptied. Clear history is offered on every recovery History has
+  (`HistoryRecoveries`), and the advanced Clear history counts them from `HistoryRows()`, filtered out or not.
+* **Advanced.** advanced/gui/AdvancedSchedule.cs `Timed`: a delivered message's row carries `detected_at` = due_at and
+  `outcome_at` = finished_at, a steer's created_at / finished_at, so they stand among the recoveries by time instead of
+  under all of them. Pending is untouched.
+* **Words.** Six keys after `history.empty` in all 22 catalogs of both copies (src locales, car-words via
+  `gen_catalogs.py --write`, basis marked, the bridge `strings` golden rewritten): `history.filter.all_conversations`,
+  `.all_kinds`, `.all_outcomes`, `.clear`, `.day`, `.none`. Intended differences: `gen_catalogs.HISTORY_WORDS` in
+  AMENDED; nu13 `HISTORY` taken out of whole-catalog streams and counted apart (`history_words`), judged under
+  `<label> [hist76]` by 15 new intended.json entries `hist76-words-*` (one per `setup-words-*` entry, the same cases,
+  6 words per catalog where those count 4); diffs_intended / diffs_auditleft know the kind. tag_amendments: new decision
+  `#76`, the strings golden's entry (sha256, keeps). No rustdiff run was made here: the main session's next run checks the
+  15 entries. `gen_catalogs.py --check` still reports ko's `compat.meaning.CHECKED` (makerword) as before this seat.
+* **Tests.** tests/test_history_timeline.py (16; probes off-screen, standard and advanced builds) + Rust figure. Mutations
+  M1-M10 (timeline not applied, direction ignored, timeless rows not last, timeless rows inside a range, joined row
+  without its time, Clear history counting shown rows, no filtered-empty line, words starting downwards, the merge
+  ignoring times, the filter row filling while built) each turn it red.
+* **Stale.** The History pictures and the advanced shots (a filter row and the sort arrow): the main session remakes them.
