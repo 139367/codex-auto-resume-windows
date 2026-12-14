@@ -185,8 +185,10 @@ class SourceTests(unittest.TestCase):
         # installer words of the uninstall's wait for Codex (tests/tag_amendments.json) - added words of the strings
         # reply, every other bridge golden still 0622dbeb3's. From e02231221 (beta.6, decision setupfive): strings.json
         # carries installer.options.advanced_help_kept, the Options page's line for kept advanced choices - an added word,
-        # every other bridge golden still 0622dbeb3's.
-        for base, paths in (("109b2b939", ["tests/test_consumer_fields.py"]), ("e02231221", ["tests/golden/bridge"])):
+        # every other bridge golden still 0622dbeb3's. From 0a3764e74 (beta.8, Discussion #76, decision beta-features):
+        # strings.json carries History's six filter words (seat hist76) and View logs (seat logs76) - added words of the
+        # strings reply, every other bridge golden still 0622dbeb3's.
+        for base, paths in (("109b2b939", ["tests/test_consumer_fields.py"]), ("0a3764e74", ["tests/golden/bridge"])):
             done = subprocess.run(["git", "diff", "--quiet", base, "--", *paths], cwd=ROOT, capture_output=True,
                                   timeout=60, creationflags=NO_WINDOW)
             if done.returncode not in (0, 1):

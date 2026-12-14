@@ -211,9 +211,13 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn('"scale": make_screenshots.PINNED_SCALE', inspect.getsource(make_install_motion.job))
         self.assertIn('"scale": make_screenshots.PINNED_SCALE', inspect.getsource(make_install_motion.check_fidelity))
         self.assertIn('"scale": make_screenshots.PINNED_SCALE', inspect.getsource(make_install_motion.draw_still))
-        for module in ("make_motion", "advanced_shots"):
+        # v0.6.27-beta.8 (seat picspeed): the motion pass's scheduling, the stills' DPI check with it, moved from
+        # make_motion.py into build/motion_pass.py; make_motion still reads no system DPI.
+        for module in ("make_motion", "motion_pass", "advanced_shots"):
             text = (ROOT / "build" / ("%s.py" % module)).read_text(encoding="utf-8")
             self.assertNotIn("system_dpi()", text, module)
+        for module in ("motion_pass", "advanced_shots"):
+            text = (ROOT / "build" / ("%s.py" % module)).read_text(encoding="utf-8")
             self.assertIn("stills_dpi_problem(recorded)", text, module)
 
 
