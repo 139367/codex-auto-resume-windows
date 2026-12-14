@@ -179,9 +179,12 @@ namespace CodexAutoResume
         /// `power_action` is there only while the file is, so a status without it says Off.
         private void ApplyPowerStatus(Dictionary<string, object> status)
         {
-            if (powerCard == null || status == null) return;
-            powerWatcherStopped = Equals(Get(status, "watcher_running"), false);
+            if (status == null) return;
+            // v0.6.27-beta.8: kept before the card is built too - the advanced page's tasks card says the same record's
+            // last end (AdvancedPowerTasks.cs), and the Settings page's editors come later than the first status.
             powerView = Map(status, "power_action");
+            if (powerCard == null) return;
+            powerWatcherStopped = Equals(Get(status, "watcher_running"), false);
             ShowPower();
         }
 
