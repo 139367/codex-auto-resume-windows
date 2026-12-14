@@ -24465,3 +24465,88 @@ retired with dated entries"), brought into v0.6.27-beta.8 by the maintainer's an
   the three kept; every test id of a retired file RETIRED in the ledger and no other entry citing RETIRED_T8) and
   ReleaseCallTests (the rest is the release lane less the Rust jobs' files less the retired ones; the inventory names
   what the release leaves out). `rust/RELEASE-TESTS.md`'s counts and table regenerated (`--inventory --markdown`).
+
+## Seat memfix2: the watcher host on the segment heap (branch `car-v0627-memfix2`, from dev `49f962b07`, 2026-12-14)
+
+Gate 6 of the v0.6.27 final, again: the 24-hour paired soak on beta.6's tree (`de3e0d24f`, seat memfix's host fix in it)
+answered 574 of 574 events with handles and threads flat, but the Rust watcher's private commit rose 16.0 -> 22.5 MiB
+(+6.51) against v0.6.26's +3.12 (allowed +4.12). The hourly medians climbed in a straight line, about +0.27 MiB an hour,
+with no plateau; v0.6.26's flattened.
+
+**Cause: Windows' default heap, the process heap car_core.dll allocates from.** Rust's `System` allocator and the bundled
+SQLite's `malloc` both take blocks from it. Each tick reads more as the soak's world grows: the newest records, the failed
+turns Codex keeps, the state database's pages. Those reads are freed at the end of the tick. The NT heap kept every page
+it had once committed for them, because longer-lived blocks made between two reads (SQLite's page cache, the capped
+collections) sat scattered over the same pages, so few pages were ever wholly free.
+
+Evidence (probe core `soak-probe`, a probe host with `CAR_SOAK_HOST_LEAVE` set: the runtime's own collections, as a shipped
+host has them; accelerated soak `--slot-seconds 25`, 1.5-2.5 h, scratchpad `car-v0627-memfix2/diagA..diagD`):
+
+* diagA, the tree as it is, 345 events: the process heap's committed pages 5.9 -> 10.0 MiB, what its blocks held 2.4 ->
+  3.6 MiB. In the address-space walk the growth is the heap's 2, 4 and 8 MiB segments (+1.2, +0.9, +2.1 MiB). Rust's live
+  bytes 0.32 -> 0.58 MiB and SQLite's 0.27 -> 1.09 MiB (the state connection's page cache 0.11 -> 0.93, capped at 2 MiB):
+  together about the blocks' growth, a quarter of the commit's. Rust's peak between two probe lines grew 0.47 -> 1.32 MiB
+  with the world (largest single block 64 KiB): the tick's reads. The .NET runtime's reservation went 0.30 -> 1.02 MiB in
+  the first hour and stayed there; the host hands out about 1.5 MB an hour (the probe's own lines among it).
+* diagB, `PRAGMA shrink_memory` on the state connection after every tick: the page cache seen after a tick halved; the
+  private commit's rise the same (+1.1 MiB over the windows where diagA's did +2.4 with two runs side by side).
+* diagC, `HeapSetInformation(NULL, HeapOptimizeResources)` after every tick: the same rise (+1.1 MiB). The pages are not
+  wholly free, so nothing is decommitted.
+* diagD, the probe core unchanged and the host's manifest asking for the segment heap: private commit 15.8 -> 16.2-16.6
+  MiB over 1.5 h (soak samples, 15-minute medians 15.05, 15.8, 16.0, 16.1, 16.3, 16.6, 16.2); the heap's committed pages
+  flat at 5.0-5.5 MiB from the second quarter hour while the blocks grew as before.
+
+**Fix (`9c57c71e6`).** gui/host.manifest asks for `heapType SegmentHeap` (the 2020 WindowsSettings namespace, Windows 10
+2004 and later; older Windows read nothing there and keep the default heap). The process heap is then a segment heap: the
+same blocks, and the pages a tick's reads freed go back to Windows between ticks. No Rust, no C# code and no behaviour
+changed: the same outputs, timing, retries and texts; only the heap under them. The probe-only host additions
+(`6a0ca147d`): `allocated` (every byte the runtime handed out) and `CAR_SOAK_HOST_LEAVE`.
+
+Not taken: a `shrink_memory` or `HeapOptimizeResources` call per tick (diagB, diagC: no effect), and a Rust heap trim would
+also have put car-platform's `unsafe` count past its ratchet (218).
+
+**Test.** tests/test_host_memory.py: `ManifestTests` (the element, in its namespace, inside `<windowsSettings>`) and
+`HeapTests`: a harness compiled with the host's manifest and again with the manifest without `heapType` runs 600 events of
+a growing world on the process heap (each event's reads grow and are freed, a page and four entries are kept), pauses 4 s
+as between two ticks, and reports its private memory's growth: at most 12 MiB, and under 0.7 of the default heap's
+(measured 8.8-8.9 MB against 17.6-18.7 MB); and the host as built (test_host_shell's `build_host`) carries the element.
+Mutations, each alone, all red: the element removed (the fix reverted: 3 tests fail), the value `NtHeap` (3), the element
+outside `<windowsSettings>` (2), the 2005 namespace (2), the element in the compatibility section (1: the heap test).
+
+**The 4-hour paired soak on `9c57c71e6`** (release core, shipped host; `soak.py --engine rust --hours 4 --paired
+--reference v0.6.26`; scratchpad `car-v0627-memfix2/soak4h/soak-rust-4h-20261214-052427.txt`, `.json` and
+`-reference.json`): "soak: rust watcher, 4.00 h, PASSED" - no crash; at parity, rose 0.58 MiB against v0.6.26's 0.12
+(allowed 1.12; windows [1200 s, 4800 s] and [10800 s, 14400 s], medians 14.3 then 14.9 MiB); handles max 270 then 275,
+threads 9 then 9; 94 of 94 events answered, 63 continuations. Hourly medians of private commit, Rust 14.21, 14.46, 14.68,
+14.86 MiB; v0.6.26 30.62, 30.67, 30.72, 30.73 MiB. Slope 5.37 MB a day against beta.6's 24-hour run's 7.04 (its first
+hours 15.67, 16.04, 16.58, 16.88). The segment heap took about half of the climb; about 0.2 MiB an hour is left, which
+seat memfix2b looks for below.
+
+### memfix2b: what the last 0.2 MiB an hour is
+
+Three probe soaks on the segment-heap core (`--probe`, `CAR_SOAK_HOST_LEAVE=1`, scratch worlds only): diagE, Rust with
+25-s slots for 5900 s; diagP, v0.6.26 with 25-s slots and a scratch thread logging `sqlite3_memory_used` every 30 s
+(not committed); diagF, Rust at the real 150-s slots for 2040 s (a reboot ended all three early). None of them found an
+unbounded grower. The climb is three bounded layers:
+
+1. **The host's .NET gen0 budget, touched for the first time** (the largest, and the only one v0.6.26 has no twin of).
+   The CLR's 384 MiB region commits exactly what the host has allocated so far until the first gen0 collection, then
+   stays: diagE 0.15 MiB at start, 0.96 at 0.82 MB allocated, 1.03 at the first gen0 collection (2280 s, 0.94 MB
+   allocated), 1.03 to the end (2.30 MB allocated, 7 gen0 collections); diagF the same line at the real rate (0.40,
+   0.53, 0.59, 0.71 MiB at 0.22, 0.35, 0.45, 0.55 MB allocated, no collection yet). Without the probe the host
+   allocates about 0.4 MB an hour (the probe's own writes are about 0.65 of diagF's 1.0-1.1), so the fill takes the
+   first two to three hours of a real run: that is most of the 4-hour soak's 0.58 MiB. It ends at about 0.9 MiB.
+2. **The state connection's SQLite page cache**, which grows with `state.sqlite` (diagE: file 450 to 606 KB in 30
+   minutes, `store_cache` 0.13 to 0.63 MiB in 5400 s) up to the default `cache_size` of -2000 (2 MiB). It is not a port
+   difference: both use the default cache and neither sets a PRAGMA for it, and v0.6.26's `sqlite3_memory_used` rose
+   by the same 0.50 MiB over the same 5400 s (0.65 to 1.15). Python's private commit hides it in pymalloc's free arenas;
+   Rust's segment heap shows it. At the real rate it is about 0.06 MiB an hour.
+3. **Rust's own capped collections** (`announced` cleared past 4096 as `runtime` does, `passed_known`, `loaded_cache`
+   cleared past 512): Rust live bytes 0.34 to 0.50 MiB over diagE, about 0.02 MiB an hour at the real rate.
+
+The segment heap's committed pages follow what is allocated (diagE: allocated 2.54 to 3.15, committed 4.15 to 5.23
+MiB), with no fragmentation climb left. After the gen0 fill (diagE windows 1 to 3) the private commit is flat within
+noise (17.37, 17.81, 17.49 MiB). For the 24-hour rule (second hour against the last) the gen0 fill counts about
+0.3 MiB, the page cache at most 1.2, Rust's collections about 0.4: about 2 MiB against beta.6's v0.6.26 rise of 3.12
+(allowed 4.12). Nothing here is fixed: the page cache and the collections are the reference's own, and the gen0 fill
+is the CLR's one-time budget, which only a forced collection or a GC setting would move.

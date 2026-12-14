@@ -93,5 +93,119 @@ class LookTests(unittest.TestCase):
                                  % (LOOKS, allocated))
 
 
+# Seat memfix2: the soak's 24 hours still rose +6.51 MiB against v0.6.26's +3.12, linearly (about +0.27 MiB an hour).
+# The core's probe (soak.py --probe) put it in the process heap that car_core.dll allocates from (Rust's System allocator
+# and SQLite's malloc both take it): over 345 accelerated events its committed pages went 5.9 -> 10.0 MiB while what its
+# blocks held went 2.4 -> 3.6 MiB. Each tick reads more as the world grows (the newest records, the failed turns, the
+# state database's pages) and frees it again; Windows' default heap kept every page it had once committed for that, the
+# longer-lived blocks made between reads scattered over them. HeapSetInformation(HeapOptimizeResources) after each tick
+# gave nothing back (the pages are not wholly free). The host now asks Windows for the segment heap in its manifest
+# (gui/host.manifest, heapType SegmentHeap): the same blocks, and the pages a read freed are handed back between ticks.
+# On the soak's script the accelerated run's private commit rose +0.4 MiB in 45 minutes against +1.1 to +2.4 without it.
+
+HEAP_HARNESS = r"""
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+internal static class HeapHarness
+{
+    // N events of a growing world on the process heap (LocalAlloc's, the heap Rust's and SQLite's blocks come from):
+    // each event's tick reads more than the last and frees it, and keeps a page and a few entries for good.
+    private static int Main(string[] args)
+    {
+        int events = int.Parse(args[0], System.Globalization.CultureInfo.InvariantCulture);
+        var kept = new List<IntPtr>();
+        var random = new Random(7);
+        long first = 0;
+        for (int e = 0; e < events; e++)
+        {
+            var read = new List<IntPtr>();
+            int blocks = 200 + e * 12;
+            for (int i = 0; i < blocks; i++) read.Add(Marshal.AllocHGlobal(32 + random.Next(2000)));
+            kept.Add(Marshal.AllocHGlobal(4400));
+            for (int k = 0; k < 4; k++) kept.Add(Marshal.AllocHGlobal(64 + random.Next(200)));
+            foreach (IntPtr block in read) Marshal.FreeHGlobal(block);
+            if (e == events / 10) first = Private();
+        }
+        // The pause between two ticks.
+        System.Threading.Thread.Sleep(int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture));
+        Console.WriteLine(Private() - first);
+        GC.KeepAlive(kept);
+        return 0;
+    }
+
+    private static long Private()
+    {
+        using (var self = System.Diagnostics.Process.GetCurrentProcess())
+        {
+            return self.PrivateMemorySize64;
+        }
+    }
+}
+"""
+HEAP_EVENTS = 600
+PAUSE_MS = 4000
+# Measured here: 8.5 MB with the host's manifest, 17.5 MB with Windows' default heap (the same program, the manifest
+# without heapType). The kept blocks alone are about 3 MB.
+MOST_GROWTH = 12 * 1024 * 1024
+
+
+def build_heap_harness(folder: Path, manifest: Path, name: str) -> Path:
+    source = folder / "HeapHarness.cs"
+    source.write_text(HEAP_HARNESS, encoding="utf-8")
+    exe = folder / (name + ".exe")
+    done = subprocess.run([str(test_host_shell.CSC), "-nologo", "-target:exe", "-platform:x64", "-optimize+",
+                           "-warnaserror", "-out:" + str(exe), "-win32manifest:" + str(manifest), str(source)],
+                          capture_output=True, encoding="locale", errors="replace",
+                          creationflags=test_host_shell.NO_WINDOW)
+    if done.returncode != 0:
+        raise AssertionError(done.stdout + done.stderr)
+    return exe
+
+
+def growth(exe: Path, cwd: str) -> int:
+    done = subprocess.run([str(exe), str(HEAP_EVENTS), str(PAUSE_MS)], capture_output=True, encoding="utf-8",
+                          errors="replace", timeout=300, cwd=cwd, creationflags=test_host_shell.NO_WINDOW)
+    if done.returncode != 0:
+        raise AssertionError(done.stdout + done.stderr)
+    return int(done.stdout.strip().splitlines()[-1])
+
+
+def without_heap_type(text: str) -> str:
+    start = text.index("<heapType")
+    return text[:start] + text[text.index("</heapType>", start) + len("</heapType>"):]
+
+
+class ManifestTests(unittest.TestCase):
+    def test_the_host_asks_for_the_segment_heap(self):
+        manifest = (test_host_shell.GUI / "host.manifest").read_text(encoding="utf-8")
+        self.assertRegex(manifest, r'<windowsSettings>\s*<heapType xmlns="http://schemas.microsoft.com/SMI/2020/'
+                                   r'WindowsSettings">SegmentHeap</heapType>\s*</windowsSettings>')
+
+
+@unittest.skipUnless(test_host_shell.CSC.is_file(), "the in-box C# compiler is not on this PC")
+class HeapTests(unittest.TestCase):
+    def test_a_growing_worlds_reads_are_handed_back_between_ticks(self):
+        with tempfile.TemporaryDirectory(prefix="car-host-heap-") as scratch:
+            folder = Path(scratch)
+            host_manifest = test_host_shell.GUI / "host.manifest"
+            plain = folder / "plain.manifest"
+            text = host_manifest.read_text(encoding="utf-8")
+            plain.write_text(without_heap_type(text) if "<heapType" in text else text, encoding="utf-8")
+            host = growth(build_heap_harness(folder, host_manifest, "host"), scratch)
+            default = growth(build_heap_harness(folder, plain, "default"), scratch)
+            self.assertLessEqual(host, MOST_GROWTH,
+                                 "%d events grew the host's private memory %d bytes (Windows' default heap: %d)"
+                                 % (HEAP_EVENTS, host, default))
+            self.assertLess(host, default * 0.7,
+                            "the host's heap kept %d bytes, Windows' default heap %d: no better" % (host, default))
+
+    def test_the_host_is_built_with_the_segment_heap(self):
+        with tempfile.TemporaryDirectory(prefix="car-host-heap-") as scratch:
+            data = test_host_shell.build_host(Path(scratch)).read_bytes()
+            self.assertIn(b">SegmentHeap</heapType>", data)
+
+
 if __name__ == "__main__":
     unittest.main()
