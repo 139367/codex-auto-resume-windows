@@ -201,8 +201,9 @@ class PopupFrames:
             else:
                 self.renderer.draw(vm, plan, frame=light)
                 self._held = key
-        _w, _h, bgra = self.shots.popup_picture(self.renderer, plan, self.pad, self.theme, self.design)
-        return self.shots.clear_rgba(bgra)
+        width, _h, bgra = self.shots.popup_picture(self.renderer, plan, self.pad, self.theme, self.design)
+        import motion_card
+        return motion_card.clear_rgba(bgra, width)              # make_screenshots.clear_rgba, row by row, each row once
 
     def is_the_still(self, frame, closed: bytes, still: Path) -> bool:
         """Whether the popup at `frame` - open, and arrived - is, pixel for pixel, the first frame of the committed `still`:
