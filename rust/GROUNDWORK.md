@@ -24309,3 +24309,32 @@ threads 9 then 9; 94 of 94 events answered, 63 continuations. Hourly medians of 
 14.86 MiB; v0.6.26 30.62, 30.67, 30.72, 30.73 MiB. Slope 5.37 MB a day against beta.6's 24-hour run's 7.04 (its first
 hours 15.67, 16.04, 16.58, 16.88). The segment heap took about half of the climb; about 0.2 MiB an hour is left, which
 seat memfix2b looks for below.
+
+### memfix2b: what the last 0.2 MiB an hour is
+
+Three probe soaks on the segment-heap core (`--probe`, `CAR_SOAK_HOST_LEAVE=1`, scratch worlds only): diagE, Rust with
+25-s slots for 5900 s; diagP, v0.6.26 with 25-s slots and a scratch thread logging `sqlite3_memory_used` every 30 s
+(not committed); diagF, Rust at the real 150-s slots for 2040 s (a reboot ended all three early). None of them found an
+unbounded grower. The climb is three bounded layers:
+
+1. **The host's .NET gen0 budget, touched for the first time** (the largest, and the only one v0.6.26 has no twin of).
+   The CLR's 384 MiB region commits exactly what the host has allocated so far until the first gen0 collection, then
+   stays: diagE 0.15 MiB at start, 0.96 at 0.82 MB allocated, 1.03 at the first gen0 collection (2280 s, 0.94 MB
+   allocated), 1.03 to the end (2.30 MB allocated, 7 gen0 collections); diagF the same line at the real rate (0.40,
+   0.53, 0.59, 0.71 MiB at 0.22, 0.35, 0.45, 0.55 MB allocated, no collection yet). Without the probe the host
+   allocates about 0.4 MB an hour (the probe's own writes are about 0.65 of diagF's 1.0-1.1), so the fill takes the
+   first two to three hours of a real run: that is most of the 4-hour soak's 0.58 MiB. It ends at about 0.9 MiB.
+2. **The state connection's SQLite page cache**, which grows with `state.sqlite` (diagE: file 450 to 606 KB in 30
+   minutes, `store_cache` 0.13 to 0.63 MiB in 5400 s) up to the default `cache_size` of -2000 (2 MiB). It is not a port
+   difference: both use the default cache and neither sets a PRAGMA for it, and v0.6.26's `sqlite3_memory_used` rose
+   by the same 0.50 MiB over the same 5400 s (0.65 to 1.15). Python's private commit hides it in pymalloc's free arenas;
+   Rust's segment heap shows it. At the real rate it is about 0.06 MiB an hour.
+3. **Rust's own capped collections** (`announced` cleared past 4096 as `runtime` does, `passed_known`, `loaded_cache`
+   cleared past 512): Rust live bytes 0.34 to 0.50 MiB over diagE, about 0.02 MiB an hour at the real rate.
+
+The segment heap's committed pages follow what is allocated (diagE: allocated 2.54 to 3.15, committed 4.15 to 5.23
+MiB), with no fragmentation climb left. After the gen0 fill (diagE windows 1 to 3) the private commit is flat within
+noise (17.37, 17.81, 17.49 MiB). For the 24-hour rule (second hour against the last) the gen0 fill counts about
+0.3 MiB, the page cache at most 1.2, Rust's collections about 0.4: about 2 MiB against beta.6's v0.6.26 rise of 3.12
+(allowed 4.12). Nothing here is fixed: the page cache and the collections are the reference's own, and the gen0 fill
+is the CLR's one-time budget, which only a forced collection or a GC setting would move.
