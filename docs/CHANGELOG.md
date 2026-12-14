@@ -2,7 +2,7 @@
 
 ## v0.6.27-beta.8 — History as one timeline, each feature's last run and its logs, and steady memory
 
-> **Three suggestions from Discussion #76, and the memory fix the seventh beta announced.** History shows recoveries and scheduled messages in one timeline you can sort and filter, the power action, the 5-hour window and the tasks you pick say when they last ran and open their own log lines, and the watcher no longer grows in memory through the day.
+> **Discussion #76's three suggestions and the memory fix.** History is one timeline you can sort and filter, features say when they last ran and open their own log lines, and the watcher no longer grows in memory through the day.
 
 **Kind:** New features · Bug fixes
 
