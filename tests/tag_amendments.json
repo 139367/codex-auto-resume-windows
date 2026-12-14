@@ -2071,6 +2071,15 @@
       "sha256": "b2aac3b8de429460208d6adda354e9a9d7c7d2066557e5b79a319d958278a5c7",
       "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner"
     },
+    "tests/test_gui_own_values.py": {
+      "class": "W-i",
+      "decision": "#76",
+      "commits": [
+        "075579008"
+      ],
+      "sha256": "210617acfa0dd10dc87ebeffef45f279f8c8298d1a0106a74da35dd6827eb8f1",
+      "keeps": "every test and assertion is the tag's; History's filter drop-downs (HistoryFilter.combo) join the list of drop-downs that hold no setting's value - a view of the list, never kept"
+    },
     "tests/test_gui_pages_ready_ahead.py": {
       "class": "W-i",
       "decision": "maintainerword",
