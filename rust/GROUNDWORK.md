@@ -24430,3 +24430,38 @@ answers two watcher-side groups from their Rust crates. The plan, today's reach 
   The pattern: a forward per module function or mixin method, the object's own reads handed in as world fields, a
   refusal where the reference would run a test's own Python, `ledger.py --run` then `--faults`, `update_ledger`-style
   row updates (a file the forwards change must be re-run even when it is already a row: its held count is a claim).
+
+## Seat t8 (2026-12-14)
+
+DECISIONS.md T8 (the maintainer's yes of 2026-12-06: "the 8 reference-only advanced files kept until the final, then
+retired with dated entries"), brought into v0.6.27-beta.8 by the maintainer's answer of 2026-12-14 ~00:55 KST ("메모리 수정과
+제품 코드를 안 바꾸는 항목만 넣자"). Test-only: no file under src/, gui/, advanced/gui/, build/ or rust/crates changed.
+
+* **The convention followed.** A retired file keeps its own content and its row of truth in one dated table beside the
+  table it leaves (as `RETIRED_D8` beside advproxy's ledger), and every test id the old lanes ran that no kept job runs
+  any more is RETIRED in `tests/held_ledger.json` by the maintainer's dated word (as the T2 entries of 2026-12-06), so
+  `scripts/test_parts.py --held` finds none of them lost.
+* **Of T8's eight**, three had already left `REFERENCE_ONLY` for the Rust lanes: `test_advanced_keep_on` (GREEN in the
+  proxy, seat keep_on) and the two usagestop legacy files (GREEN through the integrated host's H3a, seat inthost).
+* **Retired (2):** `RETIRED_T8` in `tests/rustdiff/rust_lanes.py`, each entry dated 2026-12-14 with the decision and the
+  reason; `release_rest()` leaves them out, `--inventory` shows them as `retired`.
+  - `test_advanced_courier_stream_headers.py` (3 tests): `courier.http.stream`, whose only caller `courier.pythonorg`
+    went with the Python picker (D8); car-adv's `courier/http.rs` says "Not ported: `stream`".
+  - `test_advanced_start_wait.py` (2 tests): core's start wait against the Python card's restart wait
+    (`control.pythons`, retired by D8; car-adv's `control/mod.rs`: retired). Core's own half (CHOSEN_START_TIMEOUT,
+    CHOSEN_ASK_SECONDS) stays held by `tests/test_chosen_start_wait.py` on both rust-core lanes.
+  - Before: release.yml `test`, test.yml `rest` on dev's tree and on main's (the main view), python-lanes.yml's weekly
+    advanced lane (the Python reference); no Rust job. After: python-lanes.yml's weekly advanced lane only.
+* **Kept, for the maintainer (3):** `REFERENCE_ONLY` now names only files whose subject car-adv ships, which T8's premise
+  ("retired Python-only features, D8") does not cover; each keeps running in the release:
+  - `test_advanced_capability_pairs.py` (71 tests): two shipped capabilities armed together (#42's rule); car-adv's own
+    pairs are reached by no other test.
+  - `test_advanced_manual_switch.py` (17): the manual switch car-adv ships; 12 of 17 equal through the proxy, the rest
+    wait for product seams beta.8 may not add (advproxy RUN_WAITS, seat inthost).
+  - `test_advanced_report_github.py` (25): car-adv's GitHub report; 23 of 25 reach car-adv, two wait for a starter seam
+    in car-adv's `report/github.rs` (a shipped file).
+* **Held by** `tests/test_rust_lanes.py` RetiredT8Tests (every entry dated, citing T8 and both answers, a reason naming
+  D8; a retired file in the tree, in the weekly lane, in no release job and not in REFERENCE_ONLY; REFERENCE_ONLY exactly
+  the three kept; every test id of a retired file RETIRED in the ledger and no other entry citing RETIRED_T8) and
+  ReleaseCallTests (the rest is the release lane less the Rust jobs' files less the retired ones; the inventory names
+  what the release leaves out). `rust/RELEASE-TESTS.md`'s counts and table regenerated (`--inventory --markdown`).
