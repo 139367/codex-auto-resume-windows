@@ -150,7 +150,9 @@ class CommandLineTests(Inputs):
                 make_motion.main(argv)
             chosen.assert_not_called()
         self.assertEqual(motion_pass.parse(["--jobs=3", "card-en"]).jobs, 3)
-        self.assertEqual(motion_pass.parse([]).jobs, 1)
+        self.assertEqual(motion_pass.parse([]).jobs, motion_pass.JOBS_DEFAULT)
+        self.assertEqual(motion_pass.JOBS_DEFAULT, 4)
+        self.assertEqual(motion_pass.parse(["--jobs", "1"]).jobs, 1)
 
     def test_a_dry_run_lists_only_what_would_be_drawn(self):
         manifest = copy.deepcopy(self.manifest)
@@ -236,7 +238,7 @@ class ScheduleTests(Inputs):
         return after, calls, failed, before
 
     def test_the_manifest_is_the_same_bytes_for_one_job_and_three(self):
-        one, calls_one, failed_one, _before = self.run_pass(["--all"])
+        one, calls_one, failed_one, _before = self.run_pass(["--all", "--jobs", "1"])
         # The last plan in the manifest's order finishes first, the first last.
         delays = {name: 0.02 * (len(make_motion.ALL_PLANS) - at) for at, name in enumerate(make_motion.ALL_PLANS)}
         three, calls_three, failed_three, _before = self.run_pass(["--all", "--jobs", "3"], delays=delays)
@@ -254,12 +256,12 @@ class ScheduleTests(Inputs):
             self.assertEqual(recorded["images"][make_motion.image_key(plan)]["bytes"], len(name))
 
     def test_a_plan_that_fails_fails_the_pass_and_writes_no_manifest(self):
-        for argv in (["--all"], ["--all", "--jobs", "3"]):
+        for argv in (["--all", "--jobs", "1"], ["--all", "--jobs", "3"]):
             with self.subTest(argv):
                 after, calls, failed, before = self.run_pass(argv, fail="card-ko")
                 self.assertIsNotNone(failed)
                 self.assertEqual(after, before)
-                if "--jobs" in argv:
+                if argv[-1] != "1":
                     # The others ran on: each is a picture of its own.
                     self.assertEqual(sorted(name for _where, name in calls), sorted(make_motion.ALL_PLANS))
 

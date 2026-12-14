@@ -10,7 +10,8 @@ MadeTests hold a made picture to (its bytes, its inputs, its size within the cap
 by the manifest writer's own keys and digests (make_motion.image_key, input_key, picture_digest, render_input) - so a
 plan kept is one the suite calls current. tests/test_motion_pass.py holds the two to each other.
 
-How many at once: one by default, in this process, as the generator always drew. `--jobs N` draws N plans at once,
+How many at once: JOBS_DEFAULT (four) unless `--jobs N` says otherwise; `--jobs 1` draws in this process, as the generator
+always drew. With more, plans are drawn at once,
 each in a process of its own (`WORKER`), into its own scratch folder and beside its own output, which it puts in place
 whole (make_motion.draw_one); the window is compiled and held to its stills once, before any starts. The manifest is
 written once, at the end, from every plan's result in the plans' own order - so it is the same bytes whichever order
@@ -46,6 +47,10 @@ WORKER = "--worker"
 RESULT = "CAR-MOTION:"
 # The most plans drawn at once: there are eight, and each wants a processor of its own.
 JOBS_AT_MOST = 8
+# How many by default. The main session's proof on 2026-12-14 (dev 80056a717, every picture byte for byte the committed
+# one, the manifest the same bytes either way): --all took 920 s with one job and 782 s with four, the two README
+# plans then drawn side by side; the card, popup and logo plans end within the first 100 s of them.
+JOBS_DEFAULT = 4
 # The longest one plan may take in a process of its own, in seconds: a README picture took about 5 minutes alone.
 PLAN_LIMIT = 2 * 3600
 FLAGS = ("--all", "--dry-run", "--fidelity")
@@ -74,7 +79,7 @@ def jobs_at_once(text) -> int:
 def parse(argv) -> Options:
     """The command line: plan names (or paths) and the flags this pass knows. A flag it does not know stops it -
     any `--x` with no plan named once drew the README's two (`--help` among them)."""
-    names, flags, jobs, wanted_help = [], set(), 1, False
+    names, flags, jobs, wanted_help = [], set(), JOBS_DEFAULT, False
     items = list(argv)
     at = 0
     while at < len(items):
