@@ -60,7 +60,7 @@ def run_probe(script: Path, env: dict, timeout: int) -> subprocess.CompletedProc
 
 
 def row(key: str, thread: int, name: str, code: str, category: str, detected: float, outcome) -> dict:
-    return {"interruption_id": key * 64, "thread_id": "%08d-0000-7000-8000-000000000000" % thread, "name": name,
+    return {"interruption_id": key * 64, "thread_id": "deadbeef-0000-7000-8000-%012d" % thread, "name": name,
             "state": code, "code": code, "category": category, "overlays": [], "eligible_at": None,
             "detected_at": detected, "outcome_at": outcome, "recovery_attempts": 1, "thread_enabled": True}
 
@@ -193,7 +193,7 @@ Choose 'historyByDate' '1'; $out.day = Ids
 Choose 'historyByDate' '7'; $out.week = Ids
 Choose 'historyByDate' '30'; $out.month = Ids
 Choose 'historyByDate' ''
-Choose 'historyByConversation' ('thread 00000002-0000-7000-8000-000000000000' + [char]0x1f); $out.conversation = Ids
+Choose 'historyByConversation' ('thread deadbeef-0000-7000-8000-000000000002' + [char]0x1f); $out.conversation = Ids
 $null = Call 'ClearHistoryFilters' @()
 $static = $type.GetMethod('TimelineOrder', $any)
 $out.order_time_down = @($static.Invoke($null, [object[]]@([string[]]@('', '', '', ''), [double[]]@(5, 0, 9, 5), $true, $true)))
@@ -218,7 +218,7 @@ $out.first = Ids
 # A delivered message, due two days ago between the two recoveries, joined as the edition joins it (FillScheduled).
 $source = New-Object 'System.Collections.Generic.Dictionary[string,object]'
 $source['prompt_id'] = [double]5
-$source['thread_id'] = '00000009-0000-7000-8000-000000000000'
+$source['thread_id'] = 'deadbeef-0000-7000-8000-000000000009'
 $source['due_at'] = [double]$env:CAR_DUE
 $source['finished_at'] = [double]$env:CAR_DUE + 30
 $source['completed'] = $true
