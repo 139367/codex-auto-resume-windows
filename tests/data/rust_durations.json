@@ -1,5 +1,5 @@
 {
-  "about": "Seconds each file took on the Rust core, for tests/rustdiff/rust_lanes.py to deal rust.yml's parts by (tests/rustdiff/rust_deal.py): `standard` and `advanced` are the two editions' lanes over tests/, `proxy` the advanced proxy's GREEN files (both of a file's lanes together, keyed advanced/tests/<file>). Never the Python lanes' figures (tests/data/durations.json is test.yml's). The standard, advanced, proxy tables were last written by --refresh-seconds from 18 seconds files of CI run 49198853751, each file's median over the jobs that timed it; the rest are kept from before.",
+  "about": "Seconds each file took on the Rust core, for tests/rustdiff/rust_lanes.py to deal rust.yml's parts by (tests/rustdiff/rust_deal.py): `standard` and `advanced` are the two editions' lanes over tests/, `proxy` the advanced proxy's GREEN files (both of a file's lanes together, keyed advanced/tests/<file>). Never the Python lanes' figures (tests/data/durations.json is test.yml's). The standard, advanced tables were last written by --estimate-missing (the lane's median for each file it had no figure for, until rust-durations.yml measures them); the rest are kept from before.",
   "lanes": {
     "standard": {
       "tests/test_add_remove.py": 34.8,
@@ -60,6 +60,7 @@
       "tests/test_core_audit_minors.py": 1.8,
       "tests/test_core_ledger.py": 0.5,
       "tests/test_core_ledger_settings.py": 0.0,
+      "tests/test_core_ledger_watch.py": 1.9,
       "tests/test_coreproxy_codex.py": 0.0,
       "tests/test_corner_shape.py": 0.0,
       "tests/test_corners_by_design.py": 5.1,
@@ -765,6 +766,7 @@
       "tests/test_core_audit_minors.py": 2.1,
       "tests/test_core_ledger.py": 0.6,
       "tests/test_core_ledger_settings.py": 0.0,
+      "tests/test_core_ledger_watch.py": 2.1,
       "tests/test_coreproxy_codex.py": 0.0,
       "tests/test_corner_shape.py": 0.0,
       "tests/test_corners_by_design.py": 7.0,
