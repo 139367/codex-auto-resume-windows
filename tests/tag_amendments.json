@@ -1443,10 +1443,11 @@
       "class": "W-i",
       "decision": "maintainerword",
       "commits": [
-        "d0da80e95"
+        "d0da80e95",
+        "ff64463c0"
       ],
       "sha256": "b727970d8789a2228365806a0ff9c9259cdb1f78c6465779a661c9f18c5b0706",
-      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner; and, under decision '#76' (seat hist76): History is one timeline, so the rows the tests choose and read are found by their kind (the page audit's history_select with kind and nth, history_selected) instead of by their place after the recoveries - every assertion kept, each also checking that the row found is the one meant"
+      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner; and, under decision '#76' (ff64463c0, seat hist76): History is one timeline, so the rows the tests choose and read are found by their kind (the page audit's history_select with kind and nth, history_selected) instead of by their place after the recoveries - every assertion kept, each also checking that the row found is the one meant"
     },
     "advanced/tests/test_advanced_page_no_footer.py": {
       "class": "W-i",
@@ -1470,15 +1471,18 @@
       "class": "W-i",
       "decision": "maintainerword",
       "commits": [
-        "d0da80e95"
+        "d0da80e95",
+        "ff64463c0"
       ],
       "sha256": "48eadbe3668a3359fd7f54d15f7ecaa49f9b8c8777240f1eeff255aea5cf98d8",
-      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner; and, under decision '#76' (seat hist76): History is one timeline, so the rows the tests choose and read are found by their kind (the page audit's history_select with kind and nth, history_selected) instead of by their place after the recoveries - every assertion kept, each also checking that the row found is the one meant"
+      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner; and, under decision '#76' (ff64463c0, seat hist76): History is one timeline, so the rows the tests choose and read are found by their kind (the page audit's history_select with kind and nth, history_selected) instead of by their place after the recoveries - every assertion kept, each also checking that the row found is the one meant"
     },
     "advanced/tests/test_advanced_page_steer.py": {
       "class": "W-i",
       "decision": "#76",
-      "commits": [],
+      "commits": [
+        "ff64463c0"
+      ],
       "sha256": "d3adb4140ae6e1f92a39de604feeb27680de5571791ab80d0e775000087300a3",
       "keeps": "History is one timeline, so the History test finds each steer's row by its kind (the page audit's history_select with kind and nth, history_selected) instead of by its place after the recoveries; every assertion is the tag's, with the steers' count, every recovery beside them and each steer chosen in turn checked as well"
     },
