@@ -10,6 +10,12 @@
 // says it starts nothing (v0.6.20-beta.4). The request itself is the watcher's: nothing here
 // starts it.
 //
+// v0.6.27-beta.8 (Discussion #76): beside the reset, when it last started a window, how that start's request ended and,
+// where Codex reported them, that turn's tokens (the status's advanced.window_anchor_last, car-adv surfaces::anchor_last;
+// a core that sends none shows no line). And each feature whose lines in the watcher's log carry words of their own -
+// this one, the weekly update check and the power action after tasks - has View logs... on its head card, opening the
+// Log dialog with those words filled in (LogWordsOf, BuildLogsButton).
+//
 // C# 5 (the in-box compiler), as the rest of the window.
 
 using System;
@@ -28,6 +34,10 @@ namespace CodexAutoResume
         // The last status's window_anchor times (advanced.window_anchor), or null while it is off.
         private Dictionary<string, object> anchorShown;
 
+        // Its last start (advanced.window_anchor_last, v0.6.27-beta.8), or null: before any, while it is off, from an
+        // older core.
+        private Dictionary<string, object> anchorLast;
+
         // That the watcher running now started without crash restart's supervisor (advanced.crash_restart, v0.6.23).
         private const string CrashId = "crash_restart";
         private Dictionary<string, object> crashShown;
@@ -36,6 +46,7 @@ namespace CodexAutoResume
         private void AnchorApplied(Dictionary<string, object> reply)
         {
             anchorShown = Map(Map(Map(reply, "status"), "advanced"), AnchorId);
+            anchorLast = Map(Map(Map(reply, "status"), "advanced"), AnchorLastKey);
             crashShown = Map(Map(Map(reply, "status"), "advanced"), CrashId);
         }
 
@@ -43,7 +54,8 @@ namespace CodexAutoResume
         private string AnchorShownText(Dictionary<string, object> item)
         {
             if (Str(item, "id") == CrashId) return Get(crashShown, "unsupervised") as string ?? "";
-            return Str(item, "id") == AnchorId ? (AnchorText() ?? "") + "\n" + (AnchorRetryText() ?? "") : "";
+            return Str(item, "id") == AnchorId
+                ? (AnchorText() ?? "") + "\n" + (AnchorLastText() ?? "") + "\n" + (AnchorRetryText() ?? "") : "";
         }
 
         /// "Next reset fixed at HH:MM." while a fixed reset is ahead, or null.
@@ -52,6 +64,36 @@ namespace CodexAutoResume
             object fixedAt = Get(anchorShown, "fixed_at");
             if (!(fixedAt is double) || (double)fixedAt <= Now()) return null;
             return Word("page.anchor.fixed", "Next reset fixed at {time}.", "time", ClockTime((double)fixedAt));
+        }
+
+        private const string AnchorLastKey = "window_anchor_last";
+
+        /// v0.6.27-beta.8: "Last start: HH:MM." and how its request ended, then the turn's tokens where Codex reported both
+        /// counts and the request has ended; or null with no start in the status. A result this window does not know is
+        /// the start alone.
+        private string AnchorLastText()
+        {
+            double at = Number(anchorLast, "at");
+            if (at <= 0) return null;
+            string time = ClockTime(at);
+            string result = Str(anchorLast, "result");
+            string said;
+            if (result == "fixed")
+                said = Word("page.anchor.last.fixed", "Last start: {time}. The 5-hour window started.", "time", time);
+            else if (result == "unfixed")
+                said = Word("page.anchor.last.unfixed",
+                            "Last start: {time}. The request finished, but the 5-hour window did not show as started.", "time", time);
+            else if (result == "failed")
+                said = Word("page.anchor.last.failed", "Last start: {time}. The request ended with an error.", "time", time);
+            else if (result == "timed_out")
+                said = Word("page.anchor.last.timed_out",
+                            "Last start: {time}. The request did not finish within 2 minutes and was ended.", "time", time);
+            else return Word("page.anchor.last.started", "Last start: {time}.", "time", time);
+            double input = Number(anchorLast, "input_tokens"), output = Number(anchorLast, "output_tokens");
+            if (input < 1 || output < 1) return said;
+            return said + " " + Word("page.anchor.last.tokens", "Codex reported {input} input and {output} output tokens for it.")
+                .Replace("{input}", Mirror.Embed(((long)input).ToString("N0", CultureInfo.CurrentCulture)))
+                .Replace("{output}", Mirror.Embed(((long)output).ToString("N0", CultureInfo.CurrentCulture)));
         }
 
         /// An occasion a passing failure holds open (v0.6.23): "trying again until HH:MM" while it lasts; or, once the last
@@ -89,6 +131,15 @@ namespace CodexAutoResume
                 line.Margin = Pad(0, Brand.SpaceS, 0, 0);
                 head.Controls.Add(line);
             }
+            // v0.6.27-beta.8: its last start, beside the reset it fixed, in the same ink.
+            string started = AnchorLastText();
+            if (started != null)
+            {
+                Label line = HelpText(started);
+                line.ForeColor = Ink;
+                line.Margin = Pad(0, Brand.SpaceS, 0, 0);
+                head.Controls.Add(line);
+            }
             string retry = AnchorRetryText();
             if (retry != null)
             {
@@ -103,6 +154,34 @@ namespace CodexAutoResume
             needs.ForeColor = Accent;
             needs.Margin = Pad(0, Brand.SpaceS, 0, 0);
             head.Controls.Add(needs);
+        }
+
+        /// v0.6.27-beta.8 (Discussion #76): the words every line a feature writes in the watcher's log carries, for its View
+        /// logs... - window_anchor's "window anchor: " and idle_update_check's "weekly update check: " (each line's prefix),
+        /// and the power action's (PowerLogWords), which the tasks it waits for arm - or null for a feature with no lines of
+        /// its own, which gets no button.
+        internal static string LogWordsOf(string id)
+        {
+            if (id == AnchorId) return "window anchor";
+            if (id == "idle_update_check") return "weekly update check";
+            if (id == PowerTasksId) return PowerLogWords;
+            return null;
+        }
+
+        // The open feature's View logs..., or null where it has none.
+        private Button advancedLogs;
+
+        /// Its View logs... at the end of its head card, where it has lines of its own; whatever state it is in, as its
+        /// lines stay in the log after it is turned off.
+        private void BuildLogsButton(Dictionary<string, object> item, TableLayoutPanel head)
+        {
+            advancedLogs = null;
+            string id = Str(item, "id");
+            string words = LogWordsOf(id);
+            if (words == null) return;
+            advancedLogs = LogsButton(words, AdvancedName(id));
+            advancedLogs.Margin = Pad(0, Brand.SpaceS, 0, 4);
+            head.Controls.Add(advancedLogs);
         }
 
         /// Whether it is on with no occasion to start a window at: none of its three times of day picked and Start right

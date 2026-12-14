@@ -776,6 +776,8 @@ namespace CodexAutoResume
         ///                                                     what it copies kept (v0.6.22)
         ///   {"do": "courier_type", "into": "ntfy.url",       one of the courier card's boxes filled
         ///    "text": ...}
+        ///   {"do": "logs"}                                    the open feature's View logs... pressed, if it can be: what
+        ///                                                     it asked the Log dialog for into "logs_asked" (v0.6.27-beta.8)
         ///   {"do": "look"}                                    what the page shows now, into "looks"
         ///   {"do": "reopen"}                                  the arguments a reopen would start the next window with,
         ///                                                     here (ReopenArguments), into "reopened"
@@ -1271,6 +1273,13 @@ namespace CodexAutoResume
                         if (form.fleetFolder == null) disabled.Add("fleet_folder_typed");
                         else form.fleetFolder.Box.Text = Str(step, "text") ?? "";
                     }
+                    else if (what == "logs")
+                    {
+                        // v0.6.27-beta.8: the open feature's View logs... pressed; what it asked the Log dialog for is kept
+                        // (an audited window shows no dialog) and said as "logs_asked".
+                        if (form.advancedLogs == null || !form.advancedLogs.Enabled) disabled.Add("logs");
+                        else Pressed.Invoke(form.advancedLogs, new object[] { EventArgs.Empty });
+                    }
                     else if (what == "fleet_save")
                     {
                         if (form.fleetSave == null || !form.fleetSave.Enabled) disabled.Add("fleet_save");
@@ -1340,6 +1349,7 @@ namespace CodexAutoResume
                 result["disabled"] = disabled;
                 result["reopened"] = reopened;
                 result["dialogs"] = dialogs;
+                result["logs_asked"] = form.logsAskedFor;
             });
             return Json.Write(result);
         }
@@ -1699,6 +1709,8 @@ namespace CodexAutoResume
             }
             look["buttons"] = buttons;
             look["note"] = advancedNote == null ? null : advancedNote.Text;
+            // v0.6.27-beta.8: the open feature's View logs... - its words, and what a screen reader is told of it - or null.
+            look["logs"] = advancedLogs == null ? null : advancedLogs.Text + " | " + advancedLogs.AccessibleDescription;
             // How many requests the page had made by then, so a test can tell which step made which.
             look["requests"] = (double)advancedSent.Count;
             // How many times the list's cells had been measured by then (FillAdvancedList).
