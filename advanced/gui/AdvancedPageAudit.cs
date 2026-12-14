@@ -990,8 +990,12 @@ namespace CodexAutoResume
                     }
                     else if (what == "history_select")
                     {
-                        // v0.6.19: a History row chosen, as a click on it chooses it.
+                        // v0.6.19: a History row chosen, as a click on it chooses it. v0.6.27-beta.8 (Discussion #76): or,
+                        // with "kind", the "nth" (from 0) row of that kind ("" a recovery) - History is one timeline, so a
+                        // row of the edition's stands where its time puts it, not after the recoveries.
                         int index = (int)Number(step, "index");
+                        if (step.ContainsKey("kind"))
+                            index = HistoryRowOfKind(form.historyList, Str(step, "kind") ?? "", (int)Number(step, "nth"));
                         if (form.historyList == null || index < 0 || index >= form.historyList.Items.Count) disabled.Add("history_select");
                         else
                         {
@@ -1881,6 +1885,9 @@ namespace CodexAutoResume
             if (historyList != null)
                 foreach (ListViewItem item in historyList.Items) historyKinds.Add(Str(item.Tag as Dictionary<string, object>, RowKindKey));
             scheduled["history_kinds"] = historyKinds;
+            // The History row chosen (-1 none).
+            scheduled["history_selected"] = historyList != null && historyList.SelectedIndices.Count > 0
+                                           ? (double)historyList.SelectedIndices[0] : -1.0;
             var scheduleButtons = new Dictionary<string, object>();
             if (scheduleEditButton != null)
             {
@@ -2043,6 +2050,15 @@ namespace CodexAutoResume
             if (callout != null) into.Add(callout.Notice);
             else if (control is Label && !string.IsNullOrEmpty(control.Text)) into.Add(control.Text);
             foreach (Control child in control.Controls) Texts(child, into);
+        }
+
+        /// The index of `list`'s `nth` (from 0) row whose kind is `kind` ("" a recovery's), -1 if it has none.
+        private static int HistoryRowOfKind(ListView list, string kind, int nth)
+        {
+            if (list == null) return -1;
+            for (int i = 0; i < list.Items.Count; i++)
+                if ((Str(list.Items[i].Tag as Dictionary<string, object>, RowKindKey) ?? "") == kind && nth-- == 0) return i;
+            return -1;
         }
     }
 }

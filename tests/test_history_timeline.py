@@ -29,6 +29,7 @@ import time
 import unittest
 
 import guiscan
+import srcscan
 
 from codex_auto_resume import l10n, settings
 
@@ -391,7 +392,11 @@ class SourceTests(unittest.TestCase):
     def test_every_new_word_is_in_every_catalog(self):
         keys = ("history.filter.all_conversations", "history.filter.all_kinds", "history.filter.all_outcomes",
                 "history.filter.clear", "history.filter.day", "history.filter.none")
-        for path in sorted((ROOT / "src" / "codex_auto_resume" / "locales").glob("*.json")):
+        # Every catalog git tracks (srcscan.tracked), not a glob of the package's own folder.
+        locales = sorted(ROOT / name for name in srcscan.tracked()
+                         if name.startswith("src/%s/locales/" % srcscan.PACKAGE) and name.endswith(".json"))
+        self.assertEqual(len(locales), 22)
+        for path in locales:
             catalog = json.loads(path.read_text(encoding="utf-8"))
             for key in keys:
                 with self.subTest(catalog=path.name, key=key):
