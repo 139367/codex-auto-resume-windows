@@ -266,7 +266,7 @@ class ControlForwarderTests(unittest.TestCase):
     def test_a_plug_of_the_edition_s_own_is_refused_where_the_reference_asks_it(self):
         installed = self._installed("codex_auto_resume.control.actions", "cancel_thread")
         with self.assertRaises(self.package.Refused):
-            installed.cancel_thread(self._object(installed, _Plug()), "019a0000-0000-7000-8000-000000000001")
+            installed.cancel_thread(self._object(installed, _Plug()), "00000000-0000-7000-8000-000000000001")
         self.assertEqual(self.sent, [])
 
     def _forwarded_sources(self):
