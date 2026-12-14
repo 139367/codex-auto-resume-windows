@@ -52,6 +52,9 @@ AMENDED += HISTORY_WORDS
 # logs... button, right after the Log dialog's own words (logs.note).
 LOGS76_WORDS = ("logs.view",)
 AMENDED += LOGS76_WORDS
+# The maintainer's word of 2026-12-08 (makerword): Korean alone names the maintainer ‘관리자’ in the compatibility card's
+# Checked sentence where the tag said ‘제작자’ (nu13.MAKER, intended.json makerword-*). A value changed in place, in one catalog.
+CHANGED_IN = {"ko": ("compat.meaning.CHECKED",)}
 
 
 def apart_from_amended(name: str, wanted: bytes, tagged: bytes) -> list[str]:
@@ -59,8 +62,9 @@ def apart_from_amended(name: str, wanted: bytes, tagged: bytes) -> list[str]:
     with those values added or changed in place."""
     ours, theirs = json.loads(wanted.decode("utf-8")), json.loads(tagged.decode("utf-8"))
     found = ["%s lacks the amended key %s" % (name, key) for key in AMENDED if key not in ours]
-    kept = {key: value for key, value in ours.items() if key not in AMENDED}
-    old = {key: value for key, value in theirs.items() if key not in AMENDED}
+    beside = AMENDED + CHANGED_IN.get(name.removesuffix(".json"), ())
+    kept = {key: value for key, value in ours.items() if key not in beside}
+    old = {key: value for key, value in theirs.items() if key not in beside}
     if kept != old or list(kept) != list(old):
         found.append("%s differs from the tag's beside the amended keys (%d values, %d only here, %d only there)" % (
             name, sum(1 for key in kept if key in old and kept[key] != old[key]),
