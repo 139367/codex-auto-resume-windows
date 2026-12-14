@@ -1,7 +1,7 @@
 """The core proxy's watcher-side seat (seat watchproxy, plans/v0627-rust/WATCHPROXY.md) against the tree: every function
 its table rows forward has a case in car-harness, its families are registered with their fault switch, every mutation
 kill names a forward and a test of a ledger file, every DIFFER of this seat is explained, and the forwarders' own rules
-(what JSON or car-words cannot be handed is refused, never converted or answered in Python) hold.
+(what JSON, car-words or car-control cannot be handed is refused, never converted or answered in Python) hold.
 
 Reads files and imports the reference's modules; starts nothing (no harness, no product program).
 """
@@ -11,7 +11,9 @@ import importlib
 import importlib.util
 import inspect
 from pathlib import Path
+import re
 import sys
+import types
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,9 +141,63 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(self._installed("current")(), "it")
         self.assertEqual(asked[-1], ("resolve", self.l10n._preference))
 
+def _control():
+    _package()
+    return importlib.import_module("rustdiff_coreproxy.control")
+
+
 def _forwarded():
     """Every name this seat's forwards answer and its fault switch names (CAR_COREPROXY_FAULT)."""
-    return tuple(_words().FORWARDED)
+    return tuple(_words().FORWARDED) + tuple(_control().FORWARDED)
+
+
+class ControlTableTests(unittest.TestCase):
+    def setUp(self):
+        self.table = _load("rustdiff_coreproxy_table", PROXY / "table.py")
+        self.rows = {module: row for module, row in self.table.MODULES.items()
+                     if row.seat == SEAT and "control.Mixin" in row.forwards.values()}
+        self.control = _control()
+
+    def test_the_seat_has_a_row_for_every_mixin_it_forwards(self):
+        self.assertEqual(sorted(self.rows), sorted(self.control.MIXINS))
+        for module, row in self.rows.items():
+            mixin, _ = self.control.MIXINS[module]
+            self.assertEqual(row.forwards, {mixin: "control.Mixin"}, module)
+
+    def test_every_forwarded_method_is_the_reference_mixin_s_own(self):
+        for module, (mixin, methods) in self.control.MIXINS.items():
+            reference = getattr(importlib.import_module(module), mixin)
+            while "__coreproxy__" in vars(reference):      # under the proxy: the reference beneath
+                reference = reference.__mro__[1]
+            for name in methods:
+                self.assertIn(name, vars(reference), "%s.%s" % (mixin, name))
+                self.assertTrue(callable(getattr(reference, name)), name)
+
+    def test_every_forwarded_method_has_an_arm_in_the_rust_side(self):
+        rust = (HARNESS / "coreproxy_control.rs").read_text(encoding="utf-8")
+        arms = set(re.findall(r'^\s*"([a-z_]+)"(?:\s*\|\s*"[a-z_]+")*\s*=>', rust, re.M))
+        arms |= set(re.findall(r'\|\s*"([a-z_]+)"\s*=>', rust))
+        self.assertGreater(len(self.control.FORWARDED), 30)
+        for name in self.control.FORWARDED:
+            self.assertIn(name.split(".", 1)[1], arms, name)
+
+    def test_the_area_is_served_registered_and_has_its_fault_switch(self):
+        lib = (HARNESS / "lib.rs").read_text(encoding="utf-8")
+        self.assertIn("pub mod coreproxy_control;", lib)
+        self.assertIn('Some(("control", op)) => coreproxy_control::answer(op, request)', lib)
+        self.assertEqual(self.table.AREAS["control"], "coreproxy_control.rs")
+        self.assertIn("faulted(&name)", (HARNESS / "coreproxy_control.rs").read_text(encoding="utf-8"))
+        ledger = _load("rustdiff_coreproxy_ledger", PROXY / "ledger.py")
+        self.assertIn("coreproxy.control.call", ledger.NAMED_CALLS)
+        self.assertEqual(ledger.fault_name("coreproxy.control.call control.set_enabled"), "control.set_enabled")
+
+    def test_what_waits_is_the_reference_s_and_not_forwarded(self):
+        for module, row in self.rows.items():
+            _, methods = self.control.MIXINS[module]
+            for name in row.waits:
+                self.assertNotIn(name.split(".")[-1], methods, name)
+
+
 
 
 class LedgerTests(unittest.TestCase):
@@ -174,6 +230,96 @@ class LedgerTests(unittest.TestCase):
             self.assertTrue(killed, name)
             for test in killed:
                 self.assertIn(test.split(".")[0], files, (name, test))
+
+
+class _Plug:
+    null = False
+
+
+class ControlForwarderTests(unittest.TestCase):
+    """The forwarders' refusals, asked before anything is sent: a refusal never reaches the pipe."""
+
+    def setUp(self):
+        self.control = _control()
+        self.package = sys.modules["rustdiff_coreproxy"]
+        sent = []
+        self.sent = sent
+        original = self.package.PIPE.request
+        self.package.PIPE.request = lambda *args, **kwargs: sent.append((args, kwargs)) or None
+        self.addCleanup(setattr, self.package.PIPE, "request", original)
+
+    def _installed(self, module, name):
+        mixin, _ = self.control.MIXINS[module]
+        reference = getattr(importlib.import_module(module), mixin)
+        while "__coreproxy__" in vars(reference):      # under the proxy: the reference beneath
+            reference = reference.__mro__[1]
+        installed = self.control.Mixin.__coreproxy_install__(reference)
+        self.assertTrue(issubclass(installed, reference))
+        self.assertEqual(installed.__name__, reference.__name__)
+        return installed
+
+    def _object(self, installed, plug):
+        config = importlib.import_module("codex_auto_resume.config")
+        held = types.SimpleNamespace(plug=plug, paths=config.Paths("C:/car-no-home"))
+        return held
+
+    def test_a_plug_of_the_edition_s_own_is_refused_where_the_reference_asks_it(self):
+        installed = self._installed("codex_auto_resume.control.actions", "cancel_thread")
+        with self.assertRaises(self.package.Refused):
+            installed.cancel_thread(self._object(installed, _Plug()), "019a0000-0000-7000-8000-000000000001")
+        self.assertEqual(self.sent, [])
+
+    def _forwarded_sources(self):
+        for module, (mixin, methods) in self.control.MIXINS.items():
+            reference = getattr(importlib.import_module(module), mixin)
+            while "__coreproxy__" in vars(reference):
+                reference = reference.__mro__[1]
+            for name in methods:
+                yield name, inspect.getsource(getattr(reference, name))
+
+    def test_the_plug_the_watcher_and_the_wake_are_read_exactly_where_the_reference_reads_them(self):
+        """PLUG_ASKED, WATCHED and WAKES are the forwarded methods whose reference body asks the plug, lists through
+        `_described` (which asks `self._watcher`) and signals the WakeEvent - no more, no fewer."""
+        sources = dict(self._forwarded_sources())
+        self.assertEqual(self.control.PLUG_ASKED, {name for name, body in sources.items() if "self.plug" in body})
+        self.assertEqual(self.control.WATCHED, {name for name, body in sources.items() if "self._described(" in body})
+        self.assertEqual(self.control.WAKES, {name for name, body in sources.items() if "WakeEvent(" in body})
+
+    def test_a_source_of_the_test_s_own_and_a_history_other_than_the_default_are_refused(self):
+        installed = self._installed("codex_auto_resume.control.records", "history")
+        held = self._object(installed, types.SimpleNamespace(null=True))
+        with self.assertRaises(self.package.Refused):
+            installed.list_pending(held, False, object())
+        with self.assertRaises(self.package.Refused):
+            installed.history(held, 10)
+        with self.assertRaises(self.package.Refused):
+            installed.history(held, include_hidden=True)
+        self.assertEqual(self.sent, [])
+
+    def test_a_now_that_is_not_a_number_is_refused_never_converted(self):
+        installed = self._installed("codex_auto_resume.control.poweraction", "power_refused")
+        held = self._object(installed, types.SimpleNamespace(null=True))
+        for now in ("12.5", True, [1]):
+            with self.assertRaises(self.package.Refused):
+                installed.power_refused(held, now)
+        self.assertEqual(self.sent, [])
+
+    def test_a_call_the_reference_would_refuse_raises_its_type_error(self):
+        installed = self._installed("codex_auto_resume.control.actions", "set_enabled")
+        held = self._object(installed, types.SimpleNamespace(null=True))
+        with self.assertRaises(TypeError):
+            installed.set_enabled(held)
+        with self.assertRaises(TypeError):
+            installed.cancel_interruption(held, "x", "positional actor")
+        self.assertEqual(self.sent, [])
+
+    def test_each_forward_keeps_the_reference_s_signature(self):
+        for module, (mixin, methods) in self.control.MIXINS.items():
+            installed = self._installed(module, mixin)
+            reference = installed.__mro__[1]
+            for name in methods:
+                self.assertEqual(inspect.signature(getattr(installed, name)).parameters.keys(),
+                                 inspect.signature(getattr(reference, name)).parameters.keys(), name)
 
 
 if __name__ == "__main__":

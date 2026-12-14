@@ -12,6 +12,7 @@ pub mod cli;
 pub mod codex;
 pub mod coreproxy_codex;
 pub mod coreproxy_codex_compat;
+pub mod coreproxy_control;
 pub mod coreproxy_platform;
 pub mod coreproxy_settings;
 pub mod coreproxy_settings_config;
@@ -73,6 +74,7 @@ pub fn coreproxy(call: &str, request: &Map) -> Value {
         Some(("store", op)) => coreproxy_store::answer(op, request),
         Some(("codex", op)) => coreproxy_codex::answer(op, request),
         Some(("platform", op)) => coreproxy_platform::answer(op, request),
+        Some(("control", op)) => coreproxy_control::answer(op, request),
         _ => rejected("this call is not ported", NOT_PORTED),
     }
 }

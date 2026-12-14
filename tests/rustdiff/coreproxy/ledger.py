@@ -397,7 +397,7 @@ FAULT_ALIASES = {"codex.elsewhere": "codex.open"}
 NO_FAULT = {"codex.chains_open", "codex.drop"}
 # The areas whose one op `call` carries the forwarded function's own name (`config.paths`, `poweraction.decide`): the switch
 # is that name alone (coreproxy_settings.rs and coreproxy_platform.rs `faulted`).
-NAMED_CALLS = {"coreproxy.settings.call", "coreproxy.platform.call"}
+NAMED_CALLS = {"coreproxy.settings.call", "coreproxy.platform.call", "coreproxy.control.call"}
 
 
 def fault_name(call: str) -> str | None:

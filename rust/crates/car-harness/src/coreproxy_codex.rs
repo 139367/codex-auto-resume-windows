@@ -39,6 +39,12 @@ thread_local! {
     static MEMORIES: RefCell<HashMap<i64, Arc<Mutex<ChainMemory>>>> = RefCell::new(HashMap::new());
 }
 
+/// `body` of the `LocalSource` a Python object of this process holds (its `_coreproxy_session`), or of none where that
+/// session is not open: what another area hands car-control for the labels (seat watchproxy, coreproxy_control.rs).
+pub(crate) fn with_source<R>(session: i64, body: impl FnOnce(Option<&LocalSource>) -> R) -> R {
+    SOURCES.with(|sources| body(sources.borrow().get(&session)))
+}
+
 fn number(request: &Map, name: &str) -> i64 {
     match request.get(name) {
         Some(Value::Int(found)) => found.as_i64().unwrap_or(0),
