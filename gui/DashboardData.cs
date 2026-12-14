@@ -1837,8 +1837,22 @@ namespace CodexAutoResume
             // The headings show the arrow on the column chosen (DrawHeader).
             historyList.Invalidate(true);
             HistoryFiltersChanged();
+            ShowSortedHistory();
         }
 
+        /// v0.6.27 (the final's live check, 2026-12-15): after a sort - the first click on a heading and every click after it
+        /// alike - the list shows its selected row, wherever the sort put it, and with none selected starts at its top. The
+        /// fill keeps the row that was at the top, which a reversed order moves to the far end: the list stayed scrolled
+        /// about eight rows down with the selected row out of view.
+        private void ShowSortedHistory()
+        {
+            if (historyList == null || historyList.Items.Count == 0) return;
+            try
+            {
+                historyList.EnsureVisible(historyList.SelectedIndices.Count > 0 ? historyList.SelectedIndices[0] : 0);
+            }
+            catch (Exception) { }
+        }
 
         /// Whether `column` of `list` is the one History is sorted by, and which way (DrawHeader's arrow): 0 not, 1 up, 2 down.
         private int SortedHeading(ListView list, int column)
