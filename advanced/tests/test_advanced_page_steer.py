@@ -93,7 +93,8 @@ class PageTests(PageCase):
         script["advanced-prompts"] = [bridge("advanced-prompts", {})]
         recoveries = len(counted["history"])
         steps = [{"do": "snapshot", "reply": counted}, {"do": "page", "name": "history"}, {"do": "look"}]
-        steps += [step for index in range(3) for step in ({"do": "history_select", "index": recoveries + index},
+        # v0.6.27-beta.8 (Discussion #76): History is one timeline, so each steer is found by its kind.
+        steps += [step for index in range(3) for step in ({"do": "history_select", "kind": "steer", "nth": index},
                                                           {"do": "look"})]
         return "en", {"script": script, "steps": steps}, {
             "words": script["advanced-words"][0]["result"]["words"], "recoveries": recoveries}
@@ -142,9 +143,12 @@ class PageTests(PageCase):
         words, recoveries = expected["words"], expected["recoveries"]
         looks = result["looks"]
         opened = looks[0]["scheduled"]
-        kinds = opened["history_kinds"][recoveries:]
-        self.assertEqual(kinds, ["steer", "steer", "steer"])
-        rows = opened["history"][recoveries:]
+        steers = [at for at, kind in enumerate(opened["history_kinds"]) if kind == "steer"]
+        self.assertEqual(len(steers), 3)
+        self.assertEqual(opened["history_kinds"].count(None), recoveries, "every recovery beside them")
+        self.assertEqual(len(opened["history_kinds"]), recoveries + 3)
+        self.assertEqual([look["scheduled"]["history_selected"] for look in looks[1:]], steers, "each steer chosen in turn")
+        rows = [opened["history"][at] for at in steers]
         self.assertEqual([row[1] for row in rows], [words["page.steer.state.refused"],
                                                     words["page.steer.state.unconfirmed"],
                                                     words["page.steer.state.accepted"]], "newest first, three outcomes")

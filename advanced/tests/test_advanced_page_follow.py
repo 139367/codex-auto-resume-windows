@@ -63,9 +63,10 @@ class PageTests(PageCase):
         script["advanced-prompt-follow"] = [ok(answer), ok(answer)]
         at = len(counted["history"])
         steps = [{"do": "snapshot", "reply": counted}, {"do": "page", "name": "history"},
-                 {"do": "history_select", "index": at}, {"do": "look"},
+                 # v0.6.27-beta.8 (Discussion #76): History is one timeline, so the message is found by its kind.
+                 {"do": "history_select", "kind": "message_done", "nth": 0}, {"do": "look"},
                  {"do": "history_follow", "by": "button"}, {"do": "history_follow", "by": "double"},
-                 {"do": "history_select", "index": 0}, {"do": "look"}, {"do": "history_follow", "by": "button"}]
+                 {"do": "history_select", "kind": "", "nth": 0}, {"do": "look"}, {"do": "history_follow", "by": "button"}]
         return locale, {"script": script, "steps": steps}, {
             "words": script["advanced-words"][0]["result"]["words"], "prompt": prompt, "answer": answer, "at": at}
 
@@ -86,7 +87,9 @@ class PageTests(PageCase):
         self.assertEqual((answer["link"], [step["turn_id"] for step in answer["steps"]], answer["end"]),
                          ("exact", [TURN, RECOVERY], "waiting"), "the bridge's answer the page shows")
         chosen = result["looks"][0]["scheduled"]
-        self.assertEqual(chosen["history_kinds"][expected["at"]], "message_done")
+        self.assertEqual(chosen["history_kinds"][chosen["history_selected"]], "message_done")
+        self.assertEqual(sorted(chosen["history_kinds"], key=str),
+                         sorted([None] * expected["at"] + ["message_done"], key=str), "every recovery and the message")
         self.assertTrue(chosen["buttons"]["follow"], "offered for the delivered message")
         self.assertIn(words["page.follow.button"], chosen["history_buttons"])
         by_button, by_double = result["dialogs"]
@@ -112,7 +115,9 @@ class PageTests(PageCase):
 
     def test_a_recovery_s_row_offers_nothing(self):
         result, _expected = self.of("scenario_exact")
-        self.assertFalse(result["looks"][1]["scheduled"]["buttons"]["follow"])
+        recovery = result["looks"][1]["scheduled"]
+        self.assertIsNone(recovery["history_kinds"][recovery["history_selected"]], "a recovery's row is chosen")
+        self.assertFalse(recovery["buttons"]["follow"])
         self.assertIn("history_follow", result["disabled"])
         self.assertEqual(len(result["dialogs"]), 2, "nothing opened for the recovery")
 
