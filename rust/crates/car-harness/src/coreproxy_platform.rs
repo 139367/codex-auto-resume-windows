@@ -8,7 +8,9 @@
 //!   reference's class). `method` is the Python name ("poweraction.decide"), what reach counts and the fault names.
 //!
 //! Every case answered here is a pure function of its arguments: none reaches the registry, a process list, a power
-//! call, a toast or a pipe of this PC (and car-harness runs under every CAR_NO_REAL_* guard all the same).
+//! call, a toast or a pipe of this PC (and car-harness runs under every CAR_NO_REAL_* guard all the same). The one read
+//! of this PC is family `words` (coreproxy_words.rs, seat watchproxy): this user's preferred UI languages, which the
+//! reference reads in every process that renders a word.
 //!
 //! The mutation switch (TESTS-RUST-DESIGN 6): `CAR_COREPROXY_FAULT` naming a forwarded method changes its answer
 //! (`coreproxy_store::fault`: a value into another of its kind, an error into no error). Read here only: this crate
@@ -44,6 +46,7 @@ fn call(request: &Map) -> Value {
         "policy" => crate::policy::batch(&cases),
         "leaves" => crate::leaves::batch(&cases),
         "surface" => crate::surface::batch(&cases),
+        "words" => crate::coreproxy_words::batch(&cases),
         other => return entry("error", Value::from(format!("NotPorted:{other}").as_str())),
     };
     match answers {

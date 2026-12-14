@@ -24253,3 +24253,375 @@ Facts read-only from the maintainer's home: `plans/v0627-beta6-v23-facts.md`.
   diffs' scripted worlds), and the switch's and the restart's own reads (`World::account_read` directly); a switch
   drops the kept read. No C# change. Test `car-adv/tests/v23w2_account_card.rs` (fails with the view reading Codex every
   time; five mutations each fail it); bridge43_starts, d15_account, acctmask_card, ntr_account, narrowtry_account pass.
+
+## Seat r0base: R0's baseline and rails, taken (branch `car-v0627-r0base`, from dev `b1f2f48a1` = v0.6.27-beta.7, 2026-12-14)
+
+A beta.8 seat under the maintainer's no-shipped-file rule: tests and tools only. R0 (section "Seat R0" above) had already put the
+rails in: `car-harness bench` (tick, host, stats), the counting allocator, the ratchet and its test, `bench_reference.py`, the
+`baseline_*.py` tools. What was missing was the one command that takes everything beside each other and the numbers themselves.
+
+### What is new
+
+| Piece | Where | What it does |
+|---|---|---|
+| one command | `tests/rustdiff/baseline_all.py` | `python -X utf8 tests/rustdiff/baseline_all.py --out DIR [--build]`: N interleaved rounds (default 10; the engines' order swaps every round) of host start (2 starts each, the first also sampled 10 s after "watcher started"), command line (5 runs of `bridge status`, MCP first reply, the Python floor), tick (10 and 100 records x 30 samples, 1,000 records x 1 sample, `bench_reference.py tick` then `car-harness bench tick`), `bench host --runs 2`; then an hour run (10 watchers of each engine side by side, sampled every minute), the 24-hour rows of a paired soak report (`--soak-report`, no soak is run), sizes (binaries, the four release files of v0.6.26 and of `--tree-dist`) and the `panic = "abort"` build (env var `CARGO_PROFILE_RELEASE_PANIC`, `CARGO_TARGET_DIR` of its own, deleted after; no profile in the tree is touched). `--only rounds|hour|soak|sizes|abort|sheet` takes one part and adds it to `DIR/baseline.json`; `--note` adds a line to the sheet |
+| the load | same | before and after every step: CPU busy % (GetSystemTimes over 0.5 s), memory in use %, and the count of build/test/Codex programs running (a Toolhelp snapshot, names only: `tasklist` hung once for minutes on the loaded PC) |
+| the sheet | `tests/rustdiff/baseline_sheet.py` | pure functions: the spread of each measure (median, 10th-90th percentile, n; nearest rank like the other tools), the 24-hour soak rows (`soak.memory_verdict`'s windows and slope, CPU per hour and per answered event), the markdown |
+| tests | `tests/test_rust_baseline_run.py` (38) | the spread and gain rules, the rounds' order, the memory sample's wait, the hour run with fake worlds, the soak rows, the sheet, the abort build's command (env var, own target, Git's bash), the guards in every child's environment, no console window, no real state |
+
+The one thing a later seat must know: `bash` on PATH can be WSL's launcher (System32), which has no cargo and fails `pwd -W` in
+`tools/rustflags.sh`; the tools start builds in Git's bash (`baseline_all.git_bash`).
+
+### Measured (PC busy: CPU busy median 48 %, highest 75 %; other seats built the whole time)
+
+Sheet and raw JSON: `plans/v0627-rust/baseline/BASELINE.md`, `baseline.json` (outside the repository; the tick fixtures beside them). Median (10th-90th
+percentile), v0.6.26 against Rust:
+
+```
+host start, process to "watcher started"   1.783 s (1.43-2.49)  0.195 s (0.13-0.34)  n=20 each
+host start, process to first heartbeat     2.531 s (2.00-3.53)  0.893 s (0.69-1.41)
+core car_start -> first snapshot           -                    135 ms (112-189), n=10; surfaces event 87 ms; bridge in-process 1.13 ms
+bridge status round trip                   1312 ms (998-2124)   142 ms (107-233)   n=50 each
+MCP first reply                            1311 ms (1036-2040)  133 ms (112-182)
+private memory 10 s after start            28.21 MiB            13.85 MiB          n=10 each
+private memory after 1 h (10 side by side) 28.22 MiB            13.94 MiB
+host CPU in that hour (idle, contended)    3.4 s                7.3 s
+tick p50, 10 / 100 / 1,000 records         332 / 3,411 / 59,704 ms     283 / 2,864 / 48,929 ms      (1.2x each)
+tick p99, 10 / 100 records                 516 / 4,498 ms              536 / 3,606 ms
+Rust allocations per tick                  44,803 / 435,253 / 4,339,631 (3.6 / 35 / 351 MB)
+```
+
+The 24-hour rows come from the paired soak `soak-rust-24h-20261212-234211` (both runs): private 30.1 -> 33.4 MiB for v0.6.26, 14.0 -> 22.6 MiB
+for Rust (rise 3.12 against 6.51 MiB, slope 3.0 against 6.7 MiB a day), CPU 2,716 s against 3,073 s, handles max 168 / 276, threads max 4 / 8.
+Sizes: raw `car_core.dll` 11.53 MiB and `codex-auto-resume.exe` 13.01 MiB (standard), 20.15 and 22.44 MiB (advanced); zips 12.27 -> 12.32 MiB (standard) and
+14.35 -> 20.43 MiB (advanced); setups 12.81 -> 12.88 and 14.89 -> 21.00 MiB. `panic = "abort"` would save 2.8 / 3.3 MB raw (standard
+core / exe, 23-24 %) and 6.5 / 7.2 MB (advanced), 0.72-1.76 MB deflated each, and ends D15's catch at a boundary.
+
+What the numbers say against RUSTIFY-DESIGN 5's goals: the tick goal (p99 at most a tenth of v0.6.26's) is far off (1.0-1.2x; both sides are
+CPU-bound in the same work and a 1,000-record tick takes about a minute on each), the size goals are all over, the memory goal (9 MiB
+after 1 h) is 13.9 MiB, and the 24-hour memory and CPU are worse than v0.6.26's. Start, bridge and MCP are 3-10x better. A quiet-PC rerun
+decides the absolute figures; the gains were taken side by side and hold.
+
+### Rails
+
+`car-harness ratchet` is green on this tree: its counts equal the baseline file's (written at `1ef6fc811`), so nothing has crept in since and
+nothing is loose; `ratchet`, `bench_alloc` and `bench::tests` pass (13 + 4 + 4). Mutations, each edited into one committed file, one test run,
+restored with `git checkout`, tree clean after: the ratchet allows a count to grow (`a_raised_count_raised_in_a_scratch_copy_fails_the_ratchet`
+fails); a `realloc` is not counted (`a_growing_vector_is_counted_each_time_it_asks_for_more`); the nearest rank rounds down
+(`nearest_rank_is_the_reference_rule`, `a_row_has_the_keys_both_sides_write_in_order`); and nine on the new tools, each failing
+`test_rust_baseline_run`: the median is the 51st percentile, the gain upside down, the engines never swap, the memory sample is not
+waited for, the abort build sets another profile variable, the real-engine guard off, every hour series filed under Rust, CPU per hour
+off by a factor, `bench host`'s start row read from p90.
+
+### For later seats
+
+* After the stage-3 seats rerun the same command into `plans/v0627-rust/baseline-after/` with `--fixtures plans/v0627-rust/baseline/fixtures` (built once by the reference; never rebuild it between measurements).
+* Rerun on a quiet PC: nothing of this seat's can be quoted as an absolute figure.
+* `--soak-report` takes the Rust JSON of a paired soak; its `-reference.json` must be beside it.
+
+## Seat inthost (2026-12-14)
+
+The integrated host for the advanced proxy (a v0.6.28 item moved into v0.6.27-beta.8, DECISIONS.md "beta.8"): every file
+of `tests/rustdiff/advproxy/ledger.py` RUN_WAITS run against car-adv through the existing pipes, or named with why not.
+Design: `plans/v0627-rust/LAST-FILES-DESIGN.md` (H3a/H3b/H3c). No shipped file changed (beta.8's rule): only
+`tests/rustdiff/**` and car-adv's `examples/advserve`.
+
+* **The maintainer's answer, 2026-12-14.** LAST-FILES-DESIGN section 4, (a): H3a for the legacy files (doubt_legacy,
+  legacy_hold) - the old tags' methods run as on the reference lane, every v0.6.26 behaviour car-adv's, proved by
+  mutations M1-M4. In scope, kept last and in commits of their own.
+* **keep_on (H3b) - GREEN.** Nothing new was needed: since seat coreharness the advanced lane's shim starts the advanced
+  workspace's car-core-stub with car-adv's plug over the test's --home (CAR_STUB_PLUG advanced), so ReinstallTests'
+  `cli.main([... "install", "--edition-from", "standard"])` reaches car-bin's `edition_changed` and car-adv's
+  `Arming::edition_entered`; the RUN_WAITS row (proxy5f2's "integrated host") was older than that. 28 of 28 equal.
+* **legacy_hold, doubt_legacy (H3a) - GREEN.** `patch.multiple(UsageStop, **vars(old.UsageStop))` patches the tag's
+  methods onto the forwarded class (proxy5a2_hooked.UsageStop), which now carries every name of the old classes:
+  - the forwarder's own functions are told by module as well as qualified name (`_own`): the old class is also named
+    UsageStop, so the qualified name alone took the old `tick` for the forwarder's and car-adv never asked it - the
+    first run was green and hollow (no `p5a2` call), found by tracing;
+  - advserve's `hooked` ask carries the view car-adv's tick was handed (proxied VIEWS), and the test's function gets
+    core's own view (`inthost_legacy.view_of`), so an old tick that keeps it for its errand reads it there;
+  - usage_pause's RustCode answers a replaced name with that function bound to the code (`worlds.RustCode.__getattr__`
+    -> `inthost_legacy.attribute`); what the old methods read of the code is car-adv's: `_scoped` (proxy5a3), the base
+    class's `_mark`/`holding`/`_count`/`_waiting`/`_once`/`_notice`/`notices` (advserve `hooked.method_call` on the code
+    whose hook is asking, through the INNER pointer, else `code_call`; both through one `hooked::stop_method`), the
+    runtime's paths; the old slots (`_notices`, `_backoff`, `_stopped`, `_unsure`, `_missing`) are v0.6.26's __init__
+    values. car-adv's own `_codex_home`/`_running`/`stop_all`/`_carry`/... raise: they run inside its tick and errand.
+* **Runs (ledger.py --run, release advserve and car-harness, bundled 3.14.10).** The three moved files and every GREEN
+  file that reaches usage_pause or the forwarded UsageStop (33 in all): GREEN 33 of 33; doubt_legacy now with 4 `p5a2`
+  calls, legacy_hold with 8. The held proof over the three moved files (the old advanced lane's outcomes and the
+  proxy lane's, as `gh run download` leaves them; `scripts/test_parts.py --held` with tests/held_ledger.json): exit 0,
+  34 ids held by rust-proxy, no findings. The whole rediff (rediff_advproxy.py, every GREEN file) was not run here: about 3 minutes
+  a file on both lanes; CI's rust-proxy job runs it.
+* **Mutations (temporary, reverted; Rust lane).** M1 `add_held_continuation` keeps the catalog's words: legacy_hold RED
+  (29 failures: `test_the_hold_has_no_words`, `test_no_tagged_usage_pause_would_start_it` per tag,
+  `test_v0_6_25_and_v0_6_26_beta_start_nothing_from_it`). M2 `doubt_continuation` keeps the words: doubt_legacy RED
+  (`test_the_doubted_row_has_no_words`, `test_v0_6_25_starts_nothing_beside_the_message` "2 != 1"). M3 the forwarder
+  without `_message_instead`: legacy_hold RED (`[v0.6.26-beta]` AttributeError). M4 M2 with the old tick taken as the
+  forwarder's own: `starts_nothing_beside_the_message` turns green again - the old v0.6.25 tick is what starts the extra
+  turn, so the old code runs (likewise M1 with car-adv's Scoped withheld: 29 failures drop to 1, the old
+  methods read the hold through it). K1
+  `Arming::edition_entered` turns nothing off: keep_on RED (`ReinstallTests.test_the_same_edition_installed_again_keeps_
+  every_choice_and_an_entry_turns_them_off`). K2 car-bin's
+  install tells the plug without `--edition-from`: keep_on RED (the same test, the reinstall's choices turned off).
+  The proxy's own mutations alone (the view not crossed, the replaced name unbound, the old slots or base withheld) stay
+  green: the tests assert what is NOT started and car-adv's own tick starts nothing either; M4 is what proves the reach.
+* **Still waiting, each with why (RUN_WAITS reasons kept).**
+  - `test_advanced_manual_switch.py` (12 of 17 equal today, not the row's old 16): `test_the_bridge_command` patches
+    `control.autoswitch._saved` with the test's Profiles; car-adv's `saved(paths)` (control/autoswitch.rs,
+    `state::seam::accounts::live_profiles`) and `commands.rs::switch` have no seam. `test_the_look_switches_through_
+    put_in` patches `AutoSwitch.put_in`, which engine/autoswitch.rs's test seam `replaced` does not answer (waiting,
+    why_not, choose, swap.* only). Both are product changes, so the maintainer's. The other three call `busy` and
+    `_keep` of the forwarded AutoSwitch (proxy5c_accounts), which has neither: test-side, left while the file is red.
+  - `test_advanced_report_github.py`: :342 needs a starter seam in car-adv `report/github.rs` `ProcessRunner::run`
+    (it starts through `SystemStarter.start_listed`; only `jobs` is a seam) - a product change; :380 (the HOLDER child
+    Python) needs a child-proxy boot and an advserve stdin-EOF watcher, test-side, but pointless while :342 blocks.
+  - Not this seat's: page_standard (S6.2a, ui3), shots and shots_render (pictures), courier_stream_headers and
+    start_wait (retired), capability_pairs (S7.3a).
+
+## Seat watchproxy: the watcher side of the core proxy, the catalogs and the control mixins (branch `car-v0627-watchproxy`, from `b1f2f48a1`, 2026-12-14)
+
+The core proxy (tests/rustdiff/coreproxy, CODEX_AR_COREPROXY=1 under CODEX_AR_CORE=rust; seats 3a-3d, cpint) now also
+answers two watcher-side groups from their Rust crates. The plan, today's reach and the order of what is left are
+`plans/v0627-rust/WATCHPROXY.md`. Beta.8's rule held: no shipped file changed (only car-harness and tests).
+
+* **Group 1, the catalogs (`tests/rustdiff/coreproxy/words.py`, car-harness `coreproxy_words.rs`).** `l10n`'s sixteen
+  functions (`text`, `fill`, `catalog`, `messages`, `placeholders`, `available`, `normalize`, `resolve`, `from_system`,
+  `preferred_languages`, `current`, `right_to_left`, `first_strong`, `embedded`, `offered_endonyms`, `_windows_preferred`)
+  are car-words' through `coreproxy.platform.call` family `words` (the `leaves/words.rs` cases the harness diffs already
+  hold; `l10n.windows_preferred` is the one new case: car-platform's `preferred_ui_languages`). The composed functions
+  (`from_system`, `resolve`, `current`) ask the module's own attributes the way the reference does, so a test that
+  patches `preferred_languages` or `_windows_preferred` is still read. Refused, never converted: a test's own catalogs
+  (`DIRECTORY`/`_CACHE` replaced or filled: car-words carries the product's), a value JSON cannot carry exactly.
+* **Group 2, the control mixins (`control.py`, `coreproxy_control.rs`, area `control`, op `call`).** 33 methods of
+  `ActionsMixin`, `RecordsMixin`, `SeenMixin`, `PowerActionMixin`, `PreviewMixin`, `ToolsMixin.search_logs` are
+  car-control's `Control`, built per call over the object's Paths and the settings area's world
+  (`coreproxy_settings_control.rs` `of_failure`/`of_result`, now `pub(crate)`). What the reference reads of the object
+  itself is read there and handed in: `watcher_running()` for the lists (WATCHED: a test patches it), the
+  `WakeEvent(state_dir).signal()` answer where the reference signals (WAKES; acting.rs `signals`), and a labels'
+  source as the session of the LocalSource the codex area opened (`coreproxy_codex.rs` `with_source`). A plug of the
+  test's own is refused only where the reference asks it (PLUG_ASKED: `set_thread_enabled`, `cancel_thread`,
+  `set_interruption_recovery`); test_core_ledger_watch holds the three sets to the reference's source. Waits (table.py):
+  `rescan_pending` (the test's judge), `set_project_rule`, `power_options`/`arm_power_action` (the power port a test
+  replaces), `state_access`, `host_app`, `show_demo`, the private helpers, and `control.watcher`/`codexstart`.
+* **Proof.** `ledger.py --run`, the reference lane against the Rust lane test by test: group 1's 26 files (23 rows,
+  12 new), group 2's 30 (28 rows, 10 new), then every other CORE-LEDGER row the two groups' Python reached by today's
+  reach (46 standard rows) and the 23 advanced rows: 139 rows, 3,375 held (FLOOR_ROWS 117 -> 139, FLOOR_HELD 2,708 ->
+  3,375); 107 rows name the seat. Each new difference is in `watch_ledger.py` DIFFERS with its reason, all limits of
+  the proxy (a test's own catalogs, plug or source; a Python patch of `os.replace`/`Path`/`Mutex`/`Store`/
+  `OnceWords._change` car-control never sees; a borrowed `_open`), plus test_rescan's 3 and test_wire_goldens' 1,
+  measured the same without this seat's rows and recorded because these forwards bring the files in. Mutations
+  (`ledger.py --faults`, CAR_COREPROXY_FAULT=`l10n.<function>` / `control.<method>`): 14 of the 16 l10n functions
+  and all 33 control methods killed (47 KILLS).
+* **Reach** (`rust_lanes.py --reach`, proxy on, the seat's 85 standard ledger files, Step 1 against now): tests
+  running l10n Python 968 -> 255, the control mixins' Python 406 -> 106; RUST 196 -> 268, PYTHON 313 -> 217. What
+  still runs there is table.py's waits (`set_preference`, a test's own catalogs, `rescan_pending`,
+  `arm_power_action`/`power_options`, `set_project_rule`, `show_demo`).
+* **Found and fixed on the way** (forward bugs, not product bugs): the lists called without the object's
+  `watcher_running()` showed every row `engine_unavailable`; the Dashboard's `pending` was refused for the proxied
+  LocalSource the bridge hands it; Retry now's look-now answer was not the test's.
+* **Not in the ledger, and why.** test_notice_card (3) and test_start_with_codex (8) differ the same with l10n
+  unforwarded (cpint's), so they stay out until their seat records them. `l10n._windows_preferred` and `l10n.current`
+  are not killed (no test's outcome reads this PC's languages; `current` is `resolve`'s).
+* **Car-words' one deliberate sentence.** `msg.not_installed_hint` leaves out "no Python" in every car-words catalog;
+  the Python catalogs keep it. Through the l10n forward a Python test that compares that key sees the Rust build's
+  sentence (bridge/strings.json in test_wire_goldens).
+* **For the continuation seat** (WATCHPROXY.md "Order"): group 8 (codex.chains' memory factory and compat I/O, 1,713
+  ids) next, then group 3 (the plug guard: one forward of NULL's `Guarded` lifts most of 1,463), 4, 5, 6, 7, 10, 9.
+  The pattern: a forward per module function or mixin method, the object's own reads handed in as world fields, a
+  refusal where the reference would run a test's own Python, `ledger.py --run` then `--faults`, `update_ledger`-style
+  row updates (a file the forwards change must be re-run even when it is already a row: its held count is a claim).
+
+## Seat t8 (2026-12-14)
+
+DECISIONS.md T8 (the maintainer's yes of 2026-12-06: "the 8 reference-only advanced files kept until the final, then
+retired with dated entries"), brought into v0.6.27-beta.8 by the maintainer's answer of 2026-12-14 ~00:55 KST ("메모리 수정과
+제품 코드를 안 바꾸는 항목만 넣자"). Test-only: no file under src/, gui/, advanced/gui/, build/ or rust/crates changed.
+
+* **The convention followed.** A retired file keeps its own content and its row of truth in one dated table beside the
+  table it leaves (as `RETIRED_D8` beside advproxy's ledger), and every test id the old lanes ran that no kept job runs
+  any more is RETIRED in `tests/held_ledger.json` by the maintainer's dated word (as the T2 entries of 2026-12-06), so
+  `scripts/test_parts.py --held` finds none of them lost.
+* **Of T8's eight**, three had already left `REFERENCE_ONLY` for the Rust lanes: `test_advanced_keep_on` (GREEN in the
+  proxy, seat keep_on) and the two usagestop legacy files (GREEN through the integrated host's H3a, seat inthost).
+* **Retired (2):** `RETIRED_T8` in `tests/rustdiff/rust_lanes.py`, each entry dated 2026-12-14 with the decision and the
+  reason; `release_rest()` leaves them out, `--inventory` shows them as `retired`.
+  - `test_advanced_courier_stream_headers.py` (3 tests): `courier.http.stream`, whose only caller `courier.pythonorg`
+    went with the Python picker (D8); car-adv's `courier/http.rs` says "Not ported: `stream`".
+  - `test_advanced_start_wait.py` (2 tests): core's start wait against the Python card's restart wait
+    (`control.pythons`, retired by D8; car-adv's `control/mod.rs`: retired). Core's own half (CHOSEN_START_TIMEOUT,
+    CHOSEN_ASK_SECONDS) stays held by `tests/test_chosen_start_wait.py` on both rust-core lanes.
+  - Before: release.yml `test`, test.yml `rest` on dev's tree and on main's (the main view), python-lanes.yml's weekly
+    advanced lane (the Python reference); no Rust job. After: python-lanes.yml's weekly advanced lane only.
+* **Kept, for the maintainer (3):** `REFERENCE_ONLY` now names only files whose subject car-adv ships, which T8's premise
+  ("retired Python-only features, D8") does not cover; each keeps running in the release:
+  - `test_advanced_capability_pairs.py` (71 tests): two shipped capabilities armed together (#42's rule); car-adv's own
+    pairs are reached by no other test.
+  - `test_advanced_manual_switch.py` (17): the manual switch car-adv ships; 12 of 17 equal through the proxy, the rest
+    wait for product seams beta.8 may not add (advproxy RUN_WAITS, seat inthost).
+  - `test_advanced_report_github.py` (25): car-adv's GitHub report; 23 of 25 reach car-adv, two wait for a starter seam
+    in car-adv's `report/github.rs` (a shipped file).
+* **Held by** `tests/test_rust_lanes.py` RetiredT8Tests (every entry dated, citing T8 and both answers, a reason naming
+  D8; a retired file in the tree, in the weekly lane, in no release job and not in REFERENCE_ONLY; REFERENCE_ONLY exactly
+  the three kept; every test id of a retired file RETIRED in the ledger and no other entry citing RETIRED_T8) and
+  ReleaseCallTests (the rest is the release lane less the Rust jobs' files less the retired ones; the inventory names
+  what the release leaves out). `rust/RELEASE-TESTS.md`'s counts and table regenerated (`--inventory --markdown`).
+
+## Seat memfix2: the watcher host on the segment heap (branch `car-v0627-memfix2`, from dev `49f962b07`, 2026-12-14)
+
+Gate 6 of the v0.6.27 final, again: the 24-hour paired soak on beta.6's tree (`de3e0d24f`, seat memfix's host fix in it)
+answered 574 of 574 events with handles and threads flat, but the Rust watcher's private commit rose 16.0 -> 22.5 MiB
+(+6.51) against v0.6.26's +3.12 (allowed +4.12). The hourly medians climbed in a straight line, about +0.27 MiB an hour,
+with no plateau; v0.6.26's flattened.
+
+**Cause: Windows' default heap, the process heap car_core.dll allocates from.** Rust's `System` allocator and the bundled
+SQLite's `malloc` both take blocks from it. Each tick reads more as the soak's world grows: the newest records, the failed
+turns Codex keeps, the state database's pages. Those reads are freed at the end of the tick. The NT heap kept every page
+it had once committed for them, because longer-lived blocks made between two reads (SQLite's page cache, the capped
+collections) sat scattered over the same pages, so few pages were ever wholly free.
+
+Evidence (probe core `soak-probe`, a probe host with `CAR_SOAK_HOST_LEAVE` set: the runtime's own collections, as a shipped
+host has them; accelerated soak `--slot-seconds 25`, 1.5-2.5 h, scratchpad `car-v0627-memfix2/diagA..diagD`):
+
+* diagA, the tree as it is, 345 events: the process heap's committed pages 5.9 -> 10.0 MiB, what its blocks held 2.4 ->
+  3.6 MiB. In the address-space walk the growth is the heap's 2, 4 and 8 MiB segments (+1.2, +0.9, +2.1 MiB). Rust's live
+  bytes 0.32 -> 0.58 MiB and SQLite's 0.27 -> 1.09 MiB (the state connection's page cache 0.11 -> 0.93, capped at 2 MiB):
+  together about the blocks' growth, a quarter of the commit's. Rust's peak between two probe lines grew 0.47 -> 1.32 MiB
+  with the world (largest single block 64 KiB): the tick's reads. The .NET runtime's reservation went 0.30 -> 1.02 MiB in
+  the first hour and stayed there; the host hands out about 1.5 MB an hour (the probe's own lines among it).
+* diagB, `PRAGMA shrink_memory` on the state connection after every tick: the page cache seen after a tick halved; the
+  private commit's rise the same (+1.1 MiB over the windows where diagA's did +2.4 with two runs side by side).
+* diagC, `HeapSetInformation(NULL, HeapOptimizeResources)` after every tick: the same rise (+1.1 MiB). The pages are not
+  wholly free, so nothing is decommitted.
+* diagD, the probe core unchanged and the host's manifest asking for the segment heap: private commit 15.8 -> 16.2-16.6
+  MiB over 1.5 h (soak samples, 15-minute medians 15.05, 15.8, 16.0, 16.1, 16.3, 16.6, 16.2); the heap's committed pages
+  flat at 5.0-5.5 MiB from the second quarter hour while the blocks grew as before.
+
+**Fix (`9c57c71e6`).** gui/host.manifest asks for `heapType SegmentHeap` (the 2020 WindowsSettings namespace, Windows 10
+2004 and later; older Windows read nothing there and keep the default heap). The process heap is then a segment heap: the
+same blocks, and the pages a tick's reads freed go back to Windows between ticks. No Rust, no C# code and no behaviour
+changed: the same outputs, timing, retries and texts; only the heap under them. The probe-only host additions
+(`6a0ca147d`): `allocated` (every byte the runtime handed out) and `CAR_SOAK_HOST_LEAVE`.
+
+Not taken: a `shrink_memory` or `HeapOptimizeResources` call per tick (diagB, diagC: no effect), and a Rust heap trim would
+also have put car-platform's `unsafe` count past its ratchet (218).
+
+**Test.** tests/test_host_memory.py: `ManifestTests` (the element, in its namespace, inside `<windowsSettings>`) and
+`HeapTests`: a harness compiled with the host's manifest and again with the manifest without `heapType` runs 600 events of
+a growing world on the process heap (each event's reads grow and are freed, a page and four entries are kept), pauses 4 s
+as between two ticks, and reports its private memory's growth: at most 12 MiB, and under 0.7 of the default heap's
+(measured 8.8-8.9 MB against 17.6-18.7 MB); and the host as built (test_host_shell's `build_host`) carries the element.
+Mutations, each alone, all red: the element removed (the fix reverted: 3 tests fail), the value `NtHeap` (3), the element
+outside `<windowsSettings>` (2), the 2005 namespace (2), the element in the compatibility section (1: the heap test).
+
+**The 4-hour paired soak on `9c57c71e6`** (release core, shipped host; `soak.py --engine rust --hours 4 --paired
+--reference v0.6.26`; scratchpad `car-v0627-memfix2/soak4h/soak-rust-4h-20261214-052427.txt`, `.json` and
+`-reference.json`): "soak: rust watcher, 4.00 h, PASSED" - no crash; at parity, rose 0.58 MiB against v0.6.26's 0.12
+(allowed 1.12; windows [1200 s, 4800 s] and [10800 s, 14400 s], medians 14.3 then 14.9 MiB); handles max 270 then 275,
+threads 9 then 9; 94 of 94 events answered, 63 continuations. Hourly medians of private commit, Rust 14.21, 14.46, 14.68,
+14.86 MiB; v0.6.26 30.62, 30.67, 30.72, 30.73 MiB. Slope 5.37 MB a day against beta.6's 24-hour run's 7.04 (its first
+hours 15.67, 16.04, 16.58, 16.88). The segment heap took about half of the climb; about 0.2 MiB an hour is left, which
+seat memfix2b looks for below.
+
+### memfix2b: what the last 0.2 MiB an hour is
+
+Three probe soaks on the segment-heap core (`--probe`, `CAR_SOAK_HOST_LEAVE=1`, scratch worlds only): diagE, Rust with
+25-s slots for 5900 s; diagP, v0.6.26 with 25-s slots and a scratch thread logging `sqlite3_memory_used` every 30 s
+(not committed); diagF, Rust at the real 150-s slots for 2040 s (a reboot ended all three early). None of them found an
+unbounded grower. The climb is three bounded layers:
+
+1. **The host's .NET gen0 budget, touched for the first time** (the largest, and the only one v0.6.26 has no twin of).
+   The CLR's 384 MiB region commits exactly what the host has allocated so far until the first gen0 collection, then
+   stays: diagE 0.15 MiB at start, 0.96 at 0.82 MB allocated, 1.03 at the first gen0 collection (2280 s, 0.94 MB
+   allocated), 1.03 to the end (2.30 MB allocated, 7 gen0 collections); diagF the same line at the real rate (0.40,
+   0.53, 0.59, 0.71 MiB at 0.22, 0.35, 0.45, 0.55 MB allocated, no collection yet). Without the probe the host
+   allocates about 0.4 MB an hour (the probe's own writes are about 0.65 of diagF's 1.0-1.1), so the fill takes the
+   first two to three hours of a real run: that is most of the 4-hour soak's 0.58 MiB. It ends at about 0.9 MiB.
+2. **The state connection's SQLite page cache**, which grows with `state.sqlite` (diagE: file 450 to 606 KB in 30
+   minutes, `store_cache` 0.13 to 0.63 MiB in 5400 s) up to the default `cache_size` of -2000 (2 MiB). It is not a port
+   difference: both use the default cache and neither sets a PRAGMA for it, and v0.6.26's `sqlite3_memory_used` rose
+   by the same 0.50 MiB over the same 5400 s (0.65 to 1.15). Python's private commit hides it in pymalloc's free arenas;
+   Rust's segment heap shows it. At the real rate it is about 0.06 MiB an hour.
+3. **Rust's own capped collections** (`announced` cleared past 4096 as `runtime` does, `passed_known`, `loaded_cache`
+   cleared past 512): Rust live bytes 0.34 to 0.50 MiB over diagE, about 0.02 MiB an hour at the real rate.
+
+The segment heap's committed pages follow what is allocated (diagE: allocated 2.54 to 3.15, committed 4.15 to 5.23
+MiB), with no fragmentation climb left. After the gen0 fill (diagE windows 1 to 3) the private commit is flat within
+noise (17.37, 17.81, 17.49 MiB). For the 24-hour rule (second hour against the last) the gen0 fill counts about
+0.3 MiB, the page cache at most 1.2, Rust's collections about 0.4: about 2 MiB against beta.6's v0.6.26 rise of 3.12
+(allowed 4.12). Nothing here is fixed: the page cache and the collections are the reference's own, and the gen0 fill
+is the CLR's one-time budget, which only a forced collection or a GC setting would move.
+
+## Seat hist76 (2026-12-14)
+
+Discussion #76 item 1 (@cervinho; the maintainer 2026-12-14 "0.6.27 beta.8에 같이 넣자", DECISIONS.md "Discussion #76 goes
+into beta.8"): History is one timeline, sortable by a heading's click and filtered by a row over the list, in both editions.
+
+* **Where.** All in the window; the core's `history` rows and their order (detected_at DESC) are unchanged, so an older or
+  a Python core is sorted and filtered the same way and no wire golden but `strings` moves. gui/DashboardData.cs, section
+  "History as one timeline": `HistoryTimeline` (called from `FillList` for History after `ListRowsJoined`) puts every row
+  in one order, with Show me what happens' made-up row first and never filtered. Before any click the recoveries keep
+  the core's order and each edition row stands before the first recovery older than it (`MergeTimeline`), so nothing a
+  core sends is reordered; `SortHistory` (a heading's `ColumnClick`, BuildHistory) sorts by that column, again the other way, a time newest first
+  and words from A, a row with no time last either way, equal rows in the order they came (`TimelineOrder`); the choice
+  is a field of the window, kept while it is open. `DrawHeader` keeps the sorted heading's end for an arrow
+  (`DrawSortArrow`); `HeadingWidth` and the column fitting are unchanged. `BuildHistoryFilters` (docked over the empty
+  line): conversation, kind, outcome and date (all, 24 h, 7 d, 30 d; `WithinHistoryRange`), choices made from every row
+  (`WriteHistoryChoices`), a chosen value kept while no row has it; Clear filters. Building the row fills nothing
+  (`historyChoosing` around its first choice): a fill while the page was built measured the cells before the list's font
+  and the later fill, finding the same rows, kept those widths (test_gui_v065_rows' columns caught it). `ShowHistoryEmpty` says
+  `history.filter.none` for a list the filters emptied. Clear history is offered on every recovery History has
+  (`HistoryRecoveries`), and the advanced Clear history counts them from `HistoryRows()`, filtered out or not.
+* **Advanced.** advanced/gui/AdvancedSchedule.cs `Timed`: a delivered message's row carries `detected_at` = due_at and
+  `outcome_at` = finished_at, a steer's created_at / finished_at, so they stand among the recoveries by time instead of
+  under all of them. Pending is untouched.
+* **Words.** Six keys after `history.empty` in all 22 catalogs of both copies (src locales, car-words via
+  `gen_catalogs.py --write`, basis marked, the bridge `strings` golden rewritten): `history.filter.all_conversations`,
+  `.all_kinds`, `.all_outcomes`, `.clear`, `.day`, `.none`. Intended differences: `gen_catalogs.HISTORY_WORDS` in
+  AMENDED; nu13 `HISTORY` taken out of whole-catalog streams and counted apart (`history_words`), judged under
+  `<label> [hist76]` by 15 new intended.json entries `hist76-words-*` (one per `setup-words-*` entry, the same cases,
+  6 words per catalog where those count 4); diffs_intended / diffs_auditleft know the kind. tag_amendments: new decision
+  `#76`, the strings golden's entry (sha256, keeps). No rustdiff run was made here: the main session's next run checks the
+  15 entries. `gen_catalogs.py --check` still reports ko's `compat.meaning.CHECKED` (makerword) as before this seat.
+* **Tests.** tests/test_history_timeline.py (16; probes off-screen, standard and advanced builds) + Rust figure. Mutations
+  M1-M10 (timeline not applied, direction ignored, timeless rows not last, timeless rows inside a range, joined row
+  without its time, Clear history counting shown rows, no filtered-empty line, words starting downwards, the merge
+  ignoring times, the filter row filling while built) each turn it red.
+* **Stale.** The History pictures and the advanced shots (a filter row and the sort arrow): the main session remakes them.
+
+## Seat logs76 (2026-12-14)
+
+GitHub Discussion #76 (@cervinho) items 2 and 3 for v0.6.27-beta.8 (DECISIONS.md "Discussion #76 goes into beta.8", the
+maintainer's "0.6.27 beta.8에 같이 넣자"); item 1 (History) is seat hist76's. Branch `car-v0627-logs76`.
+
+* **Item 2, last runs.** car-adv `surfaces::status` adds `window_anchor_last` = {at, result, input_tokens, output_tokens}
+  beside the tag's `window_anchor` view (whose keys stay the tag's), while the capability is on and after its first start:
+  `at` the start stamp, `result` the first of fixed/unfixed/failed/timed_out journalled at or after it (else null), the
+  two token counts only beside a result and only where Codex reported a count of 1 or more (`anchor_last_of`,
+  tests/anchor_last_status.rs, 6). The page's anchor card says "Last start: HH:MM." and how its request ended, then the
+  tokens where both counts came (advanced/gui/AdvancedAnchor.cs AnchorLastText); a status without the key - an older
+  core - says nothing. The tasks power card (AdvancedPowerTasks.cs) says the power action's one `last` record, the
+  Settings card's (core's power-action.json keeps one, its keys unchanged so an older core still reads the file), in the
+  Settings card's words but `not_met`, said in words that fit tasks too (page.powertasks.last.not_met).
+  gui/SettingsPower.cs ApplyPowerStatus keeps the status's `power_action` before the Settings card is built.
+* **Item 3, View logs....** gui/DashboardTools.cs LogsButton / OpenLogsFor: the existing Log dialog (BuildLogs) opened with
+  the feature's words in its search box, searched at once; an audited window notes what was asked (logsAskedFor) and
+  opens nothing. Buttons: Settings' power card ("power action" - every power_* line but the countdown's start and the
+  unreadable file's), and on the advanced page window_anchor ("window anchor", its LOG_PREFIX), idle_update_check
+  ("weekly update check", its LOG_PREFIX) and power_after_tasks ("power action"). None for: keep-awake and the status file
+  (their lines carry no one word of their own), crash_restart (its supervisor writes its own file, not the searched log),
+  every other advanced capability (only the general "advanced <id>: a hook raised ..." line).
+* **Words.** Standard logs.view in all 22 catalogs and car-words' copies (gen_catalogs.py LOGS76_WORDS); advanced
+  page.anchor.last.{fixed,unfixed,failed,timed_out,started,tokens} and page.powertasks.last.not_met in all 22; bases marked.
+* **Intended differences against v0.6.26.** status.advanced.window_anchor_last is new (car-adv only; the proxied Python
+  tests compare status[window_anchor], unchanged). logs.view rides every stream that carries a whole catalog:
+  tests/rustdiff/nu13.py LOGS76 takes it out as it takes the installer's words, counted as `logs76_words` and judged under
+  "<label> [logs76]", with intended.json `logs76-words-*` (15 entries mirroring `setup-words-*`, a quarter of their
+  counts). The strings golden gains the one key (wiregolden.py --write); tag_amendments.json: test_advanced_registry.py
+  (BETA_PAGE_KEYS) and tests/golden/bridge/strings.json under 'beta-features'.
+* **Tests.** tests/test_gui_view_logs.py (9) and advanced/tests/test_advanced_page_logs76.py (7, a window module).
+  Mutations (temporary, reverted), each RED: dialog prefill dropped; PowerLogWords "power"; LogWordsOf "anchor"; tokens
+  never said; not_met in the recovery words; the power record read only once Settings is built; the page's button call
+  removed; the tasks card's last line left out when nothing is armed; car-adv tokens beside no result; max_by for min_by.
+* **Stale, expected.** The pictures that show the power card, the anchor or the tasks card (README/docs stills, the
+  advanced page's stills): beta.8's picture pass remakes them. `gen_catalogs.py --check` reports ko.json's
+  compat.meaning.CHECKED (makerword) beside the amended keys - before this seat too.

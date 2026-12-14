@@ -107,7 +107,9 @@ class TipFrames:
                 self.renderer.draw_tip(plan, halo)
                 self._held = shift
         pixels = bytes(self.renderer.canvas.pixels())
-        return self.shots.clear_rgba(pixels), tuple(plan["size"]), where, self.alpha(frame)
+        import motion_card
+        # make_screenshots.clear_rgba, row by row, each row made once.
+        return motion_card.clear_rgba(pixels, plan["size"][0]), tuple(plan["size"]), where, self.alpha(frame)
 
     def close(self) -> None:
         if self.renderer is not None:

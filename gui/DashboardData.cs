@@ -565,7 +565,7 @@ namespace CodexAutoResume
             if (historyList != null && !Unreadable(snapshot, "history"))
             {
                 FillList(historyList, WithDemo(Items(snapshot, "history"), demoHistory, true), false);
-                historyEmpty.Visible = historyList.Items.Count == 0;
+                ShowHistoryEmpty();
             }
         }
 
@@ -720,8 +720,7 @@ namespace CodexAutoResume
                     else
                     {
                         FillList(historyList, WithDemo(Items(reply, "history"), demoHistory, true), false);
-                        historyEmpty.Text = S("history.empty", "No recoveries yet");
-                        historyEmpty.Visible = historyList.Items.Count == 0;
+                        ShowHistoryEmpty();
                     }
                 }
                 if (recentGrid != null && Writes("overview"))
@@ -919,6 +918,8 @@ namespace CodexAutoResume
                 }
             // v0.6.19: the advanced edition's own rows, after the recoveries (Pending is one list).
             ListRowsJoined(list, fresh);
+            // v0.6.27-beta.8 (Discussion #76): History is one timeline, sorted and filtered as the person chose (HistoryTimeline).
+            if (list == historyList) fresh = HistoryTimeline(fresh);
 
             string signature = ListSignature(fresh, pending);
             string before;
@@ -1341,7 +1342,8 @@ namespace CodexAutoResume
             // every time laid out the button row on every snapshot (v0.6.14).
             if (Soft.OwnVisible(historyThread) != off) historyThread.Visible = off;
             historyThread.Enabled = idle && off;
-            historyClear.Enabled = idle && RecoveryRows(historyList) > 0;
+            // v0.6.27-beta.8 (Discussion #76): every recovery History has, not only those its filters show.
+            historyClear.Enabled = idle && HistoryRecoveries() > 0;
             HistoryButtonsUpdated(recovery ? null : Selected(historyList), idle);
         }
 
@@ -1438,6 +1440,404 @@ namespace CodexAutoResume
                 try { if (IsHandleCreated && !IsDisposed) BeginInvoke(finish); }
                 catch (Exception) { }
             });
+        }
+
+        // ------------------------------------------------------------ History as one timeline
+        // v0.6.27-beta.8 (Discussion #76, @cervinho; the maintainer 2026-12-14 "0.6.27 beta.8에 같이 넣자"; seat hist76):
+        // History is one timeline. The recoveries and the rows the advanced edition joins to them (its delivered messages and
+        // its steers, ListRowsJoined) stand in one order - newest first by when each happened (Detected: a recovery's
+        // detection, a message's due time, a steer's asking), the page's order before, where the edition's rows used to sit
+        // under every recovery whatever their times. A click on a column's heading sorts by that column, again reverses it,
+        // and the choice is kept while the Dashboard is open. The filter row over the list narrows it by conversation, kind,
+        // outcome and how long ago; Clear filters shows every row again. Show me what happens' made-up row stays first and is
+        // never filtered out. Clear history, Rescan and the empty line act on every row, filtered or not.
+        // The joined rows carry their two times as a recovery does (detected_at, outcome_at; AdvancedSchedule.cs), so an
+        // older or a Python core, which sends the rows it always sent, is sorted and filtered the same way.
+
+        /// History's Detected and Finished columns: the two that hold times.
+        private const int HistoryDetectedColumn = 3, HistoryFinishedColumn = 4;
+        /// The column History is sorted by and whether downwards (newest first, Z to A); kept while the window is open.
+        private int historySortColumn = HistoryDetectedColumn;
+        private bool historySortDown = true;
+        /// Whether the person has clicked a heading yet. Until then History keeps the core's order of its recoveries (newest
+        /// detected first) and stands each of the edition's rows among them by its time (MergeTimeline); after, every row is
+        /// sorted (TimelineOrder).
+        private bool historySortChosen;
+        /// The filter row's four drop-downs and its Clear filters button (BuildHistoryFilters).
+        private SoftCombo historyByConversation, historyByKind, historyByOutcome, historyByDate;
+        private Button historyFiltersClear;
+        /// Every row History has, after the edition's are joined and before the filters: what Clear history counts.
+        private List<Dictionary<string, object>> historyAll = new List<Dictionary<string, object>>();
+        /// Set while the drop-downs' choices are written, so writing them filters nothing.
+        private bool historyChoosing;
+        /// The choices each drop-down was last given (value and words, one string), so unchanged choices are not written.
+        private readonly Dictionary<ComboBox, string> historyChoicesShown = new Dictionary<ComboBox, string>();
+
+        /// The filter row over History's list: conversation, kind, outcome and how long ago, then Clear filters - each
+        /// drop-down's first choice is "all", and its name is the column it filters.
+        private Control BuildHistoryFilters()
+        {
+            var top = new SoftFlow();
+            top.Dock = DockStyle.Top;
+            top.AutoSize = true;
+            top.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            top.WrapContents = true;
+            top.Padding = Pad(0, 0, 0, 12);
+            historyByConversation = HistoryFilter(S("pending.col_conversation", "Conversation"), 200);
+            historyByKind = HistoryFilter(S("pending.col_category", "Kind"), 160);
+            historyByOutcome = HistoryFilter(S("history.col_outcome", "Outcome"), 160);
+            historyByDate = HistoryFilter(S("history.col_detected", "Detected"), 150);
+            historyByDate.Items.Add(new Choice("", S("stats.all", "All time")));
+            historyByDate.Items.Add(new Choice("1", S("history.filter.day", "Last 24 hours")));
+            historyByDate.Items.Add(new Choice("7", S("stats.days7", "Last 7 days")));
+            historyByDate.Items.Add(new Choice("30", S("stats.days30", "Last 30 days")));
+            // Chosen as it is made, not a change of the person's: History is filled where its page is, not while it is built.
+            historyChoosing = true;
+            try { historyByDate.SelectedIndex = 0; }
+            finally { historyChoosing = false; }
+            HistoryChoices(historyByConversation, S("history.filter.all_conversations", "All conversations"), null);
+            HistoryChoices(historyByKind, S("history.filter.all_kinds", "All kinds"), null);
+            HistoryChoices(historyByOutcome, S("history.filter.all_outcomes", "All outcomes"), null);
+            historyFiltersClear = MakeButton(S("history.filter.clear", "Clear filters"), false, delegate { ClearHistoryFilters(); });
+            historyFiltersClear.Margin = new Padding(0);
+            historyFiltersClear.Enabled = false;
+            foreach (Control control in new Control[] { historyByConversation, historyByKind, historyByOutcome, historyByDate,
+                                                        historyFiltersClear })
+                top.Controls.Add(control);
+            return top;
+        }
+
+        /// One of the filter row's drop-downs, `width` wide at 96 DPI, named for the column it filters.
+        private SoftCombo HistoryFilter(string name, int width)
+        {
+            var combo = new SoftCombo();
+            combo.Width = Px(width);
+            combo.Margin = new Padding(0, 0, Px(9), Px(6));
+            combo.AccessibleName = name;
+            IgnoreWheel(combo);
+            combo.SelectedIndexChanged += delegate { if (!historyChoosing) HistoryFiltersChanged(); };
+            return combo;
+        }
+
+        /// `combo`'s choices: "all" first, then `found` (value, words) in the order of their words; the chosen value kept,
+        /// and kept among them while no row has it any more, so a filter never changes by itself.
+        private void HistoryChoices(SoftCombo combo, string all, List<KeyValuePair<string, string>> found)
+        {
+            if (combo == null) return;
+            var choices = new List<KeyValuePair<string, string>>(found ?? new List<KeyValuePair<string, string>>());
+            Choice chosen = combo.SelectedItem as Choice;
+            string keep = chosen == null ? "" : chosen.Value;
+            if (keep != "" && !choices.Exists(delegate(KeyValuePair<string, string> pair) { return pair.Key == keep; }))
+                choices.Add(new KeyValuePair<string, string>(keep, chosen.ToString()));
+            choices.Sort(delegate(KeyValuePair<string, string> a, KeyValuePair<string, string> b)
+            {
+                int words = string.Compare(a.Value, b.Value, StringComparison.CurrentCultureIgnoreCase);
+                return words != 0 ? words : string.CompareOrdinal(a.Key, b.Key);
+            });
+            var shown = new StringBuilder(all);
+            foreach (var pair in choices) shown.Append('\u001f').Append(pair.Key).Append('\u001e').Append(pair.Value);
+            string written;
+            if (historyChoicesShown.TryGetValue(combo, out written) && written == shown.ToString()) return;
+            historyChoicesShown[combo] = shown.ToString();
+            historyChoosing = true;
+            try
+            {
+                combo.BeginUpdate();
+                combo.Items.Clear();
+                combo.Items.Add(new Choice("", all));
+                int at = 0;
+                foreach (var pair in choices)
+                {
+                    combo.Items.Add(new Choice(pair.Key, pair.Value));
+                    if (pair.Key == keep) at = combo.Items.Count - 1;
+                }
+                combo.SelectedIndex = at;
+                combo.EndUpdate();
+            }
+            finally { historyChoosing = false; }
+        }
+
+        /// The value a filter drop-down has chosen: "" for all.
+        private static string HistoryChosen(ComboBox combo)
+        {
+            var chosen = combo == null ? null : combo.SelectedItem as Choice;
+            return chosen == null ? "" : chosen.Value;
+        }
+
+        /// Whether any filter narrows History.
+        private bool HistoryFiltered()
+        {
+            return HistoryChosen(historyByConversation) != "" || HistoryChosen(historyByKind) != "" ||
+                   HistoryChosen(historyByOutcome) != "" || HistoryChosen(historyByDate) != "";
+        }
+
+        /// Every filter back to "all", and the list filled once.
+        private void ClearHistoryFilters()
+        {
+            historyChoosing = true;
+            try
+            {
+                foreach (ComboBox combo in new ComboBox[] { historyByConversation, historyByKind, historyByOutcome, historyByDate })
+                    if (combo != null && combo.Items.Count > 0 && combo.SelectedIndex != 0) combo.SelectedIndex = 0;
+            }
+            finally { historyChoosing = false; }
+            HistoryFiltersChanged();
+        }
+
+        /// A filter or the sort changed: History filled again from the snapshot last read.
+        private void HistoryFiltersChanged()
+        {
+            if (historyList == null || snapshot == null || Unreadable(snapshot, "history"))
+            {
+                if (historyFiltersClear != null) historyFiltersClear.Enabled = HistoryFiltered();
+                return;
+            }
+            FillList(historyList, WithDemo(Items(snapshot, "history"), demoHistory, true), false);
+            ShowHistoryEmpty();
+            UpdateHistoryButtons();
+        }
+
+        /// A click on one of History's headings: sorted by that column - again, the other way. A time starts newest first,
+        /// words from A.
+        private void SortHistory(int column)
+        {
+            if (historyList == null || column < 0 || column >= historyList.Columns.Count) return;
+            historySortChosen = true;
+            if (column == historySortColumn) historySortDown = !historySortDown;
+            else
+            {
+                historySortColumn = column;
+                historySortDown = column == HistoryDetectedColumn || column == HistoryFinishedColumn;
+            }
+            // The headings show the arrow on the column chosen (DrawHeader).
+            historyList.Invalidate(true);
+            HistoryFiltersChanged();
+        }
+
+        /// Whether `column` of `list` is the one History is sorted by, and which way (DrawHeader's arrow): 0 not, 1 up, 2 down.
+        private int SortedHeading(ListView list, int column)
+        {
+            if (list == null || list != historyList || column != historySortColumn) return 0;
+            return historySortDown ? 2 : 1;
+        }
+
+        /// The arrow at the end of a sorted column's heading, in the heading's ink: up for A to Z and oldest first, down for
+        /// the other way. Mirrored, at the heading's left end.
+        private void DrawSortArrow(Graphics graphics, Rectangle bounds, bool mirrored, int way)
+        {
+            int size = Px(7), half = size / 2;
+            int x = mirrored ? bounds.Left + Px(4) : bounds.Right - Px(4) - size;
+            int y = bounds.Top + (bounds.Height - half) / 2;
+            Point[] points = way == 2
+                ? new[] { new Point(x, y), new Point(x + size, y), new Point(x + half, y + half) }
+                : new[] { new Point(x, y + half), new Point(x + size, y + half), new Point(x + half, y) };
+            SmoothingMode was = graphics.SmoothingMode;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.FillPolygon(Soft.Fill(Secondary), points);
+            graphics.SmoothingMode = was;
+        }
+
+        /// How much of a sorted heading's end the arrow keeps (DrawHeader): the arrow and a gap before the words.
+        private int SortArrowRoom { get { return Px(13); } }
+
+        /// History's rows as one timeline: Show me what happens' made-up row first, then every other row the filters keep,
+        /// in the order chosen; the filters' choices written from every row. `rows` is every row there is (historyAll).
+        private List<Dictionary<string, object>> HistoryTimeline(List<Dictionary<string, object>> rows)
+        {
+            historyAll = rows;
+            var made = new List<Dictionary<string, object>>();
+            var others = new List<Dictionary<string, object>>();
+            foreach (var row in rows)
+                if (IsDemo(row)) made.Add(row);
+                else others.Add(row);
+            var cells = new List<string[]>();
+            foreach (var row in others) cells.Add(Cells(row, false));
+            WriteHistoryChoices(others, cells);
+            string conversation = HistoryChosen(historyByConversation), kind = HistoryChosen(historyByKind),
+                   outcome = HistoryChosen(historyByOutcome), since = HistoryChosen(historyByDate);
+            double now = Now();
+            var kept = new List<int>();
+            for (int i = 0; i < others.Count; i++)
+            {
+                var row = others[i];
+                if (conversation != "" && HistoryConversationKey(row, cells[i]) != conversation) continue;
+                if (kind != "" && HistoryKindKey(row) != kind) continue;
+                if (outcome != "" && HistoryOutcomeKey(row, cells[i]) != outcome) continue;
+                if (!WithinHistoryRange(Number(row, "detected_at"), now, since)) continue;
+                kept.Add(i);
+            }
+            bool byTime = historySortColumn == HistoryDetectedColumn || historySortColumn == HistoryFinishedColumn;
+            var texts = new string[kept.Count];
+            var times = new double[kept.Count];
+            for (int k = 0; k < kept.Count; k++)
+            {
+                var row = others[kept[k]];
+                string[] own = cells[kept[k]];
+                texts[k] = historySortColumn < own.Length ? own[historySortColumn] ?? "" : "";
+                times[k] = Number(row, historySortColumn == HistoryFinishedColumn ? "outcome_at" : "detected_at");
+            }
+            int[] order;
+            if (historySortChosen) order = TimelineOrder(texts, times, byTime, historySortDown);
+            else
+            {
+                var edition = new bool[kept.Count];
+                for (int k = 0; k < kept.Count; k++) edition[k] = EditionRow(others[kept[k]]);
+                order = MergeTimeline(edition, times);
+            }
+            foreach (int k in order) made.Add(others[kept[k]]);
+            return made;
+        }
+
+        /// History's order before a heading is clicked (indices into `edition` and `times`, each row's Detected time): the
+        /// recoveries in the order the core gave them, newest detected first, and each of the edition's rows (`edition`),
+        /// newest first among themselves, before the first recovery older than it - one timeline in which no recovery
+        /// moves. An edition row with no time comes last.
+        internal static int[] MergeTimeline(bool[] edition, double[] times)
+        {
+            var recoveries = new List<int>();
+            var own = new List<int>();
+            for (int i = 0; i < edition.Length; i++)
+                if (edition[i]) own.Add(i);
+                else recoveries.Add(i);
+            var ownTimes = new double[own.Count];
+            for (int j = 0; j < own.Count; j++) ownTimes[j] = times[own[j]];
+            int[] newest = TimelineOrder(new string[own.Count], ownTimes, true, true);
+            var order = new List<int>();
+            int next = 0;
+            foreach (int recovery in recoveries)
+            {
+                while (next < newest.Length && ownTimes[newest[next]] > 0 && ownTimes[newest[next]] > times[recovery])
+                    order.Add(own[newest[next++]]);
+                order.Add(recovery);
+            }
+            while (next < newest.Length) order.Add(own[newest[next++]]);
+            return order.ToArray();
+        }
+
+        /// The order of History's rows (indices into `texts` and `times`): by `times` where `byTime`, else by `texts` in the
+        /// reader's culture, ignoring case; `down` newest first or Z to A. A row with no time is last either way, and rows
+        /// that compare equal keep the order they came in.
+        internal static int[] TimelineOrder(string[] texts, double[] times, bool byTime, bool down)
+        {
+            int count = byTime ? times.Length : texts.Length;
+            var order = new int[count];
+            for (int i = 0; i < count; i++) order[i] = i;
+            var sorted = new List<int>(order);
+            sorted.Sort(delegate(int a, int b)
+            {
+                int found;
+                if (byTime)
+                {
+                    bool noA = !(times[a] > 0), noB = !(times[b] > 0);
+                    if (noA != noB) return noA ? 1 : -1;
+                    found = times[a].CompareTo(times[b]);
+                }
+                else found = string.Compare(texts[a] ?? "", texts[b] ?? "", StringComparison.CurrentCultureIgnoreCase);
+                if (down) found = -found;
+                return found != 0 ? found : a.CompareTo(b);
+            });
+            return sorted.ToArray();
+        }
+
+        /// Whether a row that happened at `at` is inside the range a filter names ("" any time, else that many days back
+        /// from `now`). A row with no time is outside every range.
+        internal static bool WithinHistoryRange(double at, double now, string days)
+        {
+            if (string.IsNullOrEmpty(days)) return true;
+            int count;
+            if (!int.TryParse(days, NumberStyles.Integer, CultureInfo.InvariantCulture, out count) || count <= 0) return true;
+            return at > 0 && at >= now - count * 86400.0;
+        }
+
+        /// What the conversation filter knows a row by: its conversation, and the Codex home it is of where more than one
+        /// is watched.
+        private static string HistoryConversationKey(Dictionary<string, object> row, string[] cells)
+        {
+            string thread = Str(row, "thread_id");
+            if (string.IsNullOrEmpty(thread)) return "name " + (cells.Length > 0 ? cells[0] ?? "" : "");
+            return "thread " + thread + "\u001f" + (Str(row, "home") ?? "");
+        }
+
+        /// What the kind filter knows a row by: a recovery's reason, or the kind of an edition's row.
+        private static string HistoryKindKey(Dictionary<string, object> row)
+        {
+            return EditionRow(row) ? "row " + Str(row, RowKindKey) : "reason " + (Str(row, "category") ?? "");
+        }
+
+        /// The kind's words in the filter: the reason's name, without the tokens its row adds (KindLabel), or the edition
+        /// row's Kind cell.
+        private string HistoryKindWords(Dictionary<string, object> row, string[] cells)
+        {
+            if (EditionRow(row)) return cells.Length > 2 ? cells[2] ?? "" : "";
+            string category = Str(row, "category") ?? "";
+            return S("reason." + category, S("field.recover_" + category, category.Replace('_', ' ')));
+        }
+
+        /// What the outcome filter knows a row by: a recovery's state, or an edition row's Outcome cell.
+        private static string HistoryOutcomeKey(Dictionary<string, object> row, string[] cells)
+        {
+            if (EditionRow(row)) return "row " + (cells.Length > 1 ? cells[1] ?? "" : "");
+            return "code " + (Str(row, "code") ?? Str(row, "state") ?? "");
+        }
+
+        /// The outcome's words in the filter: the state's own name, without what CodeLabel adds of a row's overlays.
+        private string HistoryOutcomeWords(Dictionary<string, object> row, string[] cells)
+        {
+            if (EditionRow(row)) return cells.Length > 1 ? cells[1] ?? "" : "";
+            string code = Str(row, "code") ?? Str(row, "state") ?? "";
+            return S("code." + code, code.Replace('_', ' '));
+        }
+
+        /// The three drop-downs' choices from every row History has (`rows`, their `cells`), each once.
+        private void WriteHistoryChoices(List<Dictionary<string, object>> rows, List<string[]> cells)
+        {
+            if (historyByConversation == null) return;
+            var conversations = new List<KeyValuePair<string, string>>();
+            var kinds = new List<KeyValuePair<string, string>>();
+            var outcomes = new List<KeyValuePair<string, string>>();
+            var seen = new HashSet<string>();
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                string key = HistoryConversationKey(row, cells[i]);
+                if (seen.Add("c" + key)) conversations.Add(new KeyValuePair<string, string>(key, cells[i].Length > 0 ? cells[i][0] ?? "" : ""));
+                key = HistoryKindKey(row);
+                if (seen.Add("k" + key)) kinds.Add(new KeyValuePair<string, string>(key, HistoryKindWords(row, cells[i])));
+                key = HistoryOutcomeKey(row, cells[i]);
+                if (seen.Add("o" + key)) outcomes.Add(new KeyValuePair<string, string>(key, HistoryOutcomeWords(row, cells[i])));
+            }
+            HistoryChoices(historyByConversation, S("history.filter.all_conversations", "All conversations"), conversations);
+            HistoryChoices(historyByKind, S("history.filter.all_kinds", "All kinds"), kinds);
+            HistoryChoices(historyByOutcome, S("history.filter.all_outcomes", "All outcomes"), outcomes);
+        }
+
+        /// The line over History's list once it is filled: nothing to list says so, and so does a list the filters have
+        /// emptied; Clear filters offered while a filter narrows it.
+        private void ShowHistoryEmpty()
+        {
+            if (historyList == null) return;
+            bool none = historyList.Items.Count == 0;
+            bool filtered = none && historyAll.Count > 0 && HistoryFiltered();
+            historyEmpty.Text = filtered ? S("history.filter.none", "Nothing in History matches these filters.")
+                                         : S("history.empty", "No recoveries yet");
+            historyEmpty.Visible = none;
+            if (historyFiltersClear != null) historyFiltersClear.Enabled = HistoryFiltered();
+        }
+
+        /// How many of every row History has are recoveries a person can act on (RecoveryRows), filtered out or not: what
+        /// Clear history clears.
+        private int HistoryRecoveries()
+        {
+            int found = 0;
+            foreach (var row in historyAll)
+                if (row != null && !IsDemo(row) && !EditionRow(row)) found++;
+            return found;
+        }
+
+        /// Every row History has, filtered out or not (the advanced edition's Clear history counts the recoveries in it).
+        private List<Dictionary<string, object>> HistoryRows()
+        {
+            return historyAll;
         }
 
         private void Send(string command, string argument)

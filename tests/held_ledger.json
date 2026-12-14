@@ -10,10 +10,30 @@
   "by": "rust/crates/car-bin/tests/twin_add_remove.rs the_engines_uninstall_removes_the_entry_unless_asked_to_keep_it (the Rust core's skip names it: a check the Rust core cannot be asked; twin: rust/crates/car-bin/tests/twin_add_remove.rs)",
   "reviewed": "2026-12-07 heldrev: reproduced `cargo test --locked -p car-bin --test twin_add_remove` (in rust/, every CAR_NO_REAL_* guard set): ran 1, rc 0, the_engines_uninstall_removes_the_entry_unless_asked_to_keep_it ok; every assertion of the Python test matched on the same or an equivalent input"
  },
+ "test_advanced_courier_stream_headers.StreamHeadersTests.test_a_tls_handshake_that_never_answers_is_cut_at_the_deadline": {
+  "kind": "RETIRED",
+  "by": "maintainer 2026-12-06, T8 (plans/v0627-rust/DECISIONS.md 'Tests Rust-centred': the reference-only advanced files kept until the final, then retired with dated entries), brought into beta.8 by the maintainer's answer of 2026-12-14 (DECISIONS.md 'beta.7 before the final'); retired 2026-12-14 (seat t8): courier.http.stream, whose only caller courier.pythonorg was retired with the Python picker (D8); car-adv has no stream - tests/rustdiff/rust_lanes.py RETIRED_T8; the file runs on in python-lanes.yml's weekly advanced lane on the Python reference"
+ },
+ "test_advanced_courier_stream_headers.StreamHeadersTests.test_an_answer_in_time_is_read_whole": {
+  "kind": "RETIRED",
+  "by": "maintainer 2026-12-06, T8 (plans/v0627-rust/DECISIONS.md 'Tests Rust-centred': the reference-only advanced files kept until the final, then retired with dated entries), brought into beta.8 by the maintainer's answer of 2026-12-14 (DECISIONS.md 'beta.7 before the final'); retired 2026-12-14 (seat t8): courier.http.stream, whose only caller courier.pythonorg was retired with the Python picker (D8); car-adv has no stream - tests/rustdiff/rust_lanes.py RETIRED_T8; the file runs on in python-lanes.yml's weekly advanced lane on the Python reference"
+ },
+ "test_advanced_courier_stream_headers.StreamHeadersTests.test_headers_that_trickle_are_cut_at_the_deadline": {
+  "kind": "RETIRED",
+  "by": "maintainer 2026-12-06, T8 (plans/v0627-rust/DECISIONS.md 'Tests Rust-centred': the reference-only advanced files kept until the final, then retired with dated entries), brought into beta.8 by the maintainer's answer of 2026-12-14 (DECISIONS.md 'beta.7 before the final'); retired 2026-12-14 (seat t8): courier.http.stream, whose only caller courier.pythonorg was retired with the Python picker (D8); car-adv has no stream - tests/rustdiff/rust_lanes.py RETIRED_T8; the file runs on in python-lanes.yml's weekly advanced lane on the Python reference"
+ },
  "test_advanced_measure.WmiEscapeTests.test_live_the_wmi_started_heartbeat_leaves_the_job_and_survives": {
   "kind": "HELD-ELSEWHERE",
   "by": "tests/rustdiff/diffs_advmw.py MwLiveTests: the reference's probe() and car-adv's chain (codex-auto-resume-measure) both run live through WMI under CODEX_AR_LIVE_WMI=1 and must agree; the advanced proxy forwards wmi_escape.probe to car-adv, which starts no job there (tests/rustdiff/advproxy/proxy5d_wmi.py), so the live test cannot run on the proxy",
   "reviewed": "2026-12-13 seat held2: read the green CI log of rustdiff.yml run 48963989796 on dev (head 81f629ada, 2026-12-12), job live-wmi (150603918540, success 10:52 UTC): `run.py --reference v0.6.26 -k MwLiveTests --no-skips` under CODEX_AR_LIVE_WMI=1 ran 1 test, rustdiff.diffs_advmw.MwLiveTests.test_live_the_wmi_started_heartbeat_leaves_the_job_and_survives_on_both ... ok, not skipped (--no-skips), intended differences 1 EQUAL, 0 DIFFER; the run before it, 48933473953 (2026-12-12), passed the same job too"
+ },
+ "test_advanced_start_wait.OneLaunchOneClock.test_the_question_is_the_same_number": {
+  "kind": "RETIRED",
+  "by": "maintainer 2026-12-06, T8 (plans/v0627-rust/DECISIONS.md 'Tests Rust-centred': the reference-only advanced files kept until the final, then retired with dated entries), brought into beta.8 by the maintainer's answer of 2026-12-14 (DECISIONS.md 'beta.7 before the final'); retired 2026-12-14 (seat t8): the Python card's restart wait (control.pythons, retired by D8) against core's; core's half stays held by tests/test_chosen_start_wait.py on both rust-core lanes - tests/rustdiff/rust_lanes.py RETIRED_T8; the file runs on in python-lanes.yml's weekly advanced lane on the Python reference"
+ },
+ "test_advanced_start_wait.OneLaunchOneClock.test_the_restart_waits_at_least_as_long_as_a_start": {
+  "kind": "RETIRED",
+  "by": "maintainer 2026-12-06, T8 (plans/v0627-rust/DECISIONS.md 'Tests Rust-centred': the reference-only advanced files kept until the final, then retired with dated entries), brought into beta.8 by the maintainer's answer of 2026-12-14 (DECISIONS.md 'beta.7 before the final'); retired 2026-12-14 (seat t8): the Python card's restart wait (control.pythons, retired by D8) against core's; core's half stays held by tests/test_chosen_start_wait.py on both rust-core lanes - tests/rustdiff/rust_lanes.py RETIRED_T8; the file runs on in python-lanes.yml's weekly advanced lane on the Python reference"
  },
  "test_app_server_surfaces.CommandLineTests.test_an_open_app_with_no_server_matched_is_said_as_that": {
   "kind": "HELD-ELSEWHERE",

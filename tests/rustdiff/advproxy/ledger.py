@@ -390,6 +390,12 @@ GREEN = {
     "test_advanced_ledger.py": "proxy5j2 (proxy5j's P11 on core's own connection; `engine.presend_problem = lambda claim: ...` asked by car-engine in its own look's place: Engine::presend_problem_replaced, engineproxy.py)",
     "test_advanced_hook_claim.py": "proxy5j2 (engine.hookclaims car-adv's: claim, blocked_at, spent_on; managed_policy asked, a replaced quiet_until and held_by_records asked through hookclaims::with_replaced, the latter on the claim's own connection)",
     "test_advanced_remote_reach.py": "Integration 15 part 2 (proxy5b4's remote card, courier api and keep with proxy5k's fleet; folder_problem's shape answered before its guarded homes are read)",
+    # seat inthost (2026-12-14): the integrated host's CLI half (LAST-FILES-DESIGN H3b) is the advanced lane's stub
+    "test_advanced_keep_on.py": "inthost (ReinstallTests: `cli.main([... 'install', '--edition-from', 'standard'])` with `edition.plug` patched runs the advanced lane's car-core-stub (seat coreharness: car-bin's install with car-adv's plug, `product::plug_in` over the test's --home, CAR_STUB_PLUG advanced) - car-bin decides whether to tell the plug, car-adv's Arming::edition_entered turns the home's rows off, read back through advserve; the rest proxy5f2's)",
+    # seat inthost, H3a (the maintainer's answer (a) to LAST-FILES-DESIGN section 4, 2026-12-14): the tags' old methods are
+    # the test's subject, run as on the reference lane; every v0.6.26 behaviour car-adv's
+    "test_advanced_usagestop_legacy_hold.py": "inthost H3a (v0.6.25's and v0.6.26-beta's UsageStop methods patched onto the forwarded class: the replaced tick asked with core's own view, the old errand run in core's guard; what they read of the code car-adv's - its Scoped's continuations, the base class's _mark/holding/_count - and the hold written by car-adv's state: inthost_legacy.py, advserve hooked.rs `method_call`)",
+    "test_advanced_usagestop_doubt_legacy.py": "inthost H3a (v0.6.25's UsageStop over the doubt car-adv wrote: as legacy_hold's row)",
 }
 
 # The beta's intended differences a file's tests meet (seat GF4, #70's Goal try; v0.6.27 beta): file -> [(the test, the
@@ -436,28 +442,29 @@ RUN_INTENDED = {
 RUN_WAITS = {
     # proxy5f: reset_message's session and gate through the proxy (19 of 21 equal)
     # S7.3a's --run (debug advserve, bundled 3.14.10): what still holds each file of the surfaces' row
-    "test_advanced_keep_on.py": ("integrated host", "27 of 28 equal (proxy5f2: `arming.resender` and the runtime's `_send_again` car-adv's, a test's replacement of `_send_again` asked at P7 - proxy5f_keepon); ReinstallTests runs `cli.main(['install', '--edition-from', 'standard'])` with `edition.plug` patched to the test's plug, and on Rust `cli.main` is car-core-stub's `cmd_install` (rust/crates/car-bin/src/cli.rs) in a child process: it holds the standard plug only ('the standard edition's plug has nothing to do') and has no pipe to the test, so the reference's `plug.edition_changed(previous)` (commands/install.py `_edition_changed`) never crosses to car-adv's `Arming::edition_entered` - the integrated host's (the advanced binary's install with car-adv's plug)"),
     # Integration 12's --run (the integrated tree: car-harness and advserve built, bundled 3.14.10): the queue's files
     # and rows now reach advserve and core's engine proxy; what differs is named, not traced yet.
     # Integration 12: S7.3a2 made these two codes; advserve makes them with refusing hands (refused.rs), so a test's own
     # seams for them (a handler read, a PowerShell runner) do not reach car-adv's code - an asked world (worlds.rs) would.
     # S7.3a2's --run (debug advserve, bundled 3.14.10)
-    "test_advanced_manual_switch.py": ("S7.3d", "16 of 17 equal; test_the_bridge_command hands Python stand-ins for the "
-                                       "switch the Rust bridge reaches through surfaces::World (the bare world here)"),
+    # seat inthost (2026-12-14, the integrated host's run): what holds each is a product seam, which beta.8 may not add
+    # (no shipped file); the maintainer's
+    "test_advanced_manual_switch.py": ("a product seam (beta.8: the maintainer)",
+                                       "12 of 17 equal (release advserve, bundled 3.14.10). test_the_bridge_command "
+                                       "patches control.autoswitch._saved with the test's Profiles, which car-adv's "
+                                       "`saved(paths)` (control/autoswitch.rs, state::seam::accounts::live_profiles) and "
+                                       "commands.rs `switch` never ask ('option_invalid'); "
+                                       "SharedPathTests.test_the_look_switches_through_put_in patches AutoSwitch.put_in, "
+                                       "which car-adv's look runs as its own - engine/autoswitch.rs's test seam `replaced` "
+                                       "answers waiting, why_not, choose and swap.* only; and the two EndToEndTests and "
+                                       "test_a_person_s_switch_is_not_counted_toward_the_ceiling call `busy` and `_keep` "
+                                       "of the forwarded AutoSwitch (proxy5c_accounts), which has neither - test-side, but "
+                                       "the file stays red without the two seams"),
     # proxy2 part 2: the files whose one red test is a send of a plug record (P11 at reserve_record)
     # proxy4b's --run (release advserve, bundled 3.14.10)
     # proxy4a's --run (bundled 3.14.10)
     # proxy5a2's --run (bundled 3.14.10), traced
     # proxy4a2: engine.usage is THROUGH (its constants data); these drive the module's class by name
-    # decided (maintainer's rule Q3 (c): all 281 unedited on Rust, never a reference-only class): these two patch an old
-    # version's whole UsageStop in (`patch.multiple(UsageStop, **vars(old.UsageStop))`) - Python code of v0.6.25 run as
-    # the code; only the integrated host can run that beside car-adv
-    "test_advanced_usagestop_doubt_legacy.py": ("integrated host", "patches v0.6.25's whole UsageStop over the class "
-                                                "(legacy_hold.legacy): old Python code run as the code - waits for the "
-                                                "integrated host, never a reference-only class (maintainer Q3 (c))"),
-    "test_advanced_usagestop_legacy_hold.py": ("integrated host", "patches an old version's whole UsageStop over the "
-                                               "class: waits for the integrated host, never a reference-only class "
-                                               "(maintainer Q3 (c))"),
     # proxy4a2's --run (bundled 3.14.10)
     # seat page's --run: red alike on both lanes, a test of the window's build and not of the proxy
     "test_advanced_page_standard.py": ("S6.2a (D18)", "both tests fail alike on both lanes: the v0.6.26 test reads "
@@ -478,7 +485,7 @@ RUN_WAITS = {
                                "resolve the locale 'system' from advserve's own CODEX_AUTO_RESUME_LANG (std::env), never "
                                "the test process's, which read_answers sets - a proxy world to hand (the test's language "
                                "per request), not a port difference"),
-    "test_advanced_report_github.py": ("S7.3d", "proxy5e: find_gh, environment, blob_sha, inspect, publish and run_process "
+    "test_advanced_report_github.py": ("a product seam (beta.8: the maintainer)", "proxy5e: find_gh, environment, blob_sha, inspect, publish and run_process "
                                        "car-adv's (23 of 25 on car-adv's code, the test's FakeGh asked); two JobTests do not "
                                        "reach it - test_one_that_cannot_be_put_in_the_job_is_ended_unrun_and_gh_failed builds "
                                        "the reference's GhSession over its own run_process with the test's subprocess.Popen "
@@ -495,7 +502,9 @@ RUN_WAITS = {
                                        "are the reference module's _job/_kernel, both in the test process - car-adv starts gh with "
                                        "car-platform's starter as a std::process::Child, which no process the test started can be, "
                                        "and a seam that let the test's Popen start car-adv's gh would leave its pipes, its wait and "
-                                       "its time limit in the test process: the reference's own run_process, hollow"),
+                                       "its time limit in the test process: the reference's own run_process, hollow. "
+                                       "Seat inthost (2026-12-14) found the same two: the starter seam is in car-adv's "
+                                       "report/github.rs ProcessRunner::run - a shipped file beta.8 may not touch"),
     # seat proxy5h's traces (debug advserve, bundled 3.14.10)
     "test_advanced_shots_render.py": ("S6.2a", "the Advanced page drawn offscreen by the C# window (a GUI set, "
                                       "gui_lock.sh): the window's seat; a proxy seat runs no GUI test"),

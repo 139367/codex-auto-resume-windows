@@ -37,7 +37,9 @@
     "codex-wait": "the maintainer 2026-12-10 (DECISIONS.md, the answers to the waiting list, decision 6; the beta.3 live check's finding 5): the uninstall waits at most five minutes for codex plugin list --json, shows that wait as a step of its own and says on its Finish page what a plugin left registered needs (seat setupsmall); three installer words join every catalog (installer.step.codex_wait, installer.steps.codex_wait, installer.done.plugin_left), and a tag file that holds a whole catalog carries them, every tag string kept",
     "setupfive": "the maintainer 2026-12-11 (DECISIONS.md, the final split in two and beta.6 as the last beta: beta.6 carries the setup/uninstall five; DEFERRED.md section 0-3; the beta.2 live acceptance's second round, note 4): a reinstall of the advanced edition over data an advanced installation kept says its features come back as they were left, not that each starts off (seat setupfive); one installer word joins every catalog (installer.options.advanced_help_kept), and a tag file that holds a whole catalog carries it, every tag string kept",
     "tests-rust-centred": "maintainer 2026-12-06 (DECISIONS.md 'Tests Rust-centred', T1/T2/T7/T10; seat gate, v0.6.27-beta.3): test.yml, the README badge's workflow, becomes the Rust gate - it calls rust.yml (the suite on the Rust core in each edition's lane, the advanced proxy, and on main's tree too), runs the release lane's files no Rust job runs on both trees and one tooling job on the newest Python - and the Python-core lanes leave CI once `scripts/test_parts.py --held` proves every test id they ran is held; a tag test that pins test.yml's or python_support.json's shape reads the new shape, every assertion on what gates a merge kept or made stricter (it continues first-beta-release, 2026-12-04)",
-    "final-fixes": "the v0.6.27 final's fixes from the beta.6 live check go into the final (maintainer 2026-12-12: beta.6 is the last beta; after its check the final ships)"
+    "final-fixes": "the v0.6.27 final's fixes from the beta.6 live check go into the final (maintainer 2026-12-12: beta.6 is the last beta; after its check the final ships)",
+    "#76": "the maintainer 2026-12-14, Discussion #76 (DECISIONS.md 'Discussion #76 goes into beta.8', \"0.6.27 beta.8\uc5d0 \uac19\uc774 \ub123\uc790\"): History is one timeline of the recoveries and the advanced edition's completed messages, sortable by a column's heading and filtered by conversation, kind, outcome and date (seat hist76); History's filter words join every catalog (history.filter.all_conversations, .all_kinds, .all_outcomes, .clear, .day, .none), and a tag file that holds a whole catalog carries them, every tag string kept",
+    "picspeed": "maintainer 2026-12-14 ('이건 릴리즈랑은 상관없는 작업 아니야? / 지금 해두자', '생성 자체를 빠르게 할 방법은 없나'): the motion pictures are drawn stale-only and several plans at once, the scheduling in build/motion_pass.py outside the pictures' inputs; a tag test that reads the motion tool's source follows the code to its new file, every check kept"
   },
   "classes": {
     "W-i": "the input or anchor follows a maintainer-decided interface change; every behavioural assertion is kept",
@@ -75,10 +77,11 @@
         "86d9012f2",
         "d0da80e95",
         "77394c4e9",
-        "58f0ccb0b"
+        "58f0ccb0b",
+        "c355cf25a"
       ],
-      "sha256": "4130860fd840c768495b6c4082e475c22330b01133e27c014d5fc4d4dcce0178",
-      "keeps": "every test is the tag's; ShippedCatalogTests' two exact-key-set tests compare the catalogs with the tag's keys plus #70's five page.tried keys, beta.2's page.queue.local (seat nt-c) and page.account.unmeasured / page.account.restart.result.not_followed (seat nt-b), both DECISIONS.md 'The seven narrowed capabilities', the Timeline's page.timeline.channel_not_taken (seat tl) and the Diagnostics page's six page.diagnostics.goal_tries.* keys (seat goaldiag, #70) and #74's page.option.full_email and page.option.full_email_note (seat acctmask, DECISIONS.md 'Issue #74: saved accounts told apart under the mask, and a switch that shows full addresses') and beta.4's page.confirm.keep_choice_off, the arming question's sentence for Keep it on unticked (seat minor4) and beta.6's four page.diagnostics.local_proof.* keys, Diagnostics' rows of what this PC proved of each narrowed feature (seat localproof, NARROW-TRY-DESIGN 3) and beta.6's page.analytics.lifetime_checked, the analytics card's sentence for lifetime totals this PC's own check decided (seat ntc, NARROW-TRY-DESIGN 2.6) (BETA_PAGE_KEYS), and the first of them also O1's warning.measurement_failed.expired (BETA_WARNING_KEYS; the maintainer's answer to the audit's O1, 2026-11-28, seat auditleft), every other assertion unchanged; ShippedTests' reset_credit assertion expects revision 2 for 1 (seat rcnow: the maintainer's \"\ub2e4\uc2dc \ud655\uc778\ubc1b\uae30\", DECISIONS.md 'The narrowed-capability questions asked again', 2026-12-04; a beta feature's statement change), its compat and kind unchanged",
+      "sha256": "fd413fdfe52898b4c1090397a40856f3eeb4b7f82891109065ea339afdb278db",
+      "keeps": "every test is the tag's; ShippedCatalogTests' two exact-key-set tests compare the catalogs with the tag's keys plus #70's five page.tried keys, beta.2's page.queue.local (seat nt-c) and page.account.unmeasured / page.account.restart.result.not_followed (seat nt-b), both DECISIONS.md 'The seven narrowed capabilities', the Timeline's page.timeline.channel_not_taken (seat tl) and the Diagnostics page's six page.diagnostics.goal_tries.* keys (seat goaldiag, #70) and #74's page.option.full_email and page.option.full_email_note (seat acctmask, DECISIONS.md 'Issue #74: saved accounts told apart under the mask, and a switch that shows full addresses') and beta.4's page.confirm.keep_choice_off, the arming question's sentence for Keep it on unticked (seat minor4) and beta.6's four page.diagnostics.local_proof.* keys, Diagnostics' rows of what this PC proved of each narrowed feature (seat localproof, NARROW-TRY-DESIGN 3) and beta.6's page.analytics.lifetime_checked, the analytics card's sentence for lifetime totals this PC's own check decided (seat ntc, NARROW-TRY-DESIGN 2.6) and beta.8's six page.anchor.last.* keys and page.powertasks.last.not_met, the window anchor's last-run line and the tasks power card's not-met last line (seat logs76, Discussion #76) (BETA_PAGE_KEYS), and the first of them also O1's warning.measurement_failed.expired (BETA_WARNING_KEYS; the maintainer's answer to the audit's O1, 2026-11-28, seat auditleft), every other assertion unchanged; ShippedTests' reset_credit assertion expects revision 2 for 1 (seat rcnow: the maintainer's \"\ub2e4\uc2dc \ud655\uc778\ubc1b\uae30\", DECISIONS.md 'The narrowed-capability questions asked again', 2026-12-04; a beta feature's statement change), its compat and kind unchanged",
       "also": [
         "maintainerword"
       ]
@@ -611,10 +614,11 @@
         "e524793c2",
         "c96670d9a",
         "fe34802b4",
-        "12a0bed14"
+        "12a0bed14",
+        "25ee706fd"
       ],
-      "sha256": "a01dd1215b91388332eb3c418ef7cb055ee486ec83d198069719cc30743a1a4f",
-      "keeps": "the tag's checks, and v0.6.26 and the v0.6.27 pre-releases through beta.6 join the shipped tags whose changelog entries must exist (stricter)"
+      "sha256": "062f2fa05ab51271f2ebb2d8f08238dc5b1dd41cad7e7d58a9e37b3b9ea7e31c",
+      "keeps": "the tag's checks, and v0.6.26 and the v0.6.27 pre-releases through beta.7 join the shipped tags whose changelog entries must exist (stricter); the manifest namespaces also take Windows' SMI/2020/WindowsSettings, which the watcher host's manifest (gui/host.manifest, seat memfix2) names for its heapType - a name compared, never fetched, as the tag's 2005 and 2016 ones; every other address check stays exact"
     },
     "tests/test_remote_debug_off.py": {
       "class": "W-d",
@@ -961,10 +965,12 @@
         "6de56802b",
         "44fa089e3",
         "43eccb34d",
-        "e02231221"
+        "e02231221",
+        "76878b81f",
+        "c355cf25a"
       ],
-      "sha256": "628d23b4e715ebefc3232c55948943fad4deefff6aa7a6d5946e77db0d6f96dd",
-      "keeps": "the tag's golden of the bridge's strings reply with one line added, power.unavailable.no_power_action after power.unavailable.privilege (O4, seat auditleft); every other string is the tag's; and, under decision 'beta-features' (6de56802b): the eight keys of the Worked here and Send route lines (compat.local, .counts, .none_yet, .meaning; compat.route, .queue, .app_server, .meaning, seat nusurf, NU13 and NU11) and the extended compat.meaning.COMPATIBLE are added, every tag string unchanged; and, under decision 'catjson' (44fa089e3): the three words car-words' beta.rs had held and seat catjson moved into every catalog - selfcheck.unknown_label and selfcheck.unknown_label.pointer after selfcheck.unpaired_after_update, reason.channel_not_taken after reason.usage_limit - are added, every tag string unchanged; and, under decision 'codex-wait' (43eccb34d): the three installer words installer.step.codex_wait, installer.steps.codex_wait and installer.done.plugin_left in their catalog places; and, under decision 'setupfive': installer.options.advanced_help_kept after installer.options.advanced_help"
+      "sha256": "28f40e5bf91c24d2e83778cca0930f413defbb48748259d2dd10bcfcd2a24381",
+      "keeps": "the tag's golden of the bridge's strings reply with one line added, power.unavailable.no_power_action after power.unavailable.privilege (O4, seat auditleft); every other string is the tag's; and, under decision 'beta-features' (6de56802b): the eight keys of the Worked here and Send route lines (compat.local, .counts, .none_yet, .meaning; compat.route, .queue, .app_server, .meaning, seat nusurf, NU13 and NU11) and the extended compat.meaning.COMPATIBLE are added, every tag string unchanged; and, under decision 'catjson' (44fa089e3): the three words car-words' beta.rs had held and seat catjson moved into every catalog - selfcheck.unknown_label and selfcheck.unknown_label.pointer after selfcheck.unpaired_after_update, reason.channel_not_taken after reason.usage_limit - are added, every tag string unchanged; and, under decision 'codex-wait' (43eccb34d): the three installer words installer.step.codex_wait, installer.steps.codex_wait and installer.done.plugin_left in their catalog places; and, under decision 'setupfive': installer.options.advanced_help_kept after installer.options.advanced_help; and, under decision '#76' (76878b81f, seat hist76): History's six filter words history.filter.all_conversations, .all_kinds, .all_outcomes, .clear, .day and .none after history.empty; and, under decision 'beta-features' (c355cf25a; DECISIONS.md 'Discussion #76 goes into beta.8', seat logs76): logs.view, a feature card's View logs... button, after logs.note, every tag string unchanged"
     },
     "advanced/tests/test_advanced_page_accounts.py": {
       "class": "W-i",
@@ -1438,10 +1444,11 @@
       "class": "W-i",
       "decision": "maintainerword",
       "commits": [
-        "d0da80e95"
+        "d0da80e95",
+        "ff64463c0"
       ],
-      "sha256": "a302f3de7bc54c269b1322fe24c8088a96c778f9e2da4fb11ac0012dd2a7f9d9",
-      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner"
+      "sha256": "b727970d8789a2228365806a0ff9c9259cdb1f78c6465779a661c9f18c5b0706",
+      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner; and, under decision '#76' (ff64463c0, seat hist76): History is one timeline, so the rows the tests choose and read are found by their kind (the page audit's history_select with kind and nth, history_selected) instead of by their place after the recoveries - every assertion kept, each also checking that the row found is the one meant"
     },
     "advanced/tests/test_advanced_page_no_footer.py": {
       "class": "W-i",
@@ -1465,10 +1472,20 @@
       "class": "W-i",
       "decision": "maintainerword",
       "commits": [
-        "d0da80e95"
+        "d0da80e95",
+        "ff64463c0"
       ],
-      "sha256": "ed90cc5d47dccb328fcb81d34b3cf70597690e6377c102d61bb74a7936472360",
-      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner"
+      "sha256": "48eadbe3668a3359fd7f54d15f7ecaa49f9b8c8777240f1eeff255aea5cf98d8",
+      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner; and, under decision '#76' (ff64463c0, seat hist76): History is one timeline, so the rows the tests choose and read are found by their kind (the page audit's history_select with kind and nth, history_selected) instead of by their place after the recoveries - every assertion kept, each also checking that the row found is the one meant"
+    },
+    "advanced/tests/test_advanced_page_steer.py": {
+      "class": "W-i",
+      "decision": "#76",
+      "commits": [
+        "ff64463c0"
+      ],
+      "sha256": "d3adb4140ae6e1f92a39de604feeb27680de5571791ab80d0e775000087300a3",
+      "keeps": "History is one timeline, so the History test finds each steer's row by its kind (the page audit's history_select with kind and nth, history_selected) instead of by its place after the recoveries; every assertion is the tag's, with the steers' count, every recovery beside them and each steer chosen in turn checked as well"
     },
     "advanced/tests/test_advanced_page_usage.py": {
       "class": "W-i",
@@ -2054,6 +2071,15 @@
       ],
       "sha256": "b2aac3b8de429460208d6adda354e9a9d7c7d2066557e5b79a319d958278a5c7",
       "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner"
+    },
+    "tests/test_gui_own_values.py": {
+      "class": "W-i",
+      "decision": "#76",
+      "commits": [
+        "075579008"
+      ],
+      "sha256": "210617acfa0dd10dc87ebeffef45f279f8c8298d1a0106a74da35dd6827eb8f1",
+      "keeps": "every test and assertion is the tag's; History's filter drop-downs (HistoryFilter.combo) join the list of drop-downs that hold no setting's value - a view of the list, never kept"
     },
     "tests/test_gui_pages_ready_ahead.py": {
       "class": "W-i",
@@ -2686,12 +2712,16 @@
     },
     "tests/test_pinned_stills.py": {
       "class": "W-i",
-      "decision": "maintainerword",
-      "commits": [
-        "d0da80e95"
+      "decision": "picspeed",
+      "also": [
+        "maintainerword"
       ],
-      "sha256": "66f4ecbc6adbb8624c4c5249320ebf910149d99e2a126a50edd9fb513bdce48f",
-      "keeps": "every test and assertion is the tag's; only comments, docstrings and messages name the maintainer where they named the owner"
+      "commits": [
+        "d0da80e95",
+        "be8523c87"
+      ],
+      "sha256": "5475f1b4cbb2e0d3cec7b2c02898454d8323d6e70ab3a4a0ff7ff45141381550",
+      "keeps": "every test and assertion is the tag's; comments, docstrings and messages name the maintainer where they named the owner (maintainerword); the pinned-scale source check follows the stills' DPI refusal from make_motion.py into build/motion_pass.py, where seat picspeed moved the motion scheduling - make_motion, motion_pass and advanced_shots read no system DPI, motion_pass and advanced_shots refuse stills of another DPI"
     },
     "tests/test_popup_card_still.py": {
       "class": "W-i",

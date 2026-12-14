@@ -33,7 +33,9 @@ use crate::vocabulary::{
     Actor, ArmingState, BridgeCommand, McpTool, Measurement, NoteCode, OffReason, Refusal, Verdict,
 };
 
+mod anchor_last;
 mod model;
+pub use anchor_last::*;
 pub use model::*;
 
 /// `BADGE_SURFACES`.
@@ -403,9 +405,7 @@ pub fn status(runtime: &Runtime) -> Result<Map> {
             .stamped(&text(engine::anchor::CAPABILITY), &text(key.as_str()))
             .ok()
     };
-    if let Value::Object(found) = engine::anchor::view(anchored, &stamped, now) {
-        shown.extend(found);
-    }
+    shown.extend(anchor_shown(runtime, anchored, &stamped, now));
     let supervised = armed(runtime, engine::supervise::CAPABILITY);
     let there = |pid: i64| {
         u32::try_from(pid).is_ok_and(|pid| car_platform::kernel::process_identity(pid).is_ok())

@@ -449,7 +449,9 @@ namespace CodexAutoResume
     /// passes for `--probe` and build/make_gui.ps1 never does (tests/test_rustdiff_soak.py reads a host built without it for
     /// the probe's variable). With CAR_SOAK_PROBE naming a file, every 30 s one line is appended to it: the managed heap
     /// as GC.GetTotalMemory(false) counts it, the same after GC.Collect(), WaitForPendingFinalizers() and Collect() again
-    /// (GetTotalMemory(true)), and each generation's collection count before the forced ones. Numbers only.
+    /// (GetTotalMemory(true)), and each generation's collection count before the forced ones; and (seat memfix2) every
+    /// byte the runtime has handed out so far (AppDomain.MonitoringTotalAllocatedMemorySize). With CAR_SOAK_HOST_LEAVE set
+    /// the collections are not forced, so the runtime's own pace shows. Numbers only.
     internal static class HostSoakProbe
     {
         private static System.Threading.Timer timer;
@@ -459,6 +461,7 @@ namespace CodexAutoResume
         {
             string path = Environment.GetEnvironmentVariable("CAR_SOAK_PROBE");
             if (string.IsNullOrEmpty(path)) return;
+            AppDomain.MonitoringIsEnabled = true;
             timer = new System.Threading.Timer(unused => Write(path), null, 30000, 30000);
         }
 
@@ -468,13 +471,20 @@ namespace CodexAutoResume
             {
                 long before = GC.GetTotalMemory(false);
                 int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2);
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-                long after = GC.GetTotalMemory(true);
+                // CAR_SOAK_HOST_LEAVE (seat memfix2): the host's own collections only, as a shipped host has them; the
+                // line's managed_after is then -1.
+                long after = -1;
+                if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CAR_SOAK_HOST_LEAVE")))
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect();
+                    after = GC.GetTotalMemory(true);
+                }
                 string line = string.Format(System.Globalization.CultureInfo.InvariantCulture,
                     "{{\"host\": {{\"t\": {0:F1}, \"managed_before\": {1}, \"managed_after\": {2}, \"gen0\": {3}, " +
-                    "\"gen1\": {4}, \"gen2\": {5}}}}}\n", Since.Elapsed.TotalSeconds, before, after, gen0, gen1, gen2);
+                    "\"gen1\": {4}, \"gen2\": {5}, \"allocated\": {6}}}}}\n", Since.Elapsed.TotalSeconds, before, after,
+                    gen0, gen1, gen2, AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize);
                 byte[] bytes = Encoding.ASCII.GetBytes(line);
                 for (int attempt = 0; attempt < 50; attempt++)
                 {

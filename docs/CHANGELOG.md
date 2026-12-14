@@ -1,5 +1,50 @@
 # Changelog
 
+## v0.6.27-beta.8 — History as one timeline, each feature's last run and its logs, and steady memory
+
+> **Discussion #76's three suggestions and the memory fix.** History is one timeline you can sort and filter, features say when they last ran and open their own log lines, and the watcher no longer grows in memory through the day.
+
+**Kind:** New features · Bug fixes
+
+[The commits in this pre-release](https://github.com/songyb111-gachon/codex-auto-resume-windows/compare/v0.6.27-beta.7...v0.6.27-beta.8)
+
+**A pre-release: the ninth of v0.6.27.** It is a GitHub pre-release, so `releases/latest` stays v0.6.26. An installation is offered it
+by *Check for updates* where pre-releases are offered - the check asks first and says it is tested less - and *Install another
+version...* lists it, in the edition you pick. It is a beta because it carries things you can notice: three suggestions from
+Discussion #76 and the fix for the watcher's slow memory growth. It runs on the alpha's Rust core, and like the alpha it is not
+signed. Both editions change in the first group; the second is the advanced edition's alone.
+
+**From v0.6.26, the alpha and the first seven betas.** All of them install it as they install the seventh beta, keeping your
+settings, history, armed choices and waiting recoveries.
+
+**Going back.** Nothing that v0.6.26, the alpha or the first seven betas read changes shape; *Install another version...* takes you
+back with everything kept.
+
+### Both editions
+
+- **The watcher's memory no longer grows slowly while it runs.** The sixth and seventh betas kept about 6.5 MiB more each day: the
+  memory a check used for a moment was never handed back to Windows. The watcher now hands it back between checks. This was the
+  seventh beta's known issue.
+- **History is one timeline,** newest first: the recoveries and, in the advanced edition, the scheduled messages, each in its place
+  by time. A click on a column heading sorts by that column and a second click reverses it; filters above the list narrow it by
+  conversation, kind, outcome and date, and *Clear filters* shows everything again. (suggested by
+  [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
+- **The power action's card in Settings (*When usage-limit recoveries finish*) has a *View logs...* button** under its *Last time*
+  line. It opens the Log window already searched for the power action's lines. (suggested by
+  [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
+
+### Advanced edition
+
+- ***Start the 5-hour window early* says when it last started a window and how that request ended,** with the tokens the turn used
+  where Codex reported them. (suggested by [@cervinho](https://github.com/cervinho),
+  [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
+- ***Sleep or shut down after tasks you pick* shows the same *Last time* line as the power action's card in Settings,** read from the
+  one record both share, including when the tasks you picked did not all end as chosen. (suggested by
+  [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
+- ***Start the 5-hour window early*, *Check for updates once a week* and *Sleep or shut down after tasks you pick* each have a
+  *View logs...* button** that opens the Log window already searched for that feature's lines. (suggested by
+  [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
+
 ## v0.6.27-beta.7 — One Dashboard after an update, and lists that never flash black
 
 > **What the sixth beta's live check found, fixed.** An update that had to close an open Dashboard ends with one Dashboard again, History's and Pending's lists no longer flash black when you switch to them, and the finished page of an update stays until you close it.

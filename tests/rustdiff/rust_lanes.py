@@ -12,6 +12,7 @@ Python core's lanes ran until then.
     python -X utf8 tests/rustdiff/rust_lanes.py --proxy [--part K/N] --report F --seconds F  # the advanced proxy's GREEN files
     python -X utf8 tests/rustdiff/rust_lanes.py --plan [--parts standard=7,advanced=7,proxy=4] [--before]   # the deal, dry
     python -X utf8 tests/rustdiff/rust_lanes.py --refresh-seconds DIR --parts standard=7,advanced=7,proxy=4  # the table
+    python -X utf8 tests/rustdiff/rust_lanes.py --estimate-missing [--check]   # new test files' figures, in their commit
     python -X utf8 tests/rustdiff/rust_lanes.py --python-share RUSTDIR --rest RESTDIR --out DIR  # the Python tables' share
 
 * `--lane standard|advanced --part K/N` - scripts/test_parts.py's own run of one part of tests/, as test.yml's Python lanes ran it
@@ -32,7 +33,9 @@ Python core's lanes ran until then.
 * `--plan` - the deal a run would make, printed, with each part's expected seconds and rust.yml's expected wall (`--before`:
   the deal as it was), and the release run's (`release.yml`: rust.yml called, the rest beside it, then build and
   publish); `--refresh-seconds DIR` - the table refreshed from a finished run's seconds files
-  (.github/workflows/rust-durations.yml).
+  (.github/workflows/rust-durations.yml); `--estimate-missing` - each file a core lane runs that the table lacks gets the
+  lane's median, in the commit that adds the file (`--check`: name them and exit 1, write nothing), so test_rust_ci_deal's
+  cap is never reached between two refreshes.
 * `--release-rest [--part K/N] [--outcomes F] [--seconds F]` - release.yml's `test` job (seat relrust), and from
   v0.6.27-beta.3 test.yml's `rest` on dev, main and pull requests (seat gate): the files of the Python release lane
   (`scripts/test_parts.py --lane release`, what the release ran before the first beta) that no Rust job of rust.yml runs,
@@ -292,15 +295,32 @@ FILES_STEP = ("advanced/tests/test_advanced_page_standard.py",)
 REFERENCE_ONLY = {
     "test_advanced_capability_pairs.py": "two advanced capabilities armed together on the Python runtime (expectedFailure "
                                          "findings of the v0.6.17 audit); car-adv's own pairs are not reached",
-    "test_advanced_courier_stream_headers.py": "courier.http.stream, retired with the Python picker (D8): no Rust counterpart",
-    "test_advanced_keep_on.py": "the Python runtime's keep-on and its reinstall; waits for the integrated host (ledger RUN_WAITS)",
-    "test_advanced_manual_switch.py": "the Python manual switch's bridge command; waits for S7.3d (ledger RUN_WAITS)",
-    "test_advanced_report_github.py": "the Python GhSession's job and processes; waits for S7.3d (ledger RUN_WAITS)",
-    "test_advanced_start_wait.py": "core's and the Python picker's restart waits (control.pythons, retired by D8)",
-    "test_advanced_usagestop_doubt_legacy.py": "v0.6.25's Python UsageStop patched over the class; waits for the "
-                                               "integrated host (ledger RUN_WAITS)",
-    "test_advanced_usagestop_legacy_hold.py": "an old version's Python UsageStop patched over the class; waits for the "
-                                              "integrated host (ledger RUN_WAITS)",
+    "test_advanced_manual_switch.py": "the Python manual switch's bridge command; waits for a product seam "
+                                      "(ledger RUN_WAITS)",
+    "test_advanced_report_github.py": "the Python GhSession's job and processes; waits for a product seam "
+                                      "(ledger RUN_WAITS)",
+}
+# The reference-only files the release no longer runs (seat t8; DECISIONS.md T8 "the 8 reference-only advanced files kept
+# until the final, then retired with dated entries", the maintainer's "yes" of 2026-12-06, brought into beta.8 by the
+# maintainer's answer of 2026-12-14 ~00:55 KST, "메모리 수정과 제품 코드를 안 바꾸는 항목만 넣자"): file -> its dated entry, the
+# date, the decision and the reason. Only a file whose subject the shipped Rust product does not have leaves: the file stays
+# in the tree unedited and still runs in python-lanes.yml's weekly advanced lane on the Python reference (src/ and
+# advanced/src stay the reference, T9); release.yml's `test` and test.yml's `rest` (dev's tree and main's) no longer run
+# it, and tests/held_ledger.json holds each of its test ids as RETIRED with the same word. Of T8's eight, test_advanced_keep_on
+# and the two usagestop legacy files left REFERENCE_ONLY earlier for the Rust lanes (seats keep_on, inthost's H3a), and
+# capability_pairs, manual_switch and report_github stay: each still covers what car-adv ships (the maintainer's to decide).
+# tests/test_rust_lanes.py RetiredT8Tests holds every entry.
+RETIRED_T8 = {
+    "test_advanced_courier_stream_headers.py": "2026-12-14, DECISIONS.md T8 (the maintainer's yes of 2026-12-06; into "
+                                               "beta.8 by the maintainer's answer of 2026-12-14): courier.http.stream's "
+                                               "deadline over a connection and its headers - its only caller was "
+                                               "courier.pythonorg, retired with the Python picker (D8); car-adv has no "
+                                               "stream (courier/http.rs: not ported) and no archive ships the Python courier",
+    "test_advanced_start_wait.py": "2026-12-14, DECISIONS.md T8 (the maintainer's yes of 2026-12-06; into beta.8 by the "
+                                   "maintainer's answer of 2026-12-14): core's start wait held against the Python card's "
+                                   "restart wait (control.pythons) - the card was retired by D8 (car-adv's control/mod.rs: "
+                                   "not ported); core's own half, CHOSEN_START_TIMEOUT and CHOSEN_ASK_SECONDS, stays held "
+                                   "by tests/test_chosen_start_wait.py on both rust-core lanes",
 }
 # What the release's build and publish take after the tests, for --plan's release line: the release run took 83-90 minutes
 # with 65-67 of them the Python parts (release.yml's old `test` comment), so build and publish about 20.
@@ -331,9 +351,10 @@ def rust_jobs() -> dict:
 
 
 def release_rest() -> list:
-    """The release lane's files no Rust job runs, in the lane's order: what release.yml's `test` job runs."""
+    """The release lane's files no Rust job runs, in the lane's order, but the retired ones (RETIRED_T8): what
+    release.yml's `test` job runs."""
     ran = rust_jobs()
-    return [name for name in release_files() if name not in ran]
+    return [name for name in release_files() if name not in ran and name.rsplit("/", 1)[-1] not in RETIRED_T8]
 
 
 def rest_reason(path: str) -> str:
@@ -351,13 +372,16 @@ def rest_reason(path: str) -> str:
 
 def inventory() -> list:
     """(file, where it runs, why, kind) for every file of the release lane; `kind` is `reference-only` (REFERENCE_ONLY) or
-    `core-independent` for a file of the rest, and empty for a file a Rust job runs."""
+    `core-independent` for a file of the rest, `retired` for one RETIRED_T8 took out of the release, and empty for a file
+    a Rust job runs."""
     ran = rust_jobs()
     rows = []
     for path in release_files():
         name = path.rsplit("/", 1)[-1]
         if path in ran:
             rows.append((path, ", ".join(ran[path]), "", ""))
+        elif name in RETIRED_T8:
+            rows.append((path, "retired (python-lanes.yml's weekly reference lane only)", RETIRED_T8[name], "retired"))
         else:
             kind = "reference-only" if name in REFERENCE_ONLY else "core-independent"
             rows.append((path, "release.yml test (Python)", REFERENCE_ONLY.get(name) or rest_reason(path), kind))
@@ -367,6 +391,7 @@ def inventory() -> list:
 def inventory_lines(markdown: bool) -> list:
     rows = inventory()
     rest = [row for row in rows if row[1].startswith("release.yml")]
+    retired = [row for row in rows if row[3] == "retired"]
     count = lambda word: sum(1 for row in rows if word in row[1].split(", "))  # noqa: E731
     lines = ["release lane (scripts/test_parts.py --lane release): %d files, %d of tests/ and %d of advanced/tests" % (
                  len(rows), sum(row[0].startswith("tests/") for row in rows),
@@ -375,12 +400,14 @@ def inventory_lines(markdown: bool) -> list:
              "step)" % (count("rust-core standard"), count("rust-core advanced"), count("rust-proxy"),
                         count("rust-proxy (its real-launcher step)")),
              "run by no Rust job, so by release.yml's test job on Python: %d (%d core-independent, %d reference-only); "
-             "left out of the release: 0" % (len(rest), sum(row[3] == "core-independent" for row in rest),
-                                             sum(row[3] == "reference-only" for row in rest))]
+             "left out of the release: %d (retired: %s)" % (
+                 len(rest), sum(row[3] == "core-independent" for row in rest),
+                 sum(row[3] == "reference-only" for row in rest), len(retired),
+                 ", ".join(row[0].rsplit("/", 1)[-1] for row in retired) or "none")]
     if not markdown:
-        return lines + ["  %-62s %-17s %s" % (row[0], row[3], row[2]) for row in rest]
+        return lines + ["  %-62s %-17s %s" % (row[0], row[3], row[2]) for row in rest + retired]
     table = ["| file | kind | why no Rust job runs it |", "|---|---|---|"]
-    table += ["| `%s` | %s | %s |" % (row[0], row[3], row[2].replace("|", "/")) for row in rest]
+    table += ["| `%s` | %s | %s |" % (row[0], row[3], row[2].replace("|", "/")) for row in rest + retired]
     return ["- " + line for line in lines] + [""] + table
 
 
@@ -595,6 +622,8 @@ def main(argv=None) -> int:
     which.add_argument("--plan", action="store_true", help="print the deal and rust.yml's expected wall; run nothing")
     which.add_argument("--refresh-seconds", nargs="+", metavar="PATH",
                        help="write the Rust durations table from a run's seconds files, when worth it (rust_deal.py)")
+    which.add_argument("--estimate-missing", action="store_true",
+                       help="give the core lanes' files the Rust table lacks the lane's median (rust_deal.py)")
     which.add_argument("--release-rest", action="store_true",
                        help="release.yml's test job: the release lane's files no Rust job runs, on Python")
     which.add_argument("--python-share", nargs="+", metavar="DIR",
@@ -609,6 +638,8 @@ def main(argv=None) -> int:
     parser.add_argument("--parts", metavar="standard=N,advanced=N,proxy=N", default="standard=7,advanced=7,proxy=4",
                         help="with --plan or --refresh-seconds: each lane's part count (rust.yml's)")
     parser.add_argument("--before", action="store_true", help="with --plan: the deal as it was, by the Python durations")
+    parser.add_argument("--check", action="store_true",
+                        help="with --estimate-missing: name the files the table lacks and exit 1 if any; write nothing")
     parser.add_argument("--part", metavar="K/N", help="part K of N")
     parser.add_argument("--files", nargs="+", metavar="SUITE/FILE", help="with --lane: these files alone")
     parser.add_argument("--must-run", nargs="*", default=[], metavar="SUITE/FILE",
@@ -643,6 +674,22 @@ def main(argv=None) -> int:
             print(line)
         for path in deal.write_share(share, runs, args.out):
             print("written: %s" % path)
+        return 0
+    if args.estimate_missing:
+        if args.check:
+            lacking = [(lane, name) for lane, names in deal.missing().items() for name in names]
+            for lane, name in lacking:
+                print("missing: lane %s: %s has no Rust figure" % (lane, name))
+            if lacking:
+                table = deal.TABLE.as_posix()
+                if deal.TABLE.is_relative_to(deal.ROOT):
+                    table = deal.TABLE.relative_to(deal.ROOT).as_posix()
+                print("run: python -X utf8 tests/rustdiff/rust_lanes.py --estimate-missing, and commit %s" % table)
+            return 1 if lacking else 0
+        lines = deal.estimate_missing()
+        for line in lines:
+            print(line)
+        print("written: %s" % deal.TABLE if lines else "kept: every file the core lanes run has a Rust figure")
         return 0
     if args.refresh_seconds:
         written, lines = deal.refresh_seconds(args.refresh_seconds, deal.parse_counts(args.parts))

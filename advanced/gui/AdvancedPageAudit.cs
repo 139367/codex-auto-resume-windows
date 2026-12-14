@@ -776,6 +776,8 @@ namespace CodexAutoResume
         ///                                                     what it copies kept (v0.6.22)
         ///   {"do": "courier_type", "into": "ntfy.url",       one of the courier card's boxes filled
         ///    "text": ...}
+        ///   {"do": "logs"}                                    the open feature's View logs... pressed, if it can be: what
+        ///                                                     it asked the Log dialog for into "logs_asked" (v0.6.27-beta.8)
         ///   {"do": "look"}                                    what the page shows now, into "looks"
         ///   {"do": "reopen"}                                  the arguments a reopen would start the next window with,
         ///                                                     here (ReopenArguments), into "reopened"
@@ -988,8 +990,12 @@ namespace CodexAutoResume
                     }
                     else if (what == "history_select")
                     {
-                        // v0.6.19: a History row chosen, as a click on it chooses it.
+                        // v0.6.19: a History row chosen, as a click on it chooses it. v0.6.27-beta.8 (Discussion #76): or,
+                        // with "kind", the "nth" (from 0) row of that kind ("" a recovery) - History is one timeline, so a
+                        // row of the edition's stands where its time puts it, not after the recoveries.
                         int index = (int)Number(step, "index");
+                        if (step.ContainsKey("kind"))
+                            index = HistoryRowOfKind(form.historyList, Str(step, "kind") ?? "", (int)Number(step, "nth"));
                         if (form.historyList == null || index < 0 || index >= form.historyList.Items.Count) disabled.Add("history_select");
                         else
                         {
@@ -1271,6 +1277,13 @@ namespace CodexAutoResume
                         if (form.fleetFolder == null) disabled.Add("fleet_folder_typed");
                         else form.fleetFolder.Box.Text = Str(step, "text") ?? "";
                     }
+                    else if (what == "logs")
+                    {
+                        // v0.6.27-beta.8: the open feature's View logs... pressed; what it asked the Log dialog for is kept
+                        // (an audited window shows no dialog) and said as "logs_asked".
+                        if (form.advancedLogs == null || !form.advancedLogs.Enabled) disabled.Add("logs");
+                        else Pressed.Invoke(form.advancedLogs, new object[] { EventArgs.Empty });
+                    }
                     else if (what == "fleet_save")
                     {
                         if (form.fleetSave == null || !form.fleetSave.Enabled) disabled.Add("fleet_save");
@@ -1340,6 +1353,7 @@ namespace CodexAutoResume
                 result["disabled"] = disabled;
                 result["reopened"] = reopened;
                 result["dialogs"] = dialogs;
+                result["logs_asked"] = form.logsAskedFor;
             });
             return Json.Write(result);
         }
@@ -1699,6 +1713,8 @@ namespace CodexAutoResume
             }
             look["buttons"] = buttons;
             look["note"] = advancedNote == null ? null : advancedNote.Text;
+            // v0.6.27-beta.8: the open feature's View logs... - its words, and what a screen reader is told of it - or null.
+            look["logs"] = advancedLogs == null ? null : advancedLogs.Text + " | " + advancedLogs.AccessibleDescription;
             // How many requests the page had made by then, so a test can tell which step made which.
             look["requests"] = (double)advancedSent.Count;
             // How many times the list's cells had been measured by then (FillAdvancedList).
@@ -1869,6 +1885,9 @@ namespace CodexAutoResume
             if (historyList != null)
                 foreach (ListViewItem item in historyList.Items) historyKinds.Add(Str(item.Tag as Dictionary<string, object>, RowKindKey));
             scheduled["history_kinds"] = historyKinds;
+            // The History row chosen (-1 none).
+            scheduled["history_selected"] = historyList != null && historyList.SelectedIndices.Count > 0
+                                           ? (double)historyList.SelectedIndices[0] : -1.0;
             var scheduleButtons = new Dictionary<string, object>();
             if (scheduleEditButton != null)
             {
@@ -2031,6 +2050,15 @@ namespace CodexAutoResume
             if (callout != null) into.Add(callout.Notice);
             else if (control is Label && !string.IsNullOrEmpty(control.Text)) into.Add(control.Text);
             foreach (Control child in control.Controls) Texts(child, into);
+        }
+
+        /// The index of `list`'s `nth` (from 0) row whose kind is `kind` ("" a recovery's), -1 if it has none.
+        private static int HistoryRowOfKind(ListView list, string kind, int nth)
+        {
+            if (list == null) return -1;
+            for (int i = 0; i < list.Items.Count; i++)
+                if ((Str(list.Items[i].Tag as Dictionary<string, object>, RowKindKey) ?? "") == kind && nth-- == 0) return i;
+            return -1;
         }
     }
 }

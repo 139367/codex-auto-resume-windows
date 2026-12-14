@@ -279,8 +279,10 @@ class PageTests(PageCase):
         import re
         result, _expected = self.of("scenario_history")
         opened = result["looks"][0]
-        done = opened["scheduled"]["history"][-1]
-        recovery = opened["scheduled"]["history"][0]
+        # v0.6.27-beta.8 (Discussion #76): History is one timeline, so each row is found by its kind.
+        kinds = opened["scheduled"]["history_kinds"]
+        done = opened["scheduled"]["history"][kinds.index("message_done")]
+        recovery = opened["scheduled"]["history"][kinds.index(None)]
         shape = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
         self.assertTrue(shape.match(recovery[3]), recovery)
         self.assertTrue(shape.match(done[3]) and shape.match(done[4]), done)
@@ -291,8 +293,9 @@ class PageTests(PageCase):
         words = expected["words"]
         opened, cleared = result["looks"]
         self.assertEqual(opened["page"], "history")
-        self.assertEqual(opened["scheduled"]["history_kinds"][-1], "message_done")
-        done = opened["scheduled"]["history"][-1]
+        kinds = opened["scheduled"]["history_kinds"]
+        self.assertEqual(kinds.count("message_done"), 1)
+        done = opened["scheduled"]["history"][kinds.index("message_done")]
         self.assertEqual((done[1], done[2]), (words["page.scheduled.state.delivered"], words["page.pending.kind.message"]))
         self.assertNotIn("already delivered", " ".join(done), "History shows no words of a message")
         self.assertEqual(opened["scheduled"]["clear_text"], "Clear history")
