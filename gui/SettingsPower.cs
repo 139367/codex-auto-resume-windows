@@ -33,8 +33,15 @@ namespace CodexAutoResume
         internal static readonly string[] PowerGraceMinutes = { "2", "5", "10", "15", "30" };
         private const string PowerDefaultGrace = "5";
 
+        /// v0.6.27-beta.8 (Discussion #76): the words the watcher's lines of the power action carry - armed, waits, the
+        /// countdown's end, now, ended without it, turned off, Windows refused, stopped from a notification (logbook.py's
+        /// power_* lines; only the countdown's start, "every usage-limit recovery has ended; ...", names it otherwise) -
+        /// which the card's View logs... searches the log for. The advanced page's tasks card searches the same.
+        internal const string PowerLogWords = "power action";
+
         private TableLayoutPanel powerCard;
         private Label powerWait, powerUnavailable, powerLast;
+        private Button powerLogs;
         private SoftCombo powerAction, powerAfter, powerRepeat, powerGrace;
         /// The card's switch, its first line: on while something is armed and off otherwise, saying what it is set to.
         /// A click never moves it by itself (AutoCheck off): PowerSwitched asks first and moves it, and ShowPower sets
@@ -101,6 +108,11 @@ namespace CodexAutoResume
             powerCard.Controls.Add(powerUnavailable);
             powerLast = HelpText("");
             powerCard.Controls.Add(powerLast);
+            // v0.6.27-beta.8 (Discussion #76): its own lines of the log, under how it last ended - the Log dialog with
+            // the words every one of them carries filled in (PowerLogWords).
+            powerLogs = LogsButton(PowerLogWords, title);
+            powerLogs.Margin = Pad(0, 2, 0, 8);
+            powerCard.Controls.Add(powerLogs);
             powerCard.Controls.Add(HelpText(S("power.help",
                 "Only Codex in this Codex home is checked: other programs, downloads and unsaved work are not. It never sends anything to Codex and changes no Windows setting. It applies at once; Save does not change it.")));
             ShowPower();
@@ -167,9 +179,12 @@ namespace CodexAutoResume
         /// `power_action` is there only while the file is, so a status without it says Off.
         private void ApplyPowerStatus(Dictionary<string, object> status)
         {
-            if (powerCard == null || status == null) return;
-            powerWatcherStopped = Equals(Get(status, "watcher_running"), false);
+            if (status == null) return;
+            // v0.6.27-beta.8: kept before the card is built too - the advanced page's tasks card says the same record's
+            // last end (AdvancedPowerTasks.cs), and the Settings page's editors come later than the first status.
             powerView = Map(status, "power_action");
+            if (powerCard == null) return;
+            powerWatcherStopped = Equals(Get(status, "watcher_running"), false);
             ShowPower();
         }
 

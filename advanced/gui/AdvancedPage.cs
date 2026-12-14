@@ -1186,6 +1186,7 @@ namespace CodexAutoResume
             ruleKind = ruleSampled = null;
             ruleAdd = null;
             keepOnButton = sendAgainButton = letGoButton = null;
+            advancedLogs = null;
             sendNowButtons.Clear();
             ForgetReportCard();
             ForgetResetCard();
@@ -1298,6 +1299,8 @@ namespace CodexAutoResume
                 string note = Str(warnings, "note");
                 if (!string.IsNullOrEmpty(note)) head.Controls.Add(HelpText(note));
             }
+            // v0.6.27-beta.8 (Discussion #76): View logs..., last on the head card, for a feature with lines of its own.
+            BuildLogsButton(item, head);
 
             // Its statement: the five fields, each under its title, in the person's language - the standards it departs
             // from among them, glossed in words. One that could not be read says so where it would be: it is why Turn on

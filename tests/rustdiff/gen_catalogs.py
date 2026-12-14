@@ -48,6 +48,10 @@ AMENDED += SETUP_WORDS
 HISTORY_WORDS = ("history.filter.all_conversations", "history.filter.all_kinds", "history.filter.all_outcomes",
                  "history.filter.clear", "history.filter.day", "history.filter.none")
 AMENDED += HISTORY_WORDS
+# Seat logs76 (v0.6.27-beta.8, Discussion #76; the maintainer's "0.6.27 beta.8에 같이 넣자", 2026-12-14): a feature card's View
+# logs... button, right after the Log dialog's own words (logs.note).
+LOGS76_WORDS = ("logs.view",)
+AMENDED += LOGS76_WORDS
 
 
 def apart_from_amended(name: str, wanted: bytes, tagged: bytes) -> list[str]:

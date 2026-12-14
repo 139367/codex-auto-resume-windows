@@ -10,6 +10,9 @@
 // stands, what the watcher waits for or the time it counts down to (core's own view, powerView, as the Settings card shows
 // it), and Turn off, which is core's power-disarm and asks nothing - it only does less, as everywhere else.
 //
+// v0.6.27-beta.8 (Discussion #76): under where it stands, how the power action last ended - the Settings card's line, from the
+// one record both places share (AddPowerTasksLast) - and the page's View logs... for it (AdvancedAnchor.cs LogWordsOf).
+//
 // Each request is the bridge's: advanced-power-tasks for the card, advanced-power-tasks-arm with the generation the page
 // was read at, and core's power-disarm; the card is read again after each. Its words are this edition's catalog's, and the
 // action, warning and wait lines are the Settings card's own (SettingsPower.cs).
@@ -47,7 +50,7 @@ namespace CodexAutoResume
         {
             if (item == null || Str(item, "id") != PowerTasksId) return "";
             return AdvancedWritten(advancedPowerTasks) + "|" + AdvancedWritten(Map(powerView, "shown")) + "|" +
-                   AdvancedWritten(Items(powerOptions, "actions"));
+                   AdvancedWritten(Items(powerOptions, "actions")) + "|" + AdvancedWritten(Map(powerView, "last"));
         }
 
         /// Read advanced-power-tasks, keep it, and show it; `done` once it is shown.
@@ -111,12 +114,14 @@ namespace CodexAutoResume
                              : Str(shown, "phase") == "waiting" ? PowerWaitLine(Str(shown, "waiting_for"))
                              : PowerTasksLine(action);
                 if (!string.IsNullOrEmpty(state)) card.Controls.Add(HelpText(state));
+                AddPowerTasksLast(card);
                 powerTaskOff = CardButton(card, Word("page.powertasks.off", "Turn off"), delegate { PowerTasksOff(); });
                 powerTaskOff.Margin = Pad(0, 8, 0, 4);
                 return;
             }
             card.Controls.Add(HelpText(Word("page.powertasks.help",
                 "Pick the conversations whose turn is running now. Once every one has finished as you chose, and nothing else runs or waits in Codex, this PC does what you picked, after a notice you can stop.")));
+            AddPowerTasksLast(card);
             List<object> running = Items(advancedPowerTasks, "running") ?? new List<object>();
             foreach (object entry in running)
             {
@@ -149,6 +154,26 @@ namespace CodexAutoResume
             card.Controls.Add(NewRow(warn, powerTaskGrace));
             powerTaskArm = CardButton(card, Word("page.powertasks.button", "Turn on..."), delegate { ArmPowerTasks(); });
             powerTaskArm.Margin = Pad(0, 8, 0, 4);
+        }
+
+        /// v0.6.27-beta.8 (Discussion #76): how the power action last ended, under what the card stands at - the one record
+        /// both its places share (core's power-action file keeps one `last`, whichever of them armed it), in the Settings
+        /// card's words (PowerLastLine) but one: an end because not everything ended as chosen is said in words that fit
+        /// both a batch of recoveries and tasks, since either ends so and the record does not say which armed it. Nothing
+        /// before the first end, or from a core that sends no `last`.
+        private void AddPowerTasksLast(TableLayoutPanel card)
+        {
+            string said = PowerTasksLastLine(Map(powerView, "last"));
+            if (!string.IsNullOrEmpty(said)) card.Controls.Add(HelpText(said));
+        }
+
+        private string PowerTasksLastLine(Dictionary<string, object> last)
+        {
+            if (last != null && Str(last, "result") == "not_met")
+                return Word("page.powertasks.last.not_met",
+                            "Last time: not done, because not everything it waited for ended as you chose ({time}).",
+                            "time", ClockTime(Number(last, "at")));
+            return PowerLastLine(last);
         }
 
         /// The actions Windows offers here, as the Settings card's last power-action answer says; all three before it came.

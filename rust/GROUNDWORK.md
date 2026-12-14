@@ -24587,3 +24587,41 @@ into beta.8"): History is one timeline, sortable by a heading's click and filter
   without its time, Clear history counting shown rows, no filtered-empty line, words starting downwards, the merge
   ignoring times, the filter row filling while built) each turn it red.
 * **Stale.** The History pictures and the advanced shots (a filter row and the sort arrow): the main session remakes them.
+
+## Seat logs76 (2026-12-14)
+
+GitHub Discussion #76 (@cervinho) items 2 and 3 for v0.6.27-beta.8 (DECISIONS.md "Discussion #76 goes into beta.8", the
+maintainer's "0.6.27 beta.8에 같이 넣자"); item 1 (History) is seat hist76's. Branch `car-v0627-logs76`.
+
+* **Item 2, last runs.** car-adv `surfaces::status` adds `window_anchor_last` = {at, result, input_tokens, output_tokens}
+  beside the tag's `window_anchor` view (whose keys stay the tag's), while the capability is on and after its first start:
+  `at` the start stamp, `result` the first of fixed/unfixed/failed/timed_out journalled at or after it (else null), the
+  two token counts only beside a result and only where Codex reported a count of 1 or more (`anchor_last_of`,
+  tests/anchor_last_status.rs, 6). The page's anchor card says "Last start: HH:MM." and how its request ended, then the
+  tokens where both counts came (advanced/gui/AdvancedAnchor.cs AnchorLastText); a status without the key - an older
+  core - says nothing. The tasks power card (AdvancedPowerTasks.cs) says the power action's one `last` record, the
+  Settings card's (core's power-action.json keeps one, its keys unchanged so an older core still reads the file), in the
+  Settings card's words but `not_met`, said in words that fit tasks too (page.powertasks.last.not_met).
+  gui/SettingsPower.cs ApplyPowerStatus keeps the status's `power_action` before the Settings card is built.
+* **Item 3, View logs....** gui/DashboardTools.cs LogsButton / OpenLogsFor: the existing Log dialog (BuildLogs) opened with
+  the feature's words in its search box, searched at once; an audited window notes what was asked (logsAskedFor) and
+  opens nothing. Buttons: Settings' power card ("power action" - every power_* line but the countdown's start and the
+  unreadable file's), and on the advanced page window_anchor ("window anchor", its LOG_PREFIX), idle_update_check
+  ("weekly update check", its LOG_PREFIX) and power_after_tasks ("power action"). None for: keep-awake and the status file
+  (their lines carry no one word of their own), crash_restart (its supervisor writes its own file, not the searched log),
+  every other advanced capability (only the general "advanced <id>: a hook raised ..." line).
+* **Words.** Standard logs.view in all 22 catalogs and car-words' copies (gen_catalogs.py LOGS76_WORDS); advanced
+  page.anchor.last.{fixed,unfixed,failed,timed_out,started,tokens} and page.powertasks.last.not_met in all 22; bases marked.
+* **Intended differences against v0.6.26.** status.advanced.window_anchor_last is new (car-adv only; the proxied Python
+  tests compare status[window_anchor], unchanged). logs.view rides every stream that carries a whole catalog:
+  tests/rustdiff/nu13.py LOGS76 takes it out as it takes the installer's words, counted as `logs76_words` and judged under
+  "<label> [logs76]", with intended.json `logs76-words-*` (15 entries mirroring `setup-words-*`, a quarter of their
+  counts). The strings golden gains the one key (wiregolden.py --write); tag_amendments.json: test_advanced_registry.py
+  (BETA_PAGE_KEYS) and tests/golden/bridge/strings.json under 'beta-features'.
+* **Tests.** tests/test_gui_view_logs.py (9) and advanced/tests/test_advanced_page_logs76.py (7, a window module).
+  Mutations (temporary, reverted), each RED: dialog prefill dropped; PowerLogWords "power"; LogWordsOf "anchor"; tokens
+  never said; not_met in the recovery words; the power record read only once Settings is built; the page's button call
+  removed; the tasks card's last line left out when nothing is armed; car-adv tokens beside no result; max_by for min_by.
+* **Stale, expected.** The pictures that show the power card, the anchor or the tasks card (README/docs stills, the
+  advanced page's stills): beta.8's picture pass remakes them. `gen_catalogs.py --check` reports ko.json's
+  compat.meaning.CHECKED (makerword) beside the amended keys - before this seat too.
