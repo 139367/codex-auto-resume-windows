@@ -295,12 +295,32 @@ FILES_STEP = ("advanced/tests/test_advanced_page_standard.py",)
 REFERENCE_ONLY = {
     "test_advanced_capability_pairs.py": "two advanced capabilities armed together on the Python runtime (expectedFailure "
                                          "findings of the v0.6.17 audit); car-adv's own pairs are not reached",
-    "test_advanced_courier_stream_headers.py": "courier.http.stream, retired with the Python picker (D8): no Rust counterpart",
     "test_advanced_manual_switch.py": "the Python manual switch's bridge command; waits for a product seam "
                                       "(ledger RUN_WAITS)",
     "test_advanced_report_github.py": "the Python GhSession's job and processes; waits for a product seam "
                                       "(ledger RUN_WAITS)",
-    "test_advanced_start_wait.py": "core's and the Python picker's restart waits (control.pythons, retired by D8)",
+}
+# The reference-only files the release no longer runs (seat t8; DECISIONS.md T8 "the 8 reference-only advanced files kept
+# until the final, then retired with dated entries", the maintainer's "yes" of 2026-12-06, brought into beta.8 by the
+# maintainer's answer of 2026-12-14 ~00:55 KST, "메모리 수정과 제품 코드를 안 바꾸는 항목만 넣자"): file -> its dated entry, the
+# date, the decision and the reason. Only a file whose subject the shipped Rust product does not have leaves: the file stays
+# in the tree unedited and still runs in python-lanes.yml's weekly advanced lane on the Python reference (src/ and
+# advanced/src stay the reference, T9); release.yml's `test` and test.yml's `rest` (dev's tree and main's) no longer run
+# it, and tests/held_ledger.json holds each of its test ids as RETIRED with the same word. Of T8's eight, test_advanced_keep_on
+# and the two usagestop legacy files left REFERENCE_ONLY earlier for the Rust lanes (seats keep_on, inthost's H3a), and
+# capability_pairs, manual_switch and report_github stay: each still covers what car-adv ships (the maintainer's to decide).
+# tests/test_rust_lanes.py RetiredT8Tests holds every entry.
+RETIRED_T8 = {
+    "test_advanced_courier_stream_headers.py": "2026-12-14, DECISIONS.md T8 (the maintainer's yes of 2026-12-06; into "
+                                               "beta.8 by the maintainer's answer of 2026-12-14): courier.http.stream's "
+                                               "deadline over a connection and its headers - its only caller was "
+                                               "courier.pythonorg, retired with the Python picker (D8); car-adv has no "
+                                               "stream (courier/http.rs: not ported) and no archive ships the Python courier",
+    "test_advanced_start_wait.py": "2026-12-14, DECISIONS.md T8 (the maintainer's yes of 2026-12-06; into beta.8 by the "
+                                   "maintainer's answer of 2026-12-14): core's start wait held against the Python card's "
+                                   "restart wait (control.pythons) - the card was retired by D8 (car-adv's control/mod.rs: "
+                                   "not ported); core's own half, CHOSEN_START_TIMEOUT and CHOSEN_ASK_SECONDS, stays held "
+                                   "by tests/test_chosen_start_wait.py on both rust-core lanes",
 }
 # What the release's build and publish take after the tests, for --plan's release line: the release run took 83-90 minutes
 # with 65-67 of them the Python parts (release.yml's old `test` comment), so build and publish about 20.
@@ -331,9 +351,10 @@ def rust_jobs() -> dict:
 
 
 def release_rest() -> list:
-    """The release lane's files no Rust job runs, in the lane's order: what release.yml's `test` job runs."""
+    """The release lane's files no Rust job runs, in the lane's order, but the retired ones (RETIRED_T8): what
+    release.yml's `test` job runs."""
     ran = rust_jobs()
-    return [name for name in release_files() if name not in ran]
+    return [name for name in release_files() if name not in ran and name.rsplit("/", 1)[-1] not in RETIRED_T8]
 
 
 def rest_reason(path: str) -> str:
@@ -351,13 +372,16 @@ def rest_reason(path: str) -> str:
 
 def inventory() -> list:
     """(file, where it runs, why, kind) for every file of the release lane; `kind` is `reference-only` (REFERENCE_ONLY) or
-    `core-independent` for a file of the rest, and empty for a file a Rust job runs."""
+    `core-independent` for a file of the rest, `retired` for one RETIRED_T8 took out of the release, and empty for a file
+    a Rust job runs."""
     ran = rust_jobs()
     rows = []
     for path in release_files():
         name = path.rsplit("/", 1)[-1]
         if path in ran:
             rows.append((path, ", ".join(ran[path]), "", ""))
+        elif name in RETIRED_T8:
+            rows.append((path, "retired (python-lanes.yml's weekly reference lane only)", RETIRED_T8[name], "retired"))
         else:
             kind = "reference-only" if name in REFERENCE_ONLY else "core-independent"
             rows.append((path, "release.yml test (Python)", REFERENCE_ONLY.get(name) or rest_reason(path), kind))
@@ -367,6 +391,7 @@ def inventory() -> list:
 def inventory_lines(markdown: bool) -> list:
     rows = inventory()
     rest = [row for row in rows if row[1].startswith("release.yml")]
+    retired = [row for row in rows if row[3] == "retired"]
     count = lambda word: sum(1 for row in rows if word in row[1].split(", "))  # noqa: E731
     lines = ["release lane (scripts/test_parts.py --lane release): %d files, %d of tests/ and %d of advanced/tests" % (
                  len(rows), sum(row[0].startswith("tests/") for row in rows),
@@ -375,12 +400,14 @@ def inventory_lines(markdown: bool) -> list:
              "step)" % (count("rust-core standard"), count("rust-core advanced"), count("rust-proxy"),
                         count("rust-proxy (its real-launcher step)")),
              "run by no Rust job, so by release.yml's test job on Python: %d (%d core-independent, %d reference-only); "
-             "left out of the release: 0" % (len(rest), sum(row[3] == "core-independent" for row in rest),
-                                             sum(row[3] == "reference-only" for row in rest))]
+             "left out of the release: %d (retired: %s)" % (
+                 len(rest), sum(row[3] == "core-independent" for row in rest),
+                 sum(row[3] == "reference-only" for row in rest), len(retired),
+                 ", ".join(row[0].rsplit("/", 1)[-1] for row in retired) or "none")]
     if not markdown:
-        return lines + ["  %-62s %-17s %s" % (row[0], row[3], row[2]) for row in rest]
+        return lines + ["  %-62s %-17s %s" % (row[0], row[3], row[2]) for row in rest + retired]
     table = ["| file | kind | why no Rust job runs it |", "|---|---|---|"]
-    table += ["| `%s` | %s | %s |" % (row[0], row[3], row[2].replace("|", "/")) for row in rest]
+    table += ["| `%s` | %s | %s |" % (row[0], row[3], row[2].replace("|", "/")) for row in rest + retired]
     return ["- " + line for line in lines] + [""] + table
 
 

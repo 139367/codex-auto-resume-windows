@@ -17,7 +17,7 @@ use crate::bridge::WorldHost;
 use crate::coreproxy_settings::{raise, raise_class, text};
 use crate::coreproxy_settings_config::paths_from;
 
-fn of_failure(failure: &Failure) -> Value {
+pub(crate) fn of_failure(failure: &Failure) -> Value {
     match failure {
         Failure::Control(ControlError { message, code }) => raise(
             "ControlError",
@@ -28,7 +28,7 @@ fn of_failure(failure: &Failure) -> Value {
     }
 }
 
-fn of_result<T>(found: Result<T, Failure>, value: impl Fn(T) -> Value) -> Value {
+pub(crate) fn of_result<T>(found: Result<T, Failure>, value: impl Fn(T) -> Value) -> Value {
     match found {
         Ok(each) => value(each),
         Err(failure) => of_failure(&failure),

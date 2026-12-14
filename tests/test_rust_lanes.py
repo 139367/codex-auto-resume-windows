@@ -605,7 +605,10 @@ class ReleaseCallTests(unittest.TestCase):
     def test_the_rest_is_every_file_of_the_release_lane_no_rust_job_runs(self):
         release, ran, rest = lanes.release_files(), lanes.rust_jobs(), lanes.release_rest()
         self.assertEqual(release, lanes.parts_module().lane_files("release"))
-        self.assertEqual(sorted(set(release) - set(ran)), sorted(rest))
+        # ... but the files T8 retired (RETIRED_T8), which no Rust job runs either and the release leaves out
+        retired = {"advanced/tests/" + name for name in lanes.RETIRED_T8}
+        self.assertLessEqual(retired, set(release) - set(ran))
+        self.assertEqual(sorted(set(release) - set(ran) - retired), sorted(rest))
         self.assertEqual(len(rest), len(set(rest)))
         # Every file of tests/ runs in both core lanes; the proxy runs its GREEN files but the window modules.
         for name in release:
@@ -668,7 +671,14 @@ class ReleaseCallTests(unittest.TestCase):
         rest = [row for row in rows if row[1] == "release.yml test (Python)"]
         self.assertEqual([row[0] for row in rest], lanes.release_rest())
         self.assertTrue(all(row[3] in ("core-independent", "reference-only") and row[2] for row in rest))
-        self.assertIn("left out of the release: 0", lanes.inventory_lines(False)[2])
+        # What the release leaves out is the retired files (RETIRED_T8) alone, each named, each with its dated entry.
+        retired = [row for row in rows if row[3] == "retired"]
+        self.assertEqual(sorted(row[0].rsplit("/", 1)[-1] for row in retired), sorted(lanes.RETIRED_T8))
+        self.assertTrue(all(row[2] == lanes.RETIRED_T8[row[0].rsplit("/", 1)[-1]] for row in retired))
+        self.assertEqual(len(rows), len([row for row in rows if not row[3]]) + len(rest) + len(retired))
+        self.assertIn("left out of the release: %d (retired: %s)" % (
+            len(retired), ", ".join(row[0].rsplit("/", 1)[-1] for row in retired) or "none"),
+            lanes.inventory_lines(False)[2])
 
     def test_rust_yml_packs_under_the_manifests_version_and_names_no_release(self):
         """The package job ran with `--version 0.6.27-alpha` into the beta, whose manifest was 0.6.27-beta: a release's
@@ -697,6 +707,78 @@ class ReleaseCallTests(unittest.TestCase):
                     if not line.lstrip().startswith("#")]
             with self.subTest(workflow.name):
                 self.assertEqual([line.strip() for line in code if literal.search(line.split(" # ")[0])], [])
+
+
+class RetiredT8Tests(unittest.TestCase):
+    """DECISIONS.md T8 (the maintainer's yes of 2026-12-06, "the 8 reference-only advanced files kept until the final, then
+    retired with dated entries"), brought into beta.8 by the maintainer's answer of 2026-12-14 (seat t8). A retired file
+    leaves release.yml's `test` and test.yml's `rest` only: it stays in the tree, unedited (test_tag_amendments), and runs
+    on in python-lanes.yml's weekly advanced lane on the Python reference; each of its test ids is RETIRED in
+    tests/held_ledger.json by the same dated word, so the --held proof finds none of them lost. A reference-only file that
+    still covers what car-adv ships is not T8's to retire: it stays in REFERENCE_ONLY until the maintainer says."""
+
+    # Reference-only files whose subject car-adv ships (seat t8): the capability pairs (#42's rule, car-adv's own pairs
+    # are not reached), the manual switch and the GitHub report (each waits for a product seam beta.8 may not add).
+    KEPT = {"test_advanced_capability_pairs.py", "test_advanced_manual_switch.py", "test_advanced_report_github.py"}
+    DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
+
+    @staticmethod
+    def ids_of(name: str) -> list:
+        import ast
+        tree = ast.parse((ROOT / "advanced" / "tests" / name).read_text(encoding="utf-8"))
+        return ["%s.%s.%s" % (name[:-3], node.name, item.name) for node in tree.body if isinstance(node, ast.ClassDef)
+                for item in node.body if isinstance(item, ast.FunctionDef) and item.name.startswith("test")]
+
+    def test_each_entry_is_dated_cites_the_decision_and_says_why(self):
+        self.assertTrue(lanes.RETIRED_T8)
+        for name, entry in lanes.RETIRED_T8.items():
+            with self.subTest(name):
+                self.assertTrue(entry.startswith("2026-12-14, "), "the day it was retired, first")
+                self.assertIn("DECISIONS.md T8", entry)
+                self.assertIn("the maintainer's yes of 2026-12-06", entry)
+                self.assertIn("the maintainer's answer of 2026-12-14", entry)
+                reason = entry.split("): ", 1)[1] if "): " in entry else ""
+                self.assertGreater(len(reason.split()), 8, "the reason: what it tested and why the product has none")
+                self.assertIn("D8", reason)
+
+    def test_a_retired_file_is_in_the_tree_and_the_weekly_reference_lane_and_no_release_job(self):
+        release, rest, ran = lanes.release_files(), lanes.release_rest(), lanes.rust_jobs()
+        weekly = lanes.parts_module().lane_files("advanced")
+        for name in lanes.RETIRED_T8:
+            path = "advanced/tests/" + name
+            with self.subTest(name):
+                self.assertTrue((ROOT / path).is_file(), "a retired file stays in the tree, unedited")
+                self.assertIn(path, release)
+                self.assertIn(path, weekly, "python-lanes.yml's advanced lane runs it on the Python reference")
+                self.assertNotIn(path, rest, "release.yml's test and test.yml's rest no longer run it")
+                self.assertNotIn(path, ran, "a file a Rust job runs is not reference-only")
+                self.assertNotIn(name, lanes.REFERENCE_ONLY, "retired, so no longer one the release still runs")
+
+    def test_only_what_car_adv_does_not_ship_is_retired(self):
+        self.assertEqual(set(lanes.RETIRED_T8) & self.KEPT, set())
+        self.assertEqual(set(lanes.REFERENCE_ONLY), self.KEPT)
+        rest = {path.rsplit("/", 1)[-1] for path in lanes.release_rest()}
+        self.assertLessEqual(self.KEPT, rest, "a kept reference-only file still runs in the release")
+
+    def test_every_test_id_of_a_retired_file_is_retired_in_the_held_ledger_by_the_same_word(self):
+        ledger = json.loads((ROOT / "tests" / "held_ledger.json").read_text(encoding="utf-8"))
+        wanted = set()
+        for name in lanes.RETIRED_T8:
+            ids = self.ids_of(name)
+            self.assertTrue(ids, name)
+            wanted.update(ids)
+            for test_id in ids:
+                with self.subTest(test_id):
+                    entry = ledger.get(test_id)
+                    self.assertIsInstance(entry, dict, "no held_ledger entry")
+                    self.assertEqual(entry["kind"], "RETIRED")
+                    self.assertRegex(entry["by"], self.DATE)
+                    self.assertIn("T8", entry["by"])
+                    self.assertIn("retired 2026-12-14", entry["by"])
+                    self.assertIn("RETIRED_T8", entry["by"])
+        cited = {test_id for test_id, entry in ledger.items()
+                 if isinstance(entry, dict) and "RETIRED_T8" in str(entry.get("by", ""))}
+        self.assertEqual(cited, wanted, "a ledger entry citing RETIRED_T8 names a test of a retired file, and only those")
 
 
 if __name__ == "__main__":

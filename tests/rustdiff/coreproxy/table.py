@@ -287,3 +287,101 @@ MODULES["codex_auto_resume.control.policy"] = Row(
          "holds and a world of this process's own answers; a plug of an edition's own is refused (the standard edition's "
          "NULL plug only)",
 )
+
+# Seat watchproxy (plans/v0627-rust/WATCHPROXY.md): the watcher side. Group 1, the catalogs: l10n is car-words' own
+# (tests/rustdiff/coreproxy/words.py) through the platform area's `call`.
+MODULES["codex_auto_resume.l10n"] = Row(
+    "watchproxy",
+    forwards={name: "words.l10n_" + name.lstrip("_") for name in (
+        "_windows_preferred", "preferred_languages", "from_system", "resolve", "current", "catalog", "text", "fill",
+        "messages", "placeholders", "available", "normalize", "right_to_left", "first_strong", "embedded",
+        "offered_endonyms")},
+    waits={
+        "set_preference": "the process's Interface language: the module global (`_preference`) a test sets; its "
+                          "`current` is forwarded, handed the global as it is at the call",
+        "preference": "reads that module global",
+        "message": "`text(\"msg.\" + key, current(environ))`: both forwarded",
+        "read_catalog": "reads a file a test names (its own catalogs' directory)",
+        "_read": "a private helper of `catalog` (forwarded)",
+        "_no_duplicates": "a private helper of `read_catalog`",
+        "CatalogError": "the reference's exception class",
+        "Locale": "the vocabulary's enum, the reference's data",
+    },
+    note="seat watchproxy: the catalogs, the language a process speaks and the direction of a value are car-words' "
+         "(car-harness leaves/words.rs `words.*` and `l10n.*` in leaves.batch) and the Windows probe car-platform's "
+         "(coreproxy_words.rs), through coreproxy_platform.rs; a test's own catalogs are refused",
+)
+
+# Group 2, the control mixins: the methods control.py MIXINS names are car-control's (coreproxy_control.rs).
+AREAS["control"] = "coreproxy_control.rs"
+_WATCH_NOTE = ("seat watchproxy: the methods control.py MIXINS names are car-control's `Control`, built per call over the "
+               "Paths the object holds and a world of the test's own answers (settings.py `_world`, plus the object's "
+               "own watcher_running() and WakeEvent answer where the reference reads them); a plug of the edition's own "
+               "where the reference asks it, a source other than a LocalSource the codex area opened and a value JSON "
+               "cannot carry are refused, never converted")
+MODULES["codex_auto_resume.control.actions"] = Row(
+    "watchproxy",
+    forwards={"ActionsMixin": "control.Mixin"},
+    waits={
+        "ActionsMixin.rescan_pending": "takes the test's own judge (a callable): asked back over the pipe in a later "
+                                       "step, never decided in Python",
+        "ActionsMixin.set_project_rule": "reads the project through the test's own source (codex.LocalSource): "
+                                         "car-control reads its own; a later step hands it the source's home",
+        "ActionsMixin._*": "private helpers (`_not_checked`, `_postpone_until`, `_bound_record`, `_project_of`, "
+                           "`_ask_usage_for_all`) a test reaches into: the reference's own",
+        "_reads_usage": "a module function the window's tests read the rule of: the reference's own",
+    },
+    note=_WATCH_NOTE,
+)
+MODULES["codex_auto_resume.control.records"] = Row(
+    "watchproxy",
+    forwards={"RecordsMixin": "control.Mixin"},
+    waits={
+        "RecordsMixin._described": "a private helper a test reaches into: the reference's own",
+        "_reader": "the labels' reader the other mixins share: the reference's own",
+        "_other_homes": "the other Codex homes' reader: the reference's own",
+    },
+    note=_WATCH_NOTE,
+)
+MODULES["codex_auto_resume.control.seen"] = Row(
+    "watchproxy",
+    forwards={"SeenMixin": "control.Mixin"},
+    waits={
+        "SeenMixin._seen_file": "a private helper (with its cache on the object) a test reaches into: the reference's "
+                               "own; car-control reads the file itself at each call",
+        "SeenMixin._newest_failure": "a private helper: the reference's own",
+        "unseen_failure": "the icon's pure rule over the store's marks: the reference's own (car-control has its twin)",
+        "unseen_unconfirmed": "the icon's pure rule over the store's marks: the reference's own",
+    },
+    note=_WATCH_NOTE,
+)
+MODULES["codex_auto_resume.control.poweraction"] = Row(
+    "watchproxy",
+    forwards={"PowerActionMixin": "control.Mixin"},
+    waits={
+        "PowerActionMixin.power_options": "asks the power port (`power_port`, win/powerdown.py) a test replaces on its "
+                                          "instance: car-control's port is car-platform's, which the test cannot reach",
+        "PowerActionMixin.arm_power_action": "asks the same power port before it writes",
+        "PowerActionMixin.power_port": "the Windows port itself: the reference's",
+        "read_file": "the module function the watcher's afterwork reads with: the reference's own (the mixin's "
+                     "`read_power_action` is forwarded)",
+    },
+    note=_WATCH_NOTE,
+)
+MODULES["codex_auto_resume.control.preview"] = Row(
+    "watchproxy",
+    forwards={"PreviewMixin": "control.Mixin"},
+    waits={},
+    note=_WATCH_NOTE,
+)
+MODULES["codex_auto_resume.control.tools"] = Row(
+    "watchproxy",
+    forwards={"ToolsMixin": "control.Mixin"},
+    waits={
+        "ToolsMixin.state_access": "asks Windows who may open the state folder (win/acl.py, which a test patches)",
+        "ToolsMixin.host_app": "walks this PC's processes (win/kernel.py, which a test patches)",
+        "ToolsMixin.show_demo": "starts the demo's toasts and window: a process a test stubs in Python",
+        "LOG_LIMIT": "a constant: the reference's data",
+    },
+    note=_WATCH_NOTE,
+)

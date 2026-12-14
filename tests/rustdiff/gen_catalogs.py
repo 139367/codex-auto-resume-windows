@@ -42,6 +42,12 @@ SETUP_WORDS = ("installer.step.codex_wait", "installer.steps.codex_wait", "insta
 # reinstall over an advanced installation's kept choices, right after installer.options.advanced_help.
 SETUP_WORDS += ("installer.options.advanced_help_kept",)
 AMENDED += SETUP_WORDS
+# Seat hist76 (v0.6.27-beta.8; DECISIONS.md "Discussion #76 goes into beta.8"): History's filter row - its three "all"
+# choices, Clear filters, the last day's range and the line for a list the filters have emptied - added to every catalog
+# right after history.empty. The Dashboard alone says them; the core never does.
+HISTORY_WORDS = ("history.filter.all_conversations", "history.filter.all_kinds", "history.filter.all_outcomes",
+                 "history.filter.clear", "history.filter.day", "history.filter.none")
+AMENDED += HISTORY_WORDS
 # Seat logs76 (v0.6.27-beta.8, Discussion #76; the maintainer's "0.6.27 beta.8에 같이 넣자", 2026-12-14): a feature card's View
 # logs... button, right after the Log dialog's own words (logs.note).
 LOGS76_WORDS = ("logs.view",)
