@@ -435,6 +435,24 @@ class TheRefreshWorkflowTests(unittest.TestCase):
                      "lane standard: longest of 7 parts 28.9 min under the current table, 28.8 min under the fresh one"):
             self.assertRegex(line, pattern)
 
+    def test_the_report_written_on_windows_is_read_without_its_carriage_returns(self):
+        # measure runs on windows-latest, where the refresh's print ends each line in CR LF; write runs on ubuntu-latest,
+        # where grep's $ never matches before a CR. Until 2026-12-14 no run ever got past "names no lane's longest part".
+        self.assertIn("runs-on: windows-latest", self.source[:self.source.index("\n  write:")])
+        self.assertIn("runs-on: ubuntu-latest", self.write)
+        reads = [line.strip() for line in self.write.splitlines() if line.strip().startswith("mapfile -t lines")]
+        self.assertEqual(len(reads), 1, reads)
+        pattern = re.search(r"grep -E '([^']+)'", self.write).group(1)
+        # the CRs go before grep, and grep reads only what tr hands it (Git for Windows' grep matches $ before a CR, so
+        # a run on this PC cannot show it; only the Ubuntu runner does: the line is held exactly)
+        self.assertEqual(reads[0], """mapfile -t lines < <(tr -d '\\r' < "$refresh/report.txt" | grep -E '%s' || true)""" % pattern)
+        report = ("lane standard: longest of 7 parts 39.6 min under the current table, 34.8 min under the fresh one - enough\r\n"
+                  "lane proxy: longest of 4 parts 25.1 min under the current table, 22.4 min under the fresh one\r\n"
+                  "stale: lane proxy: x.py is dealt by 10 s and took 9 s\r\n")
+        as_ubuntu_grep_sees_it = report.split("\n")[:-1]
+        self.assertFalse([line for line in as_ubuntu_grep_sees_it if re.search(pattern, line)], "the CRs alone hide every line")
+        self.assertEqual(len([line for line in report.replace("\r", "").split("\n") if re.search(pattern, line)]), 2)
+
     def test_every_action_is_pinned_by_full_sha_and_the_checkout_keeps_no_token(self):
         uses = re.findall(r"(?m)^\s*(?:-\s*)?uses:\s*([^\s#]+)", self.source)
         self.assertEqual(len(uses), 4)
