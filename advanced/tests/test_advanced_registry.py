@@ -943,8 +943,9 @@ class StatementTests(unittest.TestCase):
 # "Issue #74: saved accounts told apart under the mask, ...", seat acctmask), and (beta.4, seat minor4) the arming question's
 # sentence for Keep it on unticked, and (beta.6, seat localproof) Diagnostics' rows of what this PC proved of each narrowed
 # feature (NARROW-TRY-DESIGN 3), and (beta.6, seat ntc) the analytics card's sentence for lifetime totals this PC's own
-# check decided (NARROW-TRY-DESIGN 2.6). They join the sets the two tests below
-# compare (tests/tag_amendments.json, decision "beta-features"); every other assertion is the tag's.
+# check decided (NARROW-TRY-DESIGN 2.6), and (beta.8, seat logs76, Discussion #76) the window anchor's last-run lines
+# (page.anchor.last.*) and the tasks power card's not-met last line (page.powertasks.last.not_met). They join the sets the two
+# tests below compare (tests/tag_amendments.json, decision "beta-features"); every other assertion is the tag's.
 BETA_PAGE_KEYS = {"page.tried.none", "page.tried.counts", "page.tried.last.worked", "page.tried.last.did_not",
                   "page.tried.last.unknown",
                   "page.diagnostics.goal_tries.title", "page.diagnostics.goal_tries.row",
@@ -955,7 +956,10 @@ BETA_PAGE_KEYS = {"page.tried.none", "page.tried.counts", "page.tried.last.worke
                   "page.confirm.keep_choice_off",
                   "page.diagnostics.local_proof.title", "page.diagnostics.local_proof.row",
                   "page.diagnostics.local_proof.none_yet", "page.diagnostics.local_proof.unreadable",
-                  "page.analytics.lifetime_checked"}
+                  "page.analytics.lifetime_checked",
+                  "page.anchor.last.fixed", "page.anchor.last.unfixed", "page.anchor.last.failed",
+                  "page.anchor.last.timed_out", "page.anchor.last.started", "page.anchor.last.tokens",
+                  "page.powertasks.last.not_met"}
 
 # The warning key a maintainer-decided beta.2 change added to every catalog: O1's words for a measurement_failed warning that
 # only expired compatibility data keeps (the maintainer's answer of 2026-11-28 to the audit's O1, seat auditleft). It joins the

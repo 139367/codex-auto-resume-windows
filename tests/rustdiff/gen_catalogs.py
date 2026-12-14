@@ -42,6 +42,10 @@ SETUP_WORDS = ("installer.step.codex_wait", "installer.steps.codex_wait", "insta
 # reinstall over an advanced installation's kept choices, right after installer.options.advanced_help.
 SETUP_WORDS += ("installer.options.advanced_help_kept",)
 AMENDED += SETUP_WORDS
+# Seat logs76 (v0.6.27-beta.8, Discussion #76; the maintainer's "0.6.27 beta.8에 같이 넣자", 2026-12-14): a feature card's View
+# logs... button, right after the Log dialog's own words (logs.note).
+LOGS76_WORDS = ("logs.view",)
+AMENDED += LOGS76_WORDS
 
 
 def apart_from_amended(name: str, wanted: bytes, tagged: bytes) -> list[str]:
