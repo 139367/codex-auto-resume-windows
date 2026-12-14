@@ -24253,3 +24253,56 @@ Facts read-only from the maintainer's home: `plans/v0627-beta6-v23-facts.md`.
   diffs' scripted worlds), and the switch's and the restart's own reads (`World::account_read` directly); a switch
   drops the kept read. No C# change. Test `car-adv/tests/v23w2_account_card.rs` (fails with the view reading Codex every
   time; five mutations each fail it); bridge43_starts, d15_account, acctmask_card, ntr_account, narrowtry_account pass.
+
+## Seat watchproxy: the watcher side of the core proxy, the catalogs and the control mixins (branch `car-v0627-watchproxy`, from `b1f2f48a1`, 2026-12-14)
+
+The core proxy (tests/rustdiff/coreproxy, CODEX_AR_COREPROXY=1 under CODEX_AR_CORE=rust; seats 3a-3d, cpint) now also
+answers two watcher-side groups from their Rust crates. The plan, today's reach and the order of what is left are
+`plans/v0627-rust/WATCHPROXY.md`. Beta.8's rule held: no shipped file changed (only car-harness and tests).
+
+* **Group 1, the catalogs (`tests/rustdiff/coreproxy/words.py`, car-harness `coreproxy_words.rs`).** `l10n`'s sixteen
+  functions (`text`, `fill`, `catalog`, `messages`, `placeholders`, `available`, `normalize`, `resolve`, `from_system`,
+  `preferred_languages`, `current`, `right_to_left`, `first_strong`, `embedded`, `offered_endonyms`, `_windows_preferred`)
+  are car-words' through `coreproxy.platform.call` family `words` (the `leaves/words.rs` cases the harness diffs already
+  hold; `l10n.windows_preferred` is the one new case: car-platform's `preferred_ui_languages`). The composed functions
+  (`from_system`, `resolve`, `current`) ask the module's own attributes the way the reference does, so a test that
+  patches `preferred_languages` or `_windows_preferred` is still read. Refused, never converted: a test's own catalogs
+  (`DIRECTORY`/`_CACHE` replaced or filled: car-words carries the product's), a value JSON cannot carry exactly.
+* **Group 2, the control mixins (`control.py`, `coreproxy_control.rs`, area `control`, op `call`).** 33 methods of
+  `ActionsMixin`, `RecordsMixin`, `SeenMixin`, `PowerActionMixin`, `PreviewMixin`, `ToolsMixin.search_logs` are
+  car-control's `Control`, built per call over the object's Paths and the settings area's world
+  (`coreproxy_settings_control.rs` `of_failure`/`of_result`, now `pub(crate)`). What the reference reads of the object
+  itself is read there and handed in: `watcher_running()` for the lists (WATCHED: a test patches it), the
+  `WakeEvent(state_dir).signal()` answer where the reference signals (WAKES; acting.rs `signals`), and a labels'
+  source as the session of the LocalSource the codex area opened (`coreproxy_codex.rs` `with_source`). A plug of the
+  test's own is refused only where the reference asks it (PLUG_ASKED: `set_thread_enabled`, `cancel_thread`,
+  `set_interruption_recovery`); test_core_ledger_watch holds the three sets to the reference's source. Waits (table.py):
+  `rescan_pending` (the test's judge), `set_project_rule`, `power_options`/`arm_power_action` (the power port a test
+  replaces), `state_access`, `host_app`, `show_demo`, the private helpers, and `control.watcher`/`codexstart`.
+* **Proof.** `ledger.py --run`, the reference lane against the Rust lane test by test: group 1's 26 files (23 rows,
+  12 new), group 2's 30 (28 rows, 10 new), then every other CORE-LEDGER row the two groups' Python reached by today's
+  reach (46 standard rows) and the 23 advanced rows: 139 rows, 3,375 held (FLOOR_ROWS 117 -> 139, FLOOR_HELD 2,708 ->
+  3,375); 107 rows name the seat. Each new difference is in `watch_ledger.py` DIFFERS with its reason, all limits of
+  the proxy (a test's own catalogs, plug or source; a Python patch of `os.replace`/`Path`/`Mutex`/`Store`/
+  `OnceWords._change` car-control never sees; a borrowed `_open`), plus test_rescan's 3 and test_wire_goldens' 1,
+  measured the same without this seat's rows and recorded because these forwards bring the files in. Mutations
+  (`ledger.py --faults`, CAR_COREPROXY_FAULT=`l10n.<function>` / `control.<method>`): 14 of the 16 l10n functions
+  and all 33 control methods killed (47 KILLS).
+* **Reach** (`rust_lanes.py --reach`, proxy on, the seat's 85 standard ledger files, Step 1 against now): tests
+  running l10n Python 968 -> 255, the control mixins' Python 406 -> 106; RUST 196 -> 268, PYTHON 313 -> 217. What
+  still runs there is table.py's waits (`set_preference`, a test's own catalogs, `rescan_pending`,
+  `arm_power_action`/`power_options`, `set_project_rule`, `show_demo`).
+* **Found and fixed on the way** (forward bugs, not product bugs): the lists called without the object's
+  `watcher_running()` showed every row `engine_unavailable`; the Dashboard's `pending` was refused for the proxied
+  LocalSource the bridge hands it; Retry now's look-now answer was not the test's.
+* **Not in the ledger, and why.** test_notice_card (3) and test_start_with_codex (8) differ the same with l10n
+  unforwarded (cpint's), so they stay out until their seat records them. `l10n._windows_preferred` and `l10n.current`
+  are not killed (no test's outcome reads this PC's languages; `current` is `resolve`'s).
+* **Car-words' one deliberate sentence.** `msg.not_installed_hint` leaves out "no Python" in every car-words catalog;
+  the Python catalogs keep it. Through the l10n forward a Python test that compares that key sees the Rust build's
+  sentence (bridge/strings.json in test_wire_goldens).
+* **For the continuation seat** (WATCHPROXY.md "Order"): group 8 (codex.chains' memory factory and compat I/O, 1,713
+  ids) next, then group 3 (the plug guard: one forward of NULL's `Guarded` lifts most of 1,463), 4, 5, 6, 7, 10, 9.
+  The pattern: a forward per module function or mixin method, the object's own reads handed in as world fields, a
+  refusal where the reference would run a test's own Python, `ledger.py --run` then `--faults`, `update_ledger`-style
+  row updates (a file the forwards change must be re-run even when it is already a row: its held count is a claim).
