@@ -545,6 +545,21 @@ impl GoalContinuation {
 }
 
 impl Code for GoalContinuation {
+    #[cfg(feature = "soak-probe")]
+    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
+        let mut found = vec![(
+            "goal_seen",
+            self.seen
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .len(),
+        )];
+        if let Some(tries) = &self.hands.world.tries {
+            found.push(("goal_tries", tries.probe_entries()));
+        }
+        found
+    }
+
     /// P16: this is the route for a conversation the running app does not hold, where its goal is paused by the usage
     /// limit; DEFER anywhere else.
     fn unloaded(&mut self, record: &Value) -> Spoke {

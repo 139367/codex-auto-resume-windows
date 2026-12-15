@@ -571,6 +571,14 @@ impl GoalTries {
         }))
     }
 
+    /// The soak probe's look: how many tries and engines' results are held.
+    #[cfg(feature = "soak-probe")]
+    pub(crate) fn probe_entries(&self) -> usize {
+        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.as_ref()
+            .map_or(0, |tries| tries.engines.len() + tries.pending.len())
+    }
+
     /// `f(tries)` over the tries read (once, the expired entries dropped), and the file written when `f` says it changed
     /// them. A write that fails marks the tries unwritable; `f`'s answer is still given.
     fn with<R>(&self, now: f64, f: impl FnOnce(&mut Tries) -> (R, bool)) -> (R, bool) {

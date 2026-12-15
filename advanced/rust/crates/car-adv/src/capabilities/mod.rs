@@ -308,6 +308,12 @@ pub trait Code {
         Ok(Said::Defer)
     }
 
+    /// The soak probe's look (seat advmem, feature `soak-probe`): how many entries each of the code's own collections holds.
+    #[cfg(feature = "soak-probe")]
+    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
+        Vec::new()
+    }
+
     // ------------------------------------------------------------------ the optional hooks (`_own`)
     /// `bind(scoped)`: its own view of the state, given once as the code is made.
     fn bind(&mut self, _binding: Binding) -> Option<Result<(), Raised>> {

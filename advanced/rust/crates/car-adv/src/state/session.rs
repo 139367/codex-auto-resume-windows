@@ -461,6 +461,16 @@ impl AdvancedState {
         (self.clock)()
     }
 
+    /// The soak probe's look: the bytes this state's own connection holds in its page cache; 0 where it is not open or a
+    /// transaction has it now.
+    #[cfg(feature = "soak-probe")]
+    pub(crate) fn probe_cache(&self) -> usize {
+        let held = self.connection.try_lock();
+        held.ok()
+            .and_then(|held| held.as_ref().and_then(car_store::memprobe::cache_used))
+            .map_or(0, |bytes| bytes.max(0) as usize)
+    }
+
     // ---------------------------------------------------------------- the one claim
     /// `attach(connection)`: this file attached to `connection` - core's, inside its one claim - as ATTACHED, once
     /// per connection. The file is opened and checked on its own connection first, so a file that would be refused

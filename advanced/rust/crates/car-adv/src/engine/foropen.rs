@@ -176,6 +176,17 @@ impl QueueForOpen {
 }
 
 impl Code for QueueForOpen {
+    #[cfg(feature = "soak-probe")]
+    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
+        vec![(
+            "for_open_noted",
+            self.noted
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .len(),
+        )]
+    }
+
     fn bind(&mut self, binding: Binding) -> Option<Result<(), Raised>> {
         self.binding = Some(binding);
         Some(Ok(()))

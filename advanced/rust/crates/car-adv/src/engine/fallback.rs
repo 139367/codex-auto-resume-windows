@@ -107,6 +107,20 @@ impl ModelFallback {
 }
 
 impl Code for ModelFallback {
+    #[cfg(feature = "soak-probe")]
+    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
+        vec![
+            ("fallback_routes", self.routes.len()),
+            (
+                "fallback_tried",
+                self.tried
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .len(),
+            ),
+        ]
+    }
+
     fn bind(&mut self, binding: Binding) -> Option<Result<(), Raised>> {
         self.binding = Some(binding);
         Some(Ok(()))
