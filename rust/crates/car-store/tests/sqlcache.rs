@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use car_machine::json::Value;
-use car_store::session::{BUSY_TIMEOUT, CACHE_SIZE_KIB, Links, connect};
+use car_store::session::{BUSY_TIMEOUT, CACHE_SIZE_KIB, Links, cap_page_cache, connect};
 use car_store::{Options, Store};
 use rusqlite::{Connection, OpenFlags, ffi};
 
@@ -177,22 +177,18 @@ fn a_state_well_past_a_megabyte_read_whole_holds_a_small_multiple_of_the_cap() {
     );
 }
 
-/// What a reader saw while a writer held a transaction open: the count at each look, or the error's text.
-type Looks = Vec<Result<i64, String>>;
-
 fn count(connection: &Connection) -> Result<i64, String> {
     connection
         .query_row("SELECT COUNT(*) FROM big", [], |row| row.get(0))
         .map_err(|error| error.to_string())
 }
 
-/// A writer holds one transaction that adds `rows` rows (a page each), 10 rows after another; a reader on a second
-/// connection (no wait on a lock) counts after every 10 and after the commit. Returns (the looks while the
-/// transaction was open, the look after the commit, the writer's own count).
-fn one_transaction(
-    open: &dyn Fn(&Path) -> Connection,
-    rows: usize,
-) -> (Looks, Result<i64, String>, i64) {
+/// What a second connection (no wait on a lock) sees of one write transaction of `rows` rows (a page each) on the first:
+/// (its count at the end of the transaction, its count after the commit, the writer's own count, the pages the writer's
+/// cache holds after the commit).
+type Seen = (Result<i64, String>, Result<i64, String>, i64, i64);
+
+fn one_transaction(open: &dyn Fn(&Path) -> Connection, rows: usize) -> Seen {
     let folder = Folder::new("two");
     let writer = open(&folder.file());
     writer
@@ -208,94 +204,112 @@ fn one_transaction(
     }
     let reader = open(&folder.file());
     reader.busy_timeout(Duration::from_millis(0)).unwrap();
-    let mut looks = vec![count(&reader)];
-    writer.execute_batch("BEGIN IMMEDIATE").unwrap();
-    let mut insert = writer
-        .prepare("INSERT INTO big (body) VALUES (?1)")
-        .unwrap();
-    for done in 0..rows {
-        insert.execute([vec![2u8; 3000]]).unwrap();
-        if done % 10 == 9 {
-            looks.push(count(&reader));
-        }
-    }
-    drop(insert);
-    writer.execute_batch("COMMIT").unwrap();
-    (looks, count(&reader), count(&writer).unwrap())
-}
-
-#[test]
-fn a_transaction_inside_the_cache_gives_the_other_connection_what_it_gave_before() {
-    // 30 pages of rows and a few more for the tree: well inside 64 pages.
-    let capped = one_transaction(&|path| connect(path).unwrap(), 30);
-    let python = one_transaction(&python_way, 30);
-    assert_eq!(
-        capped, python,
-        "the reader's looks, the commit and the count"
-    );
-    assert_eq!(capped.0, vec![Ok(10); 4], "the old rows until the commit");
-    assert_eq!(capped.1, Ok(40));
-    assert_eq!(capped.2, 40);
-}
-
-#[test]
-fn a_transaction_past_the_cache_commits_the_same_rows_and_a_reader_is_never_given_a_wrong_one() {
-    let capped = one_transaction(&|path| connect(path).unwrap(), 400);
-    let python = one_transaction(&python_way, 400);
-    // The writer's rows and the committed state are the same, and a read is the old rows or a refusal, never a half.
-    assert_eq!((&capped.1, capped.2), (&python.1, python.2));
-    assert_eq!((&capped.1, capped.2), (&Ok(410), 410));
-    assert_eq!(
-        python.0,
-        vec![Ok(10); 41],
-        "a default cache never writes before the commit"
-    );
-    for look in &capped.0 {
-        assert!(
-            matches!(look, Ok(10)) || look == &Err("database is locked".to_string()),
-            "a look at {look:?}"
-        );
-    }
-    // The one difference, held so it is known: once the transaction has more dirty pages than the cache, SQLite writes
-    // them out and takes its exclusive lock early, and a reader is refused until the commit (the product's reader
-    // waits its busy timeout, ten seconds, instead of failing at once).
-    assert_eq!(capped.0[..3], [Ok(10), Ok(10), Ok(10)], "inside the cache");
-    assert!(
-        capped.0[10..].iter().all(|look| look.is_err()),
-        "after the cache is spent: {:?}",
-        capped.0
-    );
-}
-
-#[test]
-fn a_reader_that_waits_out_a_large_transaction_reads_its_committed_rows() {
-    let folder = Folder::new("wait");
-    let writer = connect(&folder.file()).unwrap();
-    fill(&writer, 1);
-    let rows = read_whole(&writer).0;
-    let reader = connect(&folder.file()).unwrap();
-    assert_eq!(count(&reader), Ok(rows));
     writer.execute_batch("BEGIN IMMEDIATE").unwrap();
     {
         let mut insert = writer
             .prepare("INSERT INTO big (body) VALUES (?1)")
             .unwrap();
-        for _ in 0..400 {
-            insert.execute([vec![9u8; 3000]]).unwrap();
+        for _ in 0..rows {
+            insert.execute([vec![2u8; 3000]]).unwrap();
         }
     }
-    let begun = std::time::Instant::now();
-    let reading = std::thread::spawn(move || (count(&reader), begun.elapsed()));
-    std::thread::sleep(Duration::from_millis(300));
+    let during = count(&reader);
     writer.execute_batch("COMMIT").unwrap();
-    let (answer, waited) = reading.join().unwrap();
-    assert_eq!(
-        answer,
-        Ok(rows + 400),
-        "no error, and the rows of the commit"
+    (
+        during,
+        count(&reader),
+        count(&writer).unwrap(),
+        cache_used(&writer),
+    )
+}
+
+/// The sizes that matter: inside the cap (under 64 pages), between the cap and the default's spill point, page by page
+/// around that point (433 pages on SQLite 3.54.1), and well past it.
+fn sizes() -> Vec<usize> {
+    let mut sizes = vec![1, 10, 30, 60, 63, 64, 65, 70, 100, 200, 300, 400, 420];
+    sizes.extend(425..=442);
+    sizes.extend([450, 480, 600, 900]);
+    sizes
+}
+
+#[test]
+fn a_transaction_of_any_size_gives_the_other_connection_what_it_gives_beside_the_default_cache() {
+    let mut locked_from = None;
+    for rows in sizes() {
+        let capped = one_transaction(&|path| connect(path).unwrap(), rows);
+        let python = one_transaction(&python_way, rows);
+        assert_eq!(
+            (&capped.0, &capped.1, capped.2),
+            (&python.0, &python.1, python.2),
+            "a transaction of {rows} rows: the reader's look at its end, after the commit, and the writer's count"
+        );
+        // Every row is there after the commit, and a read during the transaction is the old rows or a refusal.
+        assert_eq!(
+            (&capped.1, capped.2),
+            (&Ok(10 + rows as i64), 10 + rows as i64)
+        );
+        match &capped.0 {
+            Ok(10) => assert!(
+                locked_from.is_none(),
+                "{rows} rows read again after a refusal"
+            ),
+            Err(text) => {
+                assert_eq!(text, "database is locked");
+                locked_from.get_or_insert(rows);
+            }
+            other => panic!("{rows} rows: a reader saw {other:?}"),
+        }
+    }
+    // The boundary is found and is the default's (433 pages), not the cap's (64): the sweep crossed it.
+    let from = locked_from.expect("a transaction past the spill point locks the reader out");
+    assert!((425..=442).contains(&from), "locked from {from} rows");
+}
+
+#[test]
+fn the_cache_a_large_transaction_left_is_given_back_after_its_commit() {
+    let cap = CACHE_SIZE_KIB * 1024;
+    let capped = one_transaction(&|path| connect(path).unwrap(), 900);
+    let python = one_transaction(&python_way, 900);
+    assert!(
+        capped.3 <= 2 * cap,
+        "after the commit the capped cache holds {} bytes against a cap of {cap}",
+        capped.3
     );
     assert!(
-        waited >= Duration::from_millis(250),
-        "it waited for the commit: {waited:?}"
+        python.3 > 4 * capped.3,
+        "the default cache holds {} after the same commit",
+        python.3
     );
+}
+
+#[test]
+fn an_attached_file_is_capped_by_its_schema_name() {
+    let folder = Folder::new("attached");
+    let connection = python_way(&folder.file());
+    let other = folder.0.join("advanced.sqlite");
+    connection
+        .execute(
+            "ATTACH DATABASE ?1 AS \"adv\"",
+            [other.to_string_lossy().as_ref()],
+        )
+        .unwrap();
+    let size = |schema: &str| -> i64 {
+        connection
+            .query_row(&format!("PRAGMA \"{schema}\".cache_size"), [], |row| {
+                row.get(0)
+            })
+            .unwrap()
+    };
+    assert_eq!(
+        (size("main"), size("adv")),
+        (DEFAULT_CACHE_SIZE, DEFAULT_CACHE_SIZE)
+    );
+    cap_page_cache(&connection, "adv").unwrap();
+    assert_eq!(
+        (size("main"), size("adv")),
+        (DEFAULT_CACHE_SIZE, -256),
+        "only the one it was told"
+    );
+    cap_page_cache(&connection, "main").unwrap();
+    assert_eq!(size("main"), -256);
 }
