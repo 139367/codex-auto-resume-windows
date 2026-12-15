@@ -110,7 +110,7 @@
       "passed": true,
       "worst": 0
     },
-    "window": "70862afa42cd2804de3d45d04d83fd0e3fda6bb42478955752392ec4280e8fb8"
+    "window": "294e11f8498867d23c70626df17ad952c3ac84a31ed17b3a95fd06db4dd4a731"
   },
   "images": {
     "assets/logo-motion-dark.png": {
@@ -164,7 +164,7 @@
       "size": "776x578"
     },
     "docs/images/readme-motion-ko.png": {
-      "bytes": 9509550,
+      "bytes": 9509546,
       "frames": 1908,
       "ms": 47597,
       "scenes": {
@@ -183,17 +183,17 @@
         "S2a": 396910,
         "S2b": 879728,
         "S2c": 1627677,
-        "S5": 222471,
+        "S5": 222467,
         "S6": 211726,
         "S7": 247579,
         "S8": 205643,
         "S9": 1269765
       },
-      "sha256": "eb43bd4111df92883e00d18d07333bbdb1d5cc4f419d4a61d524574d5f93af2c",
+      "sha256": "c1716741640da5649249c3277ab47bda72635941d92da5be52f2e09d816e0979",
       "size": "1500x927"
     },
     "docs/images/readme-motion.png": {
-      "bytes": 9686649,
+      "bytes": 9686662,
       "frames": 1913,
       "ms": 47817,
       "scenes": {
@@ -212,13 +212,13 @@
         "S2a": 393760,
         "S2b": 901913,
         "S2c": 1660807,
-        "S5": 241875,
+        "S5": 241888,
         "S6": 235508,
         "S7": 284762,
         "S8": 227228,
         "S9": 1221303
       },
-      "sha256": "948543e88847b614cb7c5801d1052853ba35ff80ad3ef44422b61e06965d28b6",
+      "sha256": "33cb9ed7ad68639828e147f025bc2838e4dac4fb031051f07bcce4e573fe45d0",
       "size": "1500x927"
     },
     "docs/images/tray-popup-motion-ko.png": {
@@ -259,13 +259,13 @@
     }
   },
   "inputs": {
-    "<motion:card-en>": "f21b2bea6fa970ff18f5f311adcff9f3b7d371b593b4d6df8d267fb37f8c1049",
-    "<motion:card-ko>": "67d083404f4d90ed52e3876413ae85eff7675fdad60bc178977d83ea4698fb4d",
+    "<motion:card-en>": "afd3deb11103f7b68e4467fcc4698efc9de53f3e68877574a7fe5be79cfcde3c",
+    "<motion:card-ko>": "7f0e19b2fe67ef33699661f745e3f23a98cb26c586e074c911f8cb322a64e554",
     "<motion:logo-dark>": "73b58c2fc727180a069201c63d248f67a4e07832a224e1462de7462db9517376",
     "<motion:logo-light>": "038c028702f5f4f9ed0937721a8213d022d050967ce58bac0c81df0c20a669e4",
-    "<motion:popup-en>": "7e03b6a4656681a516662d99dd1c0ad767c791716f5642b06eef169b27b567b6",
-    "<motion:popup-ko>": "b5420139670e8209260367338af92bbdd7a4b47abcc41769a6490ef0b6720aba",
-    "<motion:readme-en>": "c830909882243de44fe113189d57b8bf706f2f9835cbab89f6bb1d18413423b0",
-    "<motion:readme-ko>": "7e484b51a569f2d2013839a8b7075889783e0bacfcd64219e82c5d0f02206229"
+    "<motion:popup-en>": "2361fce009519f92267a205aff71829baf680e3bbcb90e3f887e049ba53d665f",
+    "<motion:popup-ko>": "9a9aec7ca8e3df10dd5b13e52e90f4b5ca9329a528d573ce5dcaa4f6e3794ca6",
+    "<motion:readme-en>": "70f86bbfe6c093f99f418af076208cd2a042e69b8fc73834fac3c0a1a1d1c0ce",
+    "<motion:readme-ko>": "05884b44a5f592c24b6c76db1208d7eae2e1060b56e49d51268a607f385d4da4"
   }
 }

@@ -110,7 +110,7 @@
       "passed": true,
       "worst": 0
     },
-    "window": "70862afa42cd2804de3d45d04d83fd0e3fda6bb42478955752392ec4280e8fb8"
+    "window": "294e11f8498867d23c70626df17ad952c3ac84a31ed17b3a95fd06db4dd4a731"
   },
   "images": {
     "docs/images/advanced-page-after-ko.png": {
@@ -179,26 +179,26 @@
     }
   },
   "inputs": {
-    "<advanced shot:P1-after:en>": "630327b30e70588177ad1c21ea994841cfdcbb32d1b8e21f4c235a5a3ce5f44e",
-    "<advanced shot:P1-after:ko>": "331672c870d1db851f8692785775a959001ac56095db693e7f37e94dc9720bba",
-    "<advanced shot:P1-before:en>": "abba700c4cd0d8299158b488c60f51689cca4b663f3deb61bc9d95725281c025",
-    "<advanced shot:P1-before:ko>": "08d9a557f7851d1538780b9e1c06b4a96138fccd7565ce45dc12e893cce31c95",
-    "<advanced shot:P4-after:en>": "da4b5f0e1793057ebe665cb2f93d839516ea8a2611e4286682de7bc9801dc98a",
-    "<advanced shot:P4-after:ko>": "43967617db4d0283fa4dc0f81deceb9d1d9aade7af519c3f7ea723f83d569ddf",
-    "<advanced shot:P4-before:en>": "0ace3ea1fe5f92236ce4660f855f384a3393762d9a7d0a325a5fc27d8d7f6f12",
-    "<advanced shot:P4-before:ko>": "53026d89dba4133c18c00e969dffcfc26e096301f4aca87e5603db6df97f7413",
-    "<advanced shot:P5:en>": "a3b575b7ae6278e21438bef079107c0353adda5ded49dc6e955b4b61854be63b",
-    "<advanced shot:P5:ko>": "c0151830a082babd3e5706a045daacfbd9997d711f2e07bf5b6c9cd5f41dd56b",
-    "<advanced shot:P7-after:en>": "f6ce931ae40daf52d860e238c6fde1cf74554cc40c21dba4aa6b494befd49d5e",
-    "<advanced shot:P7-after:ko>": "38d174ad708d13b243af6f6f8f7e9b72cc9d46f5ffb07ee841b38ad1278a6cc4",
-    "<advanced shot:P7-before:en>": "20e03031dad75676cf15d4ea1a94c3c33dd8eb8f27a2b487887ef4cc3b941fe0",
-    "<advanced shot:P7-before:ko>": "8a81829db905b073aba422fbe1f210c18e61c442e914c853a6a67dcadf20a7f8",
-    "<advanced shot:P8:en>": "9f610e023fdc9be434508f31ef9061e2ab7a1119cb5b3fa043b251d33c921cbc",
-    "<advanced shot:P8:ko>": "3ebf3fe52825c0799d06b5319edeabd3a364752df2a3a3fc2e5dd279a51e6262"
+    "<advanced shot:P1-after:en>": "2ac31112d2ac62a43a70bb7e78fc72ced71e921274739769539b26dbdf16bab9",
+    "<advanced shot:P1-after:ko>": "43772f4c36049845ca44e7e9d93c5aa495b96c42d1b502b6a9b61a160e8aaa1e",
+    "<advanced shot:P1-before:en>": "d48a0a88700c855af37c8cee0c8d74a1e89f4d6e88ab72aa2f8080183bf14007",
+    "<advanced shot:P1-before:ko>": "5427767c52c5ad8f477561a3516cf25ada3948f1f7e872ad0f7ac71b891ca7c5",
+    "<advanced shot:P4-after:en>": "0cb79d111529700107ab3c3178664a862eba5c7710153b5a469577175761bb45",
+    "<advanced shot:P4-after:ko>": "dc81aa270aa34e7a7d592af08d07d61cd9fc31e7fc34c7d714bc65debc170cb4",
+    "<advanced shot:P4-before:en>": "26e17837adf8d4203910bab83828975325c12d5055a80e2644227b767e1c66cd",
+    "<advanced shot:P4-before:ko>": "b9c55ea2ac73009d27919bafac9f90c56bf791e618d2e85195fa9627ef1f7ae9",
+    "<advanced shot:P5:en>": "c968099c733b665da7d9c6bafbf0c608be17cc112c4d6cd73a2c6f21eb649057",
+    "<advanced shot:P5:ko>": "84bf19e2b40364dd34984b699a4a0e09b77ef29fbf796a017d54b713520977f1",
+    "<advanced shot:P7-after:en>": "7d6b1a8d2ad97342d2b712d60af5e40f38aa26d492a3a4b30e307d25003a7de1",
+    "<advanced shot:P7-after:ko>": "a49eb45203dfc51ec1352e41c860b68054eecd906ed01dfc955ff4e6cf222db3",
+    "<advanced shot:P7-before:en>": "0ec2029b11df3a9926ce37e83dc40e949bfe64c657907b3b6bfa2adf88554253",
+    "<advanced shot:P7-before:ko>": "e1ca9bffb30f30efff8bb983bb6f73471ed6ef20fa40ab7c9dc5d8509d50c99f",
+    "<advanced shot:P8:en>": "a1963ae326abfc450293930c0785c14ce9500974df525539ea172af5d6f03d27",
+    "<advanced shot:P8:ko>": "c946ebaa2a46a5aeb510801d6698c0d41648e174e4b7b2209d4d06af4eb06987"
   },
   "parts": {
     "<advanced shot:P1-after:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "204ac982851f82cf",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "9f70a143a550a17f",
@@ -317,7 +317,7 @@
       "99 advanced-statement": "8d2d3e654db9d476"
     },
     "<advanced shot:P1-after:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "ea83b80477987986",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "9f70a143a550a17f",
@@ -436,7 +436,7 @@
       "99 advanced-statement": "2ce21f1b09a8c0f8"
     },
     "<advanced shot:P1-before:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "2aa99e658a997963",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "ab95b6621091c0f1",
@@ -450,7 +450,7 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P1-before:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "2aa99e658a997963",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "ab95b6621091c0f1",
@@ -464,7 +464,7 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P4-after:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "204ac982851f82cf",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "9f70a143a550a17f",
@@ -583,7 +583,7 @@
       "99 advanced-statement": "8d2d3e654db9d476"
     },
     "<advanced shot:P4-after:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "ea83b80477987986",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "9f70a143a550a17f",
@@ -702,7 +702,7 @@
       "99 advanced-statement": "2ce21f1b09a8c0f8"
     },
     "<advanced shot:P4-before:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "2aa99e658a997963",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "ab95b6621091c0f1",
@@ -716,7 +716,7 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P4-before:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "2aa99e658a997963",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "ab95b6621091c0f1",
@@ -730,7 +730,7 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P5:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "204ac982851f82cf",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "9f70a143a550a17f",
@@ -849,7 +849,7 @@
       "99 advanced-statement": "8d2d3e654db9d476"
     },
     "<advanced shot:P5:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "ea83b80477987986",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "9f70a143a550a17f",
@@ -968,7 +968,7 @@
       "99 advanced-statement": "2ce21f1b09a8c0f8"
     },
     "<advanced shot:P7-after:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "204ac982851f82cf",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "a4809e310a76618f",
@@ -1083,7 +1083,7 @@
       "99 advanced-statement": "8d2d3e654db9d476"
     },
     "<advanced shot:P7-after:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "ea83b80477987986",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "a4809e310a76618f",
@@ -1198,7 +1198,7 @@
       "99 advanced-statement": "2ce21f1b09a8c0f8"
     },
     "<advanced shot:P7-before:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "2aa99e658a997963",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "ab95b6621091c0f1",
@@ -1212,7 +1212,7 @@
       "11 preview-continuation": "2ff79f4373bb1e4f"
     },
     "<advanced shot:P7-before:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "2aa99e658a997963",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "ab95b6621091c0f1",
@@ -1226,7 +1226,7 @@
       "11 preview-continuation": "f44e8192af186533"
     },
     "<advanced shot:P8:en>": {
-      "00 strings": "7b9563a06f29a66d",
+      "00 strings": "6d8f3b129866cba6",
       "01 describe": "204ac982851f82cf",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "a4809e310a76618f",
@@ -1341,7 +1341,7 @@
       "99 advanced-statement": "8d2d3e654db9d476"
     },
     "<advanced shot:P8:ko>": {
-      "00 strings": "25b7d402409386c4",
+      "00 strings": "ce61d41dd553d4c1",
       "01 describe": "ea83b80477987986",
       "02 settings": "2ad1e1e4f4e97251",
       "03 status": "a4809e310a76618f",
