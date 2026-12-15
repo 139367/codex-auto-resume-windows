@@ -1022,8 +1022,9 @@ class Soak:
         tools = base / "tools"
         tools.mkdir()
         src = None
-        if options.reference and self.edition == "advanced":
-            src = soak_advanced.reference_tree(options.reference, base / "reference")
+        if self.edition == "advanced":
+            if options.engine == "python":
+                src = soak_advanced.reference_tree(options.reference, base / "reference")
         elif options.reference:
             import released
             src = released.package(options.reference)
