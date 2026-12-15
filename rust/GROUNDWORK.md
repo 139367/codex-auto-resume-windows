@@ -24681,32 +24681,37 @@ named ceiling, and the one ceiling above the standard edition's - the attached a
 
 The one layer of the watcher's memory that still climbed (memfix2b, layer 2) was the state connection's SQLite page
 cache, which grows with `state.sqlite` up to SQLite's default `cache_size` of -2000 (2 MiB). The maintainer approved
-capping it.
+capping it (DECISIONS.md "The state database's page cache is capped at 256 KiB").
 
-* **What.** `car_store::session::connect` sets `PRAGMA cache_size = -256` (KiB, per connection, never written to the file)
-  after the busy timeout; the constant is `session::CACHE_SIZE_KIB` with its reason. Nothing else changed: no other
-  PRAGMA, no `shrink_memory` (diagB: no effect), no new dependency, no unsafe in the product. Codex's own databases
-  (`car-codex/src/sql.rs`) and Python's `src/` are as they were. `connect` is also what the downgrade, the legacy import,
-  the harness bridge's reads and **the advanced edition's `advanced.sqlite`** (`car-adv/src/state/session.rs`
-  `open_connection`) open through, so all of them hold the cap; the maintainer wanted advanced capped too.
-  An ATTACHed file (the plug ledger) keeps SQLite's default for its own cache: `cache_size` is per database.
+* **What.** `car_store::session::cap_page_cache(connection, schema)` sets `PRAGMA <schema>.cache_size=-256` (KiB, per
+  connection, never written to the file) and `cache_spill=-1791`; `connect` calls it for `main`. The constants are
+  `CACHE_SIZE_KIB` and `CACHE_SPILL_KIB`, each with its reason. No `shrink_memory` (diagB: no effect), no new dependency,
+  no unsafe in the product. Codex's own databases (`car-codex/src/sql.rs`) and Python's `src/` are as they were.
+  `connect` is also what the downgrade, the legacy import, the harness bridge's reads and **the advanced edition's
+  `advanced.sqlite`** (`car-adv/src/state/session.rs` `open_connection`) open through, so all of them hold the cap.
+  **For seat advmem:** an ATTACHed file has a cache of its own, so the advanced state attached to core's connection
+  calls `cap_page_cache(connection, "<the attach name>")` after the ATTACH (the pragma runs through SQLite's
+  authorizer: ledger.rs's allowed PRAGMA names must let `cache_size` and `cache_spill` through for that schema).
+* **Why the spill setting.** SQLite writes a write transaction's dirty pages out early once the cache is over its spill
+  threshold, and writing them takes the exclusive lock before the commit, so every other connection's read is refused
+  ("database is locked", or a wait of the ten-second busy timeout in the product) until the commit. With the cap alone
+  that began at 53 pages of a transaction, where v0.6.26's default cache begins at 433 (measured on the bundled SQLite
+  3.54.1, a reader on a second connection, the first row whose insert makes it fail). 90 % of 2000 KiB is 1800, but
+  SQLite counts a page with its header overhead: -1800 lands two pages late (435), and -1790 to -1793 land on 433.
+  The value is -1791 and the memory is unaffected: the cache is 256 KiB once the transaction is over (a large
+  transaction's own dirty pages are held in either case; measured after a 900-row commit 270 KB against 2.1 MB).
+  No difference in locking is left, to the page.
 * **Numbers (measured before this seat, on a copy of the soak's scratch database).** -256 against -2000: the same at
   0.7 MB (175 recoveries), +3 ms on a whole-table read at 1,750 recoveries, +7 ms at 8,750.
-* **One behaviour is not the reference's, and is held, not hidden.** A write transaction that dirties more pages than
-  the cache holds (64 pages of 4 KiB) writes them out before its commit, which in SQLite's rollback-journal mode takes
-  the exclusive lock early: another connection's read is refused ("database is locked") until the commit, where before
-  it read the old rows (the product's readers wait their ten-second busy timeout instead, then read the committed
-  rows; nobody ever reads a half). Rows, errors of every transaction inside the cache, and the file are the same. The
-  state's writes are a few pages each (the journal prunes per record), so this is a migration, a long-downtime prune or
-  an import, not a steady-state event.
 * **The reference diff.** `tests/rustdiff/diffs_store.py` `ConnectionDiff.test_pragmas` compares `cache_size` with
-  Python's, and now reads -256 against -2000. It is not weakened: it needs an `intended.json` entry (family
-  `diffs_store`, test `ConnectionDiff.test_pragmas`, case `pragmas`) resting on the maintainer's word in DECISIONS.md or
-  AUDIT-v0628.md, both of which live in the main session's plans folder.
-* **Tests.** `rust/crates/car-store/tests/sqlcache.rs`: (a) the store opened the product's way, and `connect`, report
-  -256 where Python's way reports -2000, and the next connection to the file does not inherit it; (b) a 3 MB state read
-  whole holds at most twice the cap where Python's connection holds over four times as much (SQLite's
-  `SQLITE_DBSTATUS_CACHE_USED`, read in the test: no soak-probe feature needed); (c) a transaction inside the cache
-  gives a second connection exactly what Python's cache gave, a transaction past it commits the same rows with the
-  reader only ever seeing the old rows or "database is locked" (the difference above, pinned), and a reader that waits
-  reads the committed rows. Advanced: `car-adv` `state::session::tests::the_advanced_state_connection_reports_the_capped_cache`.
+  Python's and reads -2000 against -256: the intended difference `sqlcache-state-page-cache` of intended.json (case
+  "pragmas"), resting on DECISIONS.md. Nothing else in the store families differs.
+* **Tests.** `rust/crates/car-store/tests/sqlcache.rs`: the store opened the product's way, and `connect`, report -256
+  where Python's way reports -2000, and the next connection does not inherit it; a 3 MB state read whole holds at most
+  twice the cap where Python's connection holds over four times as much (SQLite's `SQLITE_DBSTATUS_CACHE_USED`, read
+  in the test: no soak-probe feature); a sweep of write-transaction sizes (under 64 pages, 64 to 440, every size from 425
+  to 442 around the 433, and far past) gives a second connection exactly what it gets beside a default-cache connection
+  (the same refusal from the same row, the same rows after the commit); after a 900-row commit the capped cache holds
+  little and the default's still holds its 2 MB; an attached file is capped by its schema name alone. Mutations red:
+  no `cache_spill`, -1800, -1500, -2000, the cap on the wrong schema. Advanced: `car-adv`
+  `state::session::tests::the_advanced_state_connection_reports_the_capped_cache`.

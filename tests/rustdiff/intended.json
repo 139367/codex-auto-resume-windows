@@ -885368,5 +885368,65 @@
    }
   },
   "summary": "A stream that carries a whole catalog carries the word of a feature card's View logs... button (logs.view, seat logs76, Discussion #76), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py LOGS76), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "sqlcache-state-page-cache",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "The state database's page cache is capped at 256 KiB (the maintainer, 2026-12-15 ~17:50 KST)"
+  },
+  "family": "diffs_store",
+  "test": "ConnectionDiff.test_pragmas",
+  "cases": {
+   "pragmas": {
+    "reference": {
+     "migrated_from": null,
+     "open": null,
+     "results": [
+      1,
+      2,
+      0,
+      "delete",
+      10000,
+      "normal",
+      0,
+      -2000,
+      0,
+      0,
+      0,
+      1,
+      1128334597,
+      5,
+      4096,
+      0,
+      "UTF-8"
+     ]
+    },
+    "rust": {
+     "migrated_from": null,
+     "open": null,
+     "results": [
+      1,
+      2,
+      0,
+      "delete",
+      10000,
+      "normal",
+      0,
+      -256,
+      0,
+      0,
+      0,
+      1,
+      1128334597,
+      5,
+      4096,
+      0,
+      "UTF-8"
+     ]
+    }
+   }
+  },
+  "summary": "The state database connection's page cache is capped at 256 KiB (PRAGMA cache_size -256) where v0.6.26's has SQLite's default of -2000; nothing a person sees changes, only the memory the watcher holds."
  }
 ]
