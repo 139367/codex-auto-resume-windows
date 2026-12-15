@@ -742,14 +742,9 @@ impl States {
     }
 }
 
-static LEAKED: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<&'static str>>> =
-    std::sync::LazyLock::new(Default::default);
-
-/// The soak probe's look: how many ids `leak` keeps.
-#[cfg(feature = "soak-probe")]
-pub(crate) fn probe_leaked() -> usize {
-    LEAKED.lock().map_or(0, |kept| kept.len())
-}
+pub(crate) static LEAKED: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashSet<&'static str>>,
+> = std::sync::LazyLock::new(Default::default);
 
 /// `object` takes `&'static str` keys; ids are the registry's own few dozen words, leaked once each.
 fn leak(word: &str) -> &'static str {
@@ -805,7 +800,7 @@ pub struct Arming<'a> {
     measured_fn: Option<MeasuredFn>,
     clock: ClockFn,
     why: RefCell<Vec<(String, String)>>,
-    owed: RefCell<BTreeMap<String, (f64, Option<f64>)>>,
+    pub(crate) owed: RefCell<BTreeMap<String, (f64, Option<f64>)>>,
 }
 
 impl<'a> Arming<'a> {
@@ -1284,12 +1279,6 @@ impl<'a> Arming<'a> {
             }
         }
         Some(found)
-    }
-
-    /// The soak probe's look: how many sends found unknown are still to be settled.
-    #[cfg(feature = "soak-probe")]
-    pub(crate) fn probe_owed(&self) -> usize {
-        self.owed.borrow().len()
     }
 
     /// `_settle(core_view)`: turn off every capability that is on and paid for the very send core told this plug went into

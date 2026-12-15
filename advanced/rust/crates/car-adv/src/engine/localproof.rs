@@ -738,7 +738,7 @@ pub fn peek(file: &dyn ProofFile) -> Option<Proofs> {
 /// restarts (the memory may be ahead of the file: nothing it opened may be trusted).
 pub struct LocalProof {
     file: Box<dyn ProofFile>,
-    held: Mutex<Option<Proofs>>,
+    pub(crate) held: Mutex<Option<Proofs>>,
     broken: AtomicBool,
     refused: AtomicBool,
 }
@@ -777,14 +777,6 @@ impl LocalProof {
                 .entry(path)
                 .or_insert_with(|| Arc::new(LocalProof::real(paths))),
         )
-    }
-
-    /// The soak probe's look: how many records and attempts in flight are held.
-    #[cfg(feature = "soak-probe")]
-    pub(crate) fn probe_entries(&self) -> usize {
-        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        held.as_ref()
-            .map_or(0, |proofs| proofs.records.len() + proofs.pending.len())
     }
 
     /// `f(proofs)` over the evidence read (once; the earlier process's attempts and the expired ones ended), and the file

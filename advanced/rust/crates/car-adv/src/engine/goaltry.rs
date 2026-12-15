@@ -549,7 +549,7 @@ pub fn load(file: &dyn TriesFile) -> Option<Tries> {
 /// as v0.6.26's store never resets a state file it cannot read; P5 then defers, v0.6.26's ordinary continuation.
 pub struct GoalTries {
     file: Box<dyn TriesFile>,
-    held: Mutex<Option<Tries>>,
+    pub(crate) held: Mutex<Option<Tries>>,
     broken: std::sync::atomic::AtomicBool,
     refused: std::sync::atomic::AtomicBool,
 }
@@ -569,14 +569,6 @@ impl GoalTries {
         GoalTries::new(Box::new(RealFile {
             paths: paths.clone(),
         }))
-    }
-
-    /// The soak probe's look: how many tries and engines' results are held.
-    #[cfg(feature = "soak-probe")]
-    pub(crate) fn probe_entries(&self) -> usize {
-        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        held.as_ref()
-            .map_or(0, |tries| tries.engines.len() + tries.pending.len())
     }
 
     /// `f(tries)` over the tries read (once, the expired entries dropped), and the file written when `f` says it changed

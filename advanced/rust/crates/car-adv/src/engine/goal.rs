@@ -228,7 +228,7 @@ fn set_params(thread_id: &str) -> Value {
 /// What the route and the channel do (`resume`, `send`), over the code's seams.
 #[derive(Clone)]
 pub struct GoalHands {
-    world: GoalWorld,
+    pub(crate) world: GoalWorld,
 }
 
 impl GoalHands {
@@ -474,8 +474,8 @@ impl Channel for GoalChannel {
 /// `GoalContinuation(paths, session=None, home=None, view=None, measured=None, clock=time.time)`.
 pub struct GoalContinuation {
     pub paths: Paths,
-    hands: GoalHands,
-    seen: Arc<Mutex<BTreeMap<String, f64>>>,
+    pub(crate) hands: GoalHands,
+    pub(crate) seen: Arc<Mutex<BTreeMap<String, f64>>>,
 }
 
 impl GoalContinuation {
@@ -545,21 +545,6 @@ impl GoalContinuation {
 }
 
 impl Code for GoalContinuation {
-    #[cfg(feature = "soak-probe")]
-    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
-        let mut found = vec![(
-            "goal_seen",
-            self.seen
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .len(),
-        )];
-        if let Some(tries) = &self.hands.world.tries {
-            found.push(("goal_tries", tries.probe_entries()));
-        }
-        found
-    }
-
     /// P16: this is the route for a conversation the running app does not hold, where its goal is paused by the usage
     /// limit; DEFER anywhere else.
     fn unloaded(&mut self, record: &Value) -> Spoke {

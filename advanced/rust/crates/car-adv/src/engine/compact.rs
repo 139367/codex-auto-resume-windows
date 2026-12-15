@@ -39,7 +39,7 @@ pub struct CompactContinue {
     pub paths: Paths,
     binding: Option<Binding>,
     world: RunWorld,
-    routes: BTreeMap<String, SharedRoute>,
+    pub(crate) routes: BTreeMap<String, SharedRoute>,
 }
 
 impl CompactContinue {
@@ -130,11 +130,6 @@ fn got<'a>(failure: &'a Value, name: &str) -> Result<&'a Value, Raised> {
 }
 
 impl Code for CompactContinue {
-    #[cfg(feature = "soak-probe")]
-    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
-        vec![("compact_routes", self.routes.len())]
-    }
-
     fn bind(&mut self, binding: Binding) -> Option<Result<(), Raised>> {
         self.binding = Some(binding);
         Some(Ok(()))
