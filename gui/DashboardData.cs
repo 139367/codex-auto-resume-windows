@@ -1741,6 +1741,8 @@ namespace CodexAutoResume
 
             // The two choices one under the other, as wide as the wider of them, each with its inputs on its line.
             var lines = new SoftStack();
+            // Measured below, before they are in the dialog whose font they would take.
+            lines.Font = Font;
             lines.AutoSize = true;
             lines.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             lines.ColumnCount = 2;
@@ -1778,7 +1780,8 @@ namespace CodexAutoResume
             dash.Margin = new Padding(Px(6), Math.Max(0, (SoftCombo.FieldHeight - TextRenderer.MeasureText("–", Font).Height) / 2),
                                       Px(6), 0);
 
-            int width = Math.Max(Px(440), lines.GetPreferredSize(Size.Empty).Width + Px(32));
+            // And 4 px: the dash asks for a device pixel more once it has a window, at some scalings (measured).
+            int width = Math.Max(Px(440), lines.GetPreferredSize(Size.Empty).Width + Px(32 + 4));
             var body = new SoftStack();
             body.Dock = DockStyle.Fill;
             body.ColumnCount = 1;
@@ -1789,6 +1792,7 @@ namespace CodexAutoResume
             // The refusal's line is kept from the start, as high as its words wrap to, so nothing moves when it is said.
             string refusal = S("history.filter.range_refused", "The first day is after the last day.");
             Label refused = historyPeriodRefused = Value(refusal);
+            refused.Font = Font;
             refused.ForeColor = Palette.Danger;
             refused.LiveSetting = AutomationLiveSetting.Polite;
             refused.Margin = Pad(0, 8, 0, 0);
