@@ -73,9 +73,11 @@ SETUP = ("installer.step.codex_wait", "installer.steps.codex_wait", "installer.d
 # Seat hist76: History's filter row (gen_catalogs.HISTORY_WORDS).
 HISTORY = ("history.filter.all_conversations", "history.filter.all_kinds", "history.filter.all_outcomes",
            "history.filter.clear", "history.filter.day", "history.filter.none",
-           # seat histrange (the maintainer 2026-12-15): the date filter's span and range of the person's own
-           "history.filter.count", "history.filter.days", "history.filter.from", "history.filter.last",
-           "history.filter.range", "history.filter.range_refused", "history.filter.to")
+           # seat histrange (the maintainer 2026-12-15): the date filter's period of the person's own
+           "history.filter.apply", "history.filter.count", "history.filter.custom", "history.filter.days",
+           "history.filter.from", "history.filter.last", "history.filter.last_days", "history.filter.last_days_one",
+           "history.filter.last_hours", "history.filter.last_hours_one", "history.filter.period", "history.filter.range",
+           "history.filter.range_refused", "history.filter.to")
 # Seat logs76: a feature card's View logs... (gen_catalogs.LOGS76_WORDS).
 LOGS76 = ("logs.view",)
 LEVELS = (3, 2, 1, 0)

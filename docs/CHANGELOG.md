@@ -162,8 +162,8 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
   by time. A click on a column heading sorts by that column and a second click reverses it; filters above the list narrow it by
   conversation, kind, outcome and date, and *Clear filters* shows everything again. (suggested by
   [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
-  - **History's date filter also takes a span you choose** (new since beta.8): *Last...* counts back the number of hours or days
-    you set, and *Date range...* shows the days between two dates you pick, both included.
+  - **History's date filter also takes a period of your own** (new since beta.8): *Custom...* opens a small window where you choose
+    the last hours or days, as many as you set, or two dates with every day between them, both included.
 - **The power action's card in Settings (*When usage-limit recoveries finish*) has a *View logs...* button** under its *Last time*
   line. It opens the Log window already searched for the power action's lines. (suggested by
   [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
