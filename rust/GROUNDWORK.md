@@ -24626,6 +24626,57 @@ maintainer's "0.6.27 beta.8에 같이 넣자"); item 1 (History) is seat hist76'
   advanced page's stills): beta.8's picture pass remakes them. `gen_catalogs.py --check` reports ko.json's
   compat.meaning.CHECKED (makerword) beside the amended keys - before this seat too.
 
+## Seat advmem: what memory the ADVANCED watcher grows (branch `car-v0627-advmem`, from `3d0a5b688`, 2026-12-15)
+
+Seat memfix2b's question, asked of the advanced edition before its first 24-hour soak. Answer: no layer climbs without a
+named ceiling, and the one ceiling above the standard edition's - the attached advanced state's page cache - is now core's.
+
+* **Probe (`7f47f20e7`).** car-adv and car-adv-host forward the feature `soak-probe`; `car_watcher::probe::more` lets the plug add
+  its sizes to a probe line: every capped collection of the runtime and the capabilities (`Runtime::probe_sizes`,
+  `Code::probe_sizes`), the advanced state connection's page cache (`adv_cache`) and file (`adv_file`). The shipped DLL has none
+  of it: `car-adv-host/tests/panic_feature.rs` `the_release_dll_has_no_soak_probe` reads the DLL `CAR_CORE_DLL` names.
+* **Runs.** `soak.py --edition advanced --paired --slot-seconds 25 --hours 1.5 --probe` with `CAR_SOAK_HOST_LEAVE=1`, 21
+  capabilities armed: adv1 before the fix, adv2 after it (the size cap; the spill point below came later and holds no memory).
+  Private commit, windows [450 s, 2100 s] against [3750 s, 5400 s]: adv1 22.1 -> 23.1 MiB (+0.92; v0.6.26 +2.68), adv2 22.3 -> 22.9
+  (+0.63; v0.6.26 +2.38). With 25-s slots not every event is answered on either side (Rust 169 and 151 of 204, v0.6.26 147 and
+  153), so these runs judge memory, not the events.
+
+| Layer (adv2, 216 slots) | Start -> end | Rate | Ceiling, and what sets it | v0.6.26 advanced |
+|---|---|---|---|---|
+| Rust's live bytes | 4.98 -> 5.17 MiB (about 4.9 is the fixed catalogs and tables) | about 1 KiB a slot | the sets below | Python's blocks 259.8 -> 263.8 thousand |
+| - `announced` | 0 -> 408 | 1.9 a slot | 4096, then cleared | 0 -> 408, same cap |
+| - the runtime's `noted` | 0 -> 393 | 1.8 a slot | 4096 (`NOTED_LIMIT`) | 0 -> 404, same cap |
+| - `passed_known`, `unadmitted`, `loaded_cache`, `seen_queued` | 0 -> 145, 17, 19, 20 | under 1 a slot | 20000 (`SKIPS_KEPT`), 512, 512, 4096 (`REMEMBERED`) | 145, 17, 19, 20, same caps |
+| - the capabilities' own sets, kept lists, proofs | flat (0 to 24 entries) | 0 | 4 to 4096 each, as v0.6.26's | same |
+| SQLite, all connections | 0.90 -> 1.1-1.2 MiB, flat from slot 100 | 0 in the second half | 256 KiB a file (`CACHE_SIZE_KIB`) | 1.16 -> 2.33 MiB and climbing; 2 MiB a file |
+| - core's connection, its attached file included | 0.12 -> 0.27 MiB, flat | 0 | 256 KiB for each of the two files | in the line above |
+| - the advanced state's own connection | 0.18 -> 0.20 MiB, flat | 0 | 256 KiB | in the line above |
+| The host's .NET gen0 budget | 0.28 -> 1.04 MiB, flat from the first gen0 collection (2281 s) | once | about 1.04 MiB, the CLR's budget | none |
+| The segment heap's committed pages | 10.4 -> 11.4-12.3 MiB, noisy | follows the layers above | no fragmentation climb | none |
+
+* **The fix (`9257d3564`, `389bf3b40`, `8a915cd03`).** `PRAGMA cache_size` is each file's, and advanced.sqlite stays attached to
+  core's connection from the first claim on, with SQLite's own 2 MiB. `ledger.rs` `cap_attached` gives every attached file
+  `session::cap_page_cache` (the size and the spill point) once the ledger has answered: the ledger's own statements may set no
+  pragma. So seat sqlcache's note that an attached file keeps the default no longer holds. Test
+  `ledger::attached_cache::a_file_a_ledger_attached_keeps_cores_cap`: a 3 MB file attached by a plug reports `cache_size` -256
+  and main's own `cache_spill` (433 pages) after each claim, and every row is read. Mutations, each red: no call (-2000), only the
+  size (spill 61 pages), the cap on `main` instead (-2000), a positive size (256 pages).
+* **What an accelerated hour does not show.** A slot of 25 s is six real ones: recoveries are over-sampled six times, and the jobs
+  that run by the clock (analytics every 10 minutes, the meter and the fleet every 5) are under-sampled by as much for each
+  recovery: about 9 and 18 runs here, 144 and 288 in a day. What those leave in memory is the caches and the flat sets above.
+* **Handles.** The climb in both runs (about 300 to 660, back to about 300 at each gen0 collection) is the probe host's own: every
+  probe line leaves about 5 managed handles to the finalizer, and `CAR_SOAK_HOST_LEAVE=1` forces no collection. The shipped host has
+  no such lines and stays at 278-283. A probed run's handle verdict therefore says nothing.
+* **The 24-hour pair, expected to pass on memory.** Between its second and its last hour (528 real slots): Rust's sets about 0.5-0.75
+  MiB, SQLite at most 0.25, the gen0 budget 0.3-0.6, so 1.1 to 1.6 MiB and the heap's slack. v0.6.26's advanced edition rose 2.4-2.7
+  MiB in a quarter of those slots and was still rising, so at least 3.4 MiB should be allowed. An expectation, not a result.
+* **Gates on `8a915cd03`.** fmt, clippy and cargo test in both workspaces: the advanced one green, the standard one red only in the 7
+  tests the CAR_NO_REAL guards refuse (credman 1, detached 1, inherit 2, listed 2, car-watcher's api 1); cargo deny green on
+  `9257d3564`, no dependency changed since; car-platform's unsafe stays 218; check_rebuild.sh: every binary the same, no profile path.
+  Diffs against v0.6.26 (store, store ledger, store values, advanced store, engine plug, portfixa): 52 tests, 47 equal, 3 intended,
+  2 red and neither new: `ConnectionDiff.test_pragmas` (-2000 against -256, seat sqlcache's intended.json entry is still to land) and
+  `PortFixAGhDiff.test_the_runner_answers_as_communicate` (the network guard).
+
 ## Seat sqlcache: the state connection keeps at most 256 KiB of pages (branch `car-v0627-sqlcache`, from dev `904094e01`, 2026-12-15)
 
 The one layer of the watcher's memory that still climbed (memfix2b, layer 2) was the state connection's SQLite page
