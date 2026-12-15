@@ -24625,3 +24625,37 @@ maintainer's "0.6.27 beta.8에 같이 넣자"); item 1 (History) is seat hist76'
 * **Stale, expected.** The pictures that show the power card, the anchor or the tasks card (README/docs stills, the
   advanced page's stills): beta.8's picture pass remakes them. `gen_catalogs.py --check` reports ko.json's
   compat.meaning.CHECKED (makerword) beside the amended keys - before this seat too.
+
+## Seat sqlcache: the state connection keeps at most 256 KiB of pages (branch `car-v0627-sqlcache`, from dev `904094e01`, 2026-12-15)
+
+The one layer of the watcher's memory that still climbed (memfix2b, layer 2) was the state connection's SQLite page
+cache, which grows with `state.sqlite` up to SQLite's default `cache_size` of -2000 (2 MiB). The maintainer approved
+capping it.
+
+* **What.** `car_store::session::connect` sets `PRAGMA cache_size = -256` (KiB, per connection, never written to the file)
+  after the busy timeout; the constant is `session::CACHE_SIZE_KIB` with its reason. Nothing else changed: no other
+  PRAGMA, no `shrink_memory` (diagB: no effect), no new dependency, no unsafe in the product. Codex's own databases
+  (`car-codex/src/sql.rs`) and Python's `src/` are as they were. `connect` is also what the downgrade, the legacy import,
+  the harness bridge's reads and **the advanced edition's `advanced.sqlite`** (`car-adv/src/state/session.rs`
+  `open_connection`) open through, so all of them hold the cap; the maintainer wanted advanced capped too.
+  An ATTACHed file (the plug ledger) keeps SQLite's default for its own cache: `cache_size` is per database.
+* **Numbers (measured before this seat, on a copy of the soak's scratch database).** -256 against -2000: the same at
+  0.7 MB (175 recoveries), +3 ms on a whole-table read at 1,750 recoveries, +7 ms at 8,750.
+* **One behaviour is not the reference's, and is held, not hidden.** A write transaction that dirties more pages than
+  the cache holds (64 pages of 4 KiB) writes them out before its commit, which in SQLite's rollback-journal mode takes
+  the exclusive lock early: another connection's read is refused ("database is locked") until the commit, where before
+  it read the old rows (the product's readers wait their ten-second busy timeout instead, then read the committed
+  rows; nobody ever reads a half). Rows, errors of every transaction inside the cache, and the file are the same. The
+  state's writes are a few pages each (the journal prunes per record), so this is a migration, a long-downtime prune or
+  an import, not a steady-state event.
+* **The reference diff.** `tests/rustdiff/diffs_store.py` `ConnectionDiff.test_pragmas` compares `cache_size` with
+  Python's, and now reads -256 against -2000. It is not weakened: it needs an `intended.json` entry (family
+  `diffs_store`, test `ConnectionDiff.test_pragmas`, case `pragmas`) resting on the maintainer's word in DECISIONS.md or
+  AUDIT-v0628.md, both of which live in the main session's plans folder.
+* **Tests.** `rust/crates/car-store/tests/sqlcache.rs`: (a) the store opened the product's way, and `connect`, report
+  -256 where Python's way reports -2000, and the next connection to the file does not inherit it; (b) a 3 MB state read
+  whole holds at most twice the cap where Python's connection holds over four times as much (SQLite's
+  `SQLITE_DBSTATUS_CACHE_USED`, read in the test: no soak-probe feature needed); (c) a transaction inside the cache
+  gives a second connection exactly what Python's cache gave, a transaction past it commits the same rows with the
+  reader only ever seeing the old rows or "database is locked" (the difference above, pinned), and a reader that waits
+  reads the committed rows. Advanced: `car-adv` `state::session::tests::the_advanced_state_connection_reports_the_capped_cache`.
