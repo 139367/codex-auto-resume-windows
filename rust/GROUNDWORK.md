@@ -24674,7 +24674,7 @@ named ceiling, and the one ceiling above the standard edition's - the attached a
   tests the CAR_NO_REAL guards refuse (credman 1, detached 1, inherit 2, listed 2, car-watcher's api 1); cargo deny green on
   `9257d3564`, no dependency changed since; car-platform's unsafe stays 218; check_rebuild.sh: every binary the same, no profile path.
   Diffs against v0.6.26 (store, store ledger, store values, advanced store, engine plug, portfixa): 52 tests, 47 equal, 3 intended,
-  2 red and neither new: `ConnectionDiff.test_pragmas` (-2000 against -256, seat sqlcache's intended.json entry is still to land) and
+  2 red and neither new: `ConnectionDiff.test_pragmas` (-2000 against -256; intended since seat sqlcache's entry was merged) and
   `PortFixAGhDiff.test_the_runner_answers_as_communicate` (the network guard).
 
 ## Seat sqlcache: the state connection keeps at most 256 KiB of pages (branch `car-v0627-sqlcache`, from dev `904094e01`, 2026-12-15)
