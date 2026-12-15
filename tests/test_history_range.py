@@ -109,7 +109,8 @@ function Names() {
 END = r"""
 $frame.Close()
 $frame.Dispose()
-$out | ConvertTo-Json -Depth 6 -Compress
+# In ASCII: the console the run shares can lose UTF-8 for its own code page, where an en dash is a question mark (2026-12-15).
+[regex]::Replace(($out | ConvertTo-Json -Depth 6 -Compress), '[^\x00-\x7f]', { param($m) '\u{0:x4}' -f [int][char]$m.Value })
 """
 
 STANDARD = PRELUDE + HELPERS + r"""
@@ -136,6 +137,8 @@ Choose 'historyByDate' '7'
 [PeriodKeys]::Letter($date.Handle, 'C'); Pump 5; $out.letter_week = Date
 [PeriodKeys]::Down($date.Handle, 0x23); Pump 5; $out.end = Date; $out.end_ids = Ids
 
+$fillsField = $assembly.GetType('CodexAutoResume.SettingsForm', $true).GetField('ListFills', [Reflection.BindingFlags]'Static,NonPublic')
+
 # Custom... taken from the open list: the list stays as it was while the dialog is open, and after Cancel.
 Choose 'historyByDate' '1'
 $list = Field 'historyList'
@@ -157,7 +160,11 @@ $out.cancels = [bool]($script:dialog.CancelButton -eq (Field 'historyPeriodCance
 $out.starts_on = [bool]($script:dialog.ActiveControl -eq (Number))
 $box = Field 'historyPeriodFirst'; $null = $box.Focus(); Pump 2
 $out.tabbed = Line
+# The list filled from now on would count, though its records are the ones it shows (FillList's own short cut).
+$null = (Field 'filled').Remove($list)
+$fills = [int]$fillsField.GetValue($null)
 Press 'historyPeriodCancel'; Done
+$out.cancel_fills = [int]$fillsField.GetValue($null) - $fills
 $out.cancelled = Date; $out.cancelled_ids = Ids; $out.cancelled_choices = Values $date
 $out.same_rows = [bool][object]::ReferenceEquals($kept, $list.Items.get_Item(0))
 
@@ -336,7 +343,8 @@ class CustomPeriodTests(_Probe):
         self.assertEqual(self.answer["cancelled"], ["1", self.catalog["history.filter.day"]])
         self.assertEqual(self.answer["cancelled_ids"], ["e", "a"])
         self.assertEqual(self.answer["cancelled_choices"], ["", "1", "7", "30", "custom"])
-        self.assertTrue(self.answer["same_rows"], "the very rows that were there: the list was not filled again")
+        self.assertTrue(self.answer["same_rows"], "the very rows that were there")
+        self.assertEqual(self.answer["cancel_fills"], 0, "Cancel fills the list no more")
 
     def test_tab_passes_over_the_other_lines_inputs_without_choosing_it(self):
         self.assertEqual(self.answer["tabbed"], [True, False])
