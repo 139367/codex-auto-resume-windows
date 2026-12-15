@@ -848,6 +848,15 @@ class AdvancedTests(unittest.TestCase):
         self.assertIn(("usage_meter", "poll_minutes", 5),
                       [(a["capability"], a["key"], a["value"]) for name, a in bridge.asked if name == "advanced-option"])
 
+    def test_a_style_s_length_is_the_same_with_the_marker_and_without_it(self):
+        import types
+        words = "\ub2e4\uc2dc \uc2dc\ub3c4"
+        marked = words + "\n\n[codex-auto-resume:0123456789abcdef]"
+        self.assertEqual((soak_advanced.words_of(marked), soak_advanced.words_of(words)), (words, words))
+        for edition, expected in (("advanced", (5, 5)), ("standard", (len(marked), 5))):
+            codex = types.SimpleNamespace(world=types.SimpleNamespace(edition=edition))
+            self.assertEqual((soak.Codex.length(codex, marked), soak.Codex.length(codex, words)), expected)
+
     def test_a_capability_that_is_refused_or_not_offered_ends_the_run(self):
         with tempfile.TemporaryDirectory(prefix="car-soak-test-") as folder:
             with self.assertRaisesRegex(soak_advanced.NotAdvanced, "early_reset was not turned on: not_allowed"):
@@ -1064,7 +1073,8 @@ class StandInTests(unittest.TestCase):
         answers as before, an unknown method."""
         import time
         ask = json.dumps({"id": 2, "method": "thread/queue/add", "params": {
-            "threadId": "t1", "clientUserMessageId": "c1", "input": [{"type": "text", "text": "go on"}]}}).encode("ascii") + b"\n"
+            "threadId": "t1", "clientUserMessageId": "c1", "input": [{"type": "text", "text": "\ub2e4\uc2dc"}]}},
+            ensure_ascii=False).encode("utf-8") + b"\n"
         done = subprocess.run([str(self.engine()), "app-server", "--stdio"], input=ask, capture_output=True, timeout=60,
                               creationflags=NO_WINDOW, cwd=str(self.work))
         self.assertIn("error", json.loads(done.stdout))
@@ -1085,7 +1095,9 @@ class StandInTests(unittest.TestCase):
                     time.sleep(0.05)
                 request = json.loads(requests[0].read_text(encoding="utf-8"))
                 self.assertEqual(request, {"op": "add", "id": requests[0].stem})
-                self.assertEqual(json.loads(requests[0].with_suffix(".msg").read_text(encoding="utf-8"))["params"]["threadId"], "t1")
+                params = json.loads(requests[0].with_suffix(".msg").read_text(encoding="utf-8"))["params"]
+                # the words as they were sent, whatever the console's code page is
+                self.assertEqual((params["threadId"], params["input"][0]["text"]), ("t1", "\ub2e4\uc2dc"))
                 requests[0].with_suffix(".ack").write_text(ack, encoding="ascii")
                 out, _ = process.communicate(timeout=30)
             finally:

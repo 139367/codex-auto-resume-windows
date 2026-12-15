@@ -179,7 +179,13 @@ namespace SoakWorld
         private static int AppServer()
         {
             string line;
-            while ((line = Console.In.ReadLine()) != null)
+#if ADVANCED
+            // thread/queue/add carries the continuation's own words: UTF-8, whatever this PC's console code page is.
+            TextReader asked = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
+#else
+            TextReader asked = Console.In;
+#endif
+            while ((line = asked.ReadLine()) != null)
             {
                 string method = Field(line, "method");
                 string id = RawField(line, "id");

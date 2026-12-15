@@ -888,7 +888,7 @@ class Codex:
             elif request.get("op") == "queue":
                 text = path.with_suffix(".msg").read_text(encoding="utf-8")
                 payload = {"UserInput": {"content": [{"type": "text", "text": text}], "client_id": str(uuid.uuid4())}}
-                self.queue_item(request["id"], request["thread"], payload, len(text))
+                self.queue_item(request["id"], request["thread"], payload, self.length(text))
                 ack.write_text("ok", encoding="ascii")
             elif request.get("op") == "add":
                 # --edition advanced: thread/queue/add, its own client id kept on the message as Codex keeps it.
@@ -899,7 +899,8 @@ class Codex:
                 else:
                     payload = {"UserInput": {"content": asked["input"], "client_id": asked["clientUserMessageId"]}}
                     self.added += 1
-                    self.queue_item(request["id"], asked["threadId"], payload, len(asked["input"][0]["text"]))
+                    self.queue_item(request["id"], asked["threadId"], payload,
+                                    self.length(asked["input"][0]["text"]))
                     ack.write_text("ok", encoding="ascii")
             elif request.get("op") == "delete":
                 self.deletes += 1
@@ -909,6 +910,11 @@ class Codex:
             path.with_suffix(".msg").unlink(missing_ok=True)
             taken += 1
         return taken
+
+    def length(self, text: str) -> int:
+        """A continuation's length, which the settings event compares by style. In the advanced edition a style's words go
+        with the marker or without it (marker_free_continuation's ceilings), so there it is the words' alone."""
+        return len(soak_advanced.words_of(text)) if self.world.edition == "advanced" else len(text)
 
     def queue_item(self, queued: str, thread: str, payload: dict, length: int) -> None:
         """One message in Codex's queue, the app to start a turn from it START_AFTER later."""

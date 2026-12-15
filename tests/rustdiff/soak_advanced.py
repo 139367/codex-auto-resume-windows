@@ -180,6 +180,12 @@ def install_package(home: Path, core_dir: Path, work: Path) -> None:
         shutil.copyfile(core_dir / name, target / name)
 
 
+def words_of(text: str) -> str:
+    """A continuation without the blank line and the marker it may end with."""
+    words, found, _ = text.rpartition("\n\n[codex-auto-resume:")
+    return words if found else text
+
+
 def guards(driver: Path) -> dict:
     """The guards only this edition's run sets, each naming the file a refused attempt is written to (GUARDS of the module's
     header)."""
