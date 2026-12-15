@@ -227,7 +227,7 @@ impl Binding {
 /// Every hook at a point defaults to a raise: the runtime asks a code only at the points its definition names, and a
 /// code that has no hook there is one that raises when asked (Python's AttributeError). Every optional hook defaults to
 /// `None`: the class defines none, and the runtime goes on as Python's `_own(code, name) is None` does.
-pub trait Code {
+pub trait Code: std::any::Any {
     // ------------------------------------------------------------------ the points (HOOKS)
     /// P2: records of the edition's own due now (a list), or DEFER.
     fn records(&mut self, _view: &dyn View) -> Spoke {
@@ -306,12 +306,6 @@ pub trait Code {
     /// own defers: P23 is never a send, and a capability that never queued anything has nothing to say there.
     fn verify(&mut self, _record: &Value) -> Spoke {
         Ok(Said::Defer)
-    }
-
-    /// The soak probe's look (seat advmem, feature `soak-probe`): how many entries each of the code's own collections holds.
-    #[cfg(feature = "soak-probe")]
-    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
-        Vec::new()
     }
 
     // ------------------------------------------------------------------ the optional hooks (`_own`)

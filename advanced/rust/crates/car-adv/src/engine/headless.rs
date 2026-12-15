@@ -225,7 +225,7 @@ pub struct HeadlessRunCode {
     pub paths: Paths,
     binding: Option<Binding>,
     world: RunWorld,
-    routes: BTreeMap<String, SharedRoute>,
+    pub(crate) routes: BTreeMap<String, SharedRoute>,
 }
 
 impl HeadlessRunCode {
@@ -252,11 +252,6 @@ impl HeadlessRunCode {
 }
 
 impl Code for HeadlessRunCode {
-    #[cfg(feature = "soak-probe")]
-    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
-        vec![("headless_routes", self.routes.len())]
-    }
-
     fn bind(&mut self, binding: Binding) -> Option<Result<(), Raised>> {
         self.binding = Some(binding);
         Some(Ok(()))
