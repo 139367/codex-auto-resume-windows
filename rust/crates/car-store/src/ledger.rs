@@ -328,7 +328,7 @@ fn sqlite_class(error: &rusqlite::Error) -> &'static str {
 }
 
 /// Seat advmem: every file a ledger attached to core's connection keeps core's own cap on its page cache
-/// (`session::CACHE_SIZE_KIB`). `PRAGMA cache_size` is each file's, not the connection's, and an ATTACHed one starts at SQLite's
+/// (`session::cap_page_cache`: the size and the spill point). Both are each file's, not the connection's, and an ATTACHed one starts at SQLite's
 /// 2 MiB - which the advanced edition's advanced.sqlite, attached at the first claim, kept for the rest of the process. Set
 /// by core once the ledger has answered, for the ledger's own statements may set no pragma; as on `main`, it changes no row and
 /// no error, and one that cannot be set is left as it is.
@@ -346,11 +346,7 @@ fn cap_attached(connection: &Connection) {
         if name == "main" || name == "temp" {
             continue;
         }
-        let _ = connection.execute_batch(&format!(
-            "PRAGMA \"{}\".cache_size = -{}",
-            name.replace('"', "\"\""),
-            crate::session::CACHE_SIZE_KIB
-        ));
+        let _ = crate::session::cap_page_cache(connection, name);
     }
 }
 
@@ -495,11 +491,22 @@ mod attached_cache {
                 .reserve_record(&record, NOW, &plug, None)
                 .expect("the claim");
             assert!(claimed.0, "{claimed:?}");
-            let size: i64 = store
-                .connection()
-                .query_row("PRAGMA plugged.cache_size", [], |row| row.get(0))
-                .expect("the attached file's cache_size");
-            assert_eq!(size, -CACHE_SIZE_KIB, "after claim {claim}");
+            let reports = |pragma: &str| -> i64 {
+                store
+                    .connection()
+                    .query_row(&format!("PRAGMA {pragma}"), [], |row| row.get(0))
+                    .expect("a setting of the attached file")
+            };
+            assert_eq!(
+                reports("plugged.cache_size"),
+                -CACHE_SIZE_KIB,
+                "after claim {claim}"
+            );
+            // SQLite answers the spill point in pages: core's own file's, the default cache's, and not the 60-odd
+            // pages the small cache alone would begin to lock readers out at.
+            let spill = reports("plugged.cache_spill");
+            assert_eq!(spill, reports("main.cache_spill"), "after claim {claim}");
+            assert!(spill > 400, "{spill} pages after claim {claim}");
         }
         drop(store);
         let _ = std::fs::remove_dir_all(&folder);
