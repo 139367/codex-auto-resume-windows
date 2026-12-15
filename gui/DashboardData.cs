@@ -1473,6 +1473,31 @@ namespace CodexAutoResume
         /// The choices each drop-down was last given (value and words, one string), so unchanged choices are not written.
         private readonly Dictionary<ComboBox, string> historyChoicesShown = new Dictionary<ComboBox, string>();
 
+        // v0.6.27 (the maintainer 2026-12-15, "사용자가 지정한 값도 가능했으면 좋겠어"; seat histrange): the date filter also takes a
+        // span the person chooses - Last... a number of hours or days back from now - and Date range... - a first and a last
+        // calendar day, both inclusive, on this PC's clock. Either shows its small inputs in the row right after the date
+        // drop-down, and only while it is chosen. Like every filter they hold no setting: they start at their defaults
+        // (Last 3 days; the last 7 days ending today) when the Dashboard is built and when Clear filters is pressed, and
+        // nothing changes them but the person.
+        /// The date drop-down's two choices of the person's own.
+        private const string HistoryLastChoice = "last", HistoryRangeChoice = "range";
+        /// Last...'s number: from 1 to this, its default, and its unit's default (HistoryUnitDays or HistoryUnitHours).
+        private const int HistoryLastMost = 999, HistoryLastDefault = 3;
+        private const string HistoryUnitHours = "h", HistoryUnitDays = "d";
+        /// Date range...'s default: this many days ending today, today counted.
+        private const int HistoryRangeDefaultDays = 7;
+        /// How far back the day drop-downs reach at least, and at most, in days before today (HistoryDayChoices).
+        private const int HistoryDaysAtLeast = 30, HistoryDaysAtMost = 3660;
+        /// Last...'s number and unit; Date range...'s first and last day and the dash between them; the line that refuses a
+        /// first day after the last.
+        private SoftNumber historyLastCount;
+        private SoftCombo historyLastUnit, historyFirstDay, historyLastDay;
+        private Label historyRangeDash, historyRangeRefused;
+        /// The last range that could be used (first day not after the last): what the list keeps while a range is refused.
+        private DateTime historyRangeFirst, historyRangeLast;
+        /// Last...'s span the list was last filled with ("count unit"), so a number that did not change fills nothing.
+        private string historyLastShown = "";
+
         /// The filter row over History's list: conversation, kind, outcome and how long ago, then Clear filters - each
         /// drop-down's first choice is "all", and its name is the column it filters.
         private Control BuildHistoryFilters()
@@ -1491,10 +1516,14 @@ namespace CodexAutoResume
             historyByDate.Items.Add(new Choice("1", S("history.filter.day", "Last 24 hours")));
             historyByDate.Items.Add(new Choice("7", S("stats.days7", "Last 7 days")));
             historyByDate.Items.Add(new Choice("30", S("stats.days30", "Last 30 days")));
+            historyByDate.Items.Add(new Choice(HistoryLastChoice, S("history.filter.last", "Last...")));
+            historyByDate.Items.Add(new Choice(HistoryRangeChoice, S("history.filter.range", "Date range...")));
+            historyByDate.Width = Math.Max(Px(150), WidestChoice(historyByDate));
             // Chosen as it is made, not a change of the person's: History is filled where its page is, not while it is built.
             historyChoosing = true;
             try { historyByDate.SelectedIndex = 0; }
             finally { historyChoosing = false; }
+            BuildHistoryDateInputs();
             HistoryChoices(historyByConversation, S("history.filter.all_conversations", "All conversations"), null);
             HistoryChoices(historyByKind, S("history.filter.all_kinds", "All kinds"), null);
             HistoryChoices(historyByOutcome, S("history.filter.all_outcomes", "All outcomes"), null);
@@ -1502,9 +1531,202 @@ namespace CodexAutoResume
             historyFiltersClear.Margin = new Padding(0);
             historyFiltersClear.Enabled = false;
             foreach (Control control in new Control[] { historyByConversation, historyByKind, historyByOutcome, historyByDate,
-                                                        historyFiltersClear })
+                                                        historyLastCount, historyLastUnit, historyFirstDay, historyRangeDash,
+                                                        historyLastDay, historyRangeRefused, historyFiltersClear })
                 top.Controls.Add(control);
+            ShowHistoryDateInputs();
             return top;
+        }
+
+        /// How wide `combo` must be to show its widest choice whole, at this window's font and scaling.
+        private int WidestChoice(ComboBox combo)
+        {
+            int widest = 0;
+            foreach (object item in combo.Items)
+                widest = Math.Max(widest, TextRenderer.MeasureText(item.ToString(), Font).Width);
+            return widest + Px(Brand.SelectPadLeft + Brand.SelectPadRight + 4);
+        }
+
+        /// Last...'s number and unit and Date range...'s two days, hidden until their choice is made, at their defaults. The
+        /// number is the window's own number field (SoftNumber), each unit and day one of the row's own drop-downs
+        /// (HistoryFilter): a day is chosen from a list of days, written as History writes its dates (yyyy-MM-dd), so no day
+        /// is ever typed wrong and the keyboard and screen readers have the drop-down they know.
+        private void BuildHistoryDateInputs()
+        {
+            historyLastCount = new SoftNumber();
+            NumericUpDown spin = historyLastCount.Spin;
+            GiveTextRoom(spin);
+            spin.DecimalPlaces = 0;
+            spin.Minimum = 1;
+            spin.Maximum = HistoryLastMost;
+            spin.AccessibleName = S("history.filter.count", "How many");
+            historyLastCount.AccessibleName = spin.AccessibleName;
+            historyLastCount.Width = Px(76);
+            historyLastCount.Margin = new Padding(0, 0, Px(6), Px(6));
+            IgnoreWheel(spin);
+            spin.ValueChanged += delegate { if (!historyChoosing) HistoryLastChanged(); };
+            spin.TextChanged += delegate { if (!historyChoosing) HistoryLastChanged(); };
+            historyLastUnit = HistoryFilter(S("own.unit", "Unit"), 110);
+            historyLastUnit.Items.Add(new Choice(HistoryUnitHours, S("own.unit.h", "hours")));
+            historyLastUnit.Items.Add(new Choice(HistoryUnitDays, S("history.filter.days", "days")));
+            historyLastUnit.Width = Math.Max(Px(110), WidestChoice(historyLastUnit));
+            historyFirstDay = HistoryFilter(S("history.filter.from", "First day"), 130);
+            historyLastDay = HistoryFilter(S("history.filter.to", "Last day"), 130);
+            historyFirstDay.Margin = new Padding(0, 0, 0, Px(6));
+            historyRangeDash = GroundText("\u2013");
+            historyRangeDash.AccessibleRole = AccessibleRole.StaticText;
+            // On the fields' centre line, as the Custom... dialog's colon between its two numbers is.
+            historyRangeDash.Margin = new Padding(Px(6), Math.Max(0, (SoftCombo.FieldHeight - TextRenderer.MeasureText("\u2013", Font).Height) / 2),
+                                                  Px(6), Px(6));
+            historyRangeRefused = GroundText(S("history.filter.range_refused",
+                "The first day is after the last day, so History keeps the last range that could be used."));
+            historyRangeRefused.ForeColor = Palette.Danger;
+            historyRangeRefused.LiveSetting = AutomationLiveSetting.Polite;
+            historyRangeRefused.Margin = new Padding(0, Math.Max(0, (SoftCombo.FieldHeight - TextRenderer.MeasureText("Ag", Font).Height) / 2),
+                                                     Px(9), Px(6));
+            HistoryDateDefaults();
+        }
+
+        /// Last 3 days, and the last 7 days ending today: what the person's own spans start at.
+        private void HistoryDateDefaults()
+        {
+            if (historyLastCount == null) return;
+            DateTime today = OnTheClock(Now()).Date;
+            historyChoosing = true;
+            try
+            {
+                historyLastCount.Spin.Value = HistoryLastDefault;
+                historyLastUnit.SelectedIndex = historyLastUnit.Items.Count - 1;
+                historyRangeFirst = today.AddDays(1 - HistoryRangeDefaultDays);
+                historyRangeLast = today;
+                HistoryDayChoices(historyFirstDay, historyRangeFirst, today, historyRangeFirst);
+                HistoryDayChoices(historyLastDay, historyRangeFirst, today, historyRangeLast);
+            }
+            finally { historyChoosing = false; }
+            historyLastShown = HistoryLastSpan();
+        }
+
+        /// `combo`'s days: every day from `oldest` (at least HistoryDaysAtLeast and at most HistoryDaysAtMost before
+        /// `today`) to `today`, oldest first, each written yyyy-MM-dd; `chosen` chosen, kept among them where it is outside,
+        /// so a day the person chose never changes by itself. Unchanged days are not written again.
+        private void HistoryDayChoices(SoftCombo combo, DateTime oldest, DateTime today, DateTime chosen)
+        {
+            if (combo == null) return;
+            DateTime first = oldest.Date;
+            if (first > today.AddDays(-HistoryDaysAtLeast)) first = today.AddDays(-HistoryDaysAtLeast);
+            if (first < today.AddDays(-HistoryDaysAtMost)) first = today.AddDays(-HistoryDaysAtMost);
+            var days = new List<DateTime>();
+            if (chosen.Date < first) days.Add(chosen.Date);
+            for (DateTime day = first; day <= today; day = day.AddDays(1)) days.Add(day);
+            if (chosen.Date > today) days.Add(chosen.Date);
+            string keep = HistoryDayValue(chosen);
+            var shown = new StringBuilder(keep);
+            shown.Append('\u001f').Append(HistoryDayValue(days[0])).Append('\u001f').Append(days.Count);
+            string written;
+            if (historyChoicesShown.TryGetValue(combo, out written) && written == shown.ToString()) return;
+            historyChoicesShown[combo] = shown.ToString();
+            bool was = historyChoosing;
+            historyChoosing = true;
+            try
+            {
+                combo.BeginUpdate();
+                combo.Items.Clear();
+                int at = days.Count - 1;
+                foreach (DateTime day in days)
+                {
+                    string value = HistoryDayValue(day);
+                    combo.Items.Add(new Choice(value, value));
+                    if (value == keep) at = combo.Items.Count - 1;
+                }
+                combo.SelectedIndex = at;
+                combo.EndUpdate();
+            }
+            finally { historyChoosing = was; }
+        }
+
+        /// A day as the day drop-downs hold and show it: yyyy-MM-dd, as History's Detected and Finished columns write it.
+        private static string HistoryDayValue(DateTime day)
+        {
+            return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        /// The day a day drop-down has chosen, or false where it has none.
+        private static bool HistoryDayChosen(ComboBox combo, out DateTime day)
+        {
+            return DateTime.TryParseExact(HistoryChosen(combo), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+                                          out day);
+        }
+
+        /// Whether the two days chosen are a first day after the last: a range that is refused.
+        private bool HistoryRangeRefused()
+        {
+            DateTime first, last;
+            return HistoryDayChosen(historyFirstDay, out first) && HistoryDayChosen(historyLastDay, out last) && first > last;
+        }
+
+        /// The range the list uses: the two days chosen, kept as the last that could be used; while they are refused, the
+        /// last that could.
+        private void HistoryRangeUsed(out DateTime first, out DateTime last)
+        {
+            DateTime chosenFirst, chosenLast;
+            if (HistoryDayChosen(historyFirstDay, out chosenFirst) && HistoryDayChosen(historyLastDay, out chosenLast) &&
+                chosenFirst <= chosenLast)
+            {
+                historyRangeFirst = chosenFirst;
+                historyRangeLast = chosenLast;
+            }
+            first = historyRangeFirst;
+            last = historyRangeLast;
+        }
+
+        /// Last...'s number as it stands: what is typed while it is a whole number from 1 to HistoryLastMost, else the
+        /// field's value (the last one that was).
+        private int HistoryLastNumber()
+        {
+            if (historyLastCount == null) return HistoryLastDefault;
+            NumericUpDown spin = historyLastCount.Spin;
+            int typed;
+            if (int.TryParse(spin.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out typed) && typed >= 1 &&
+                typed <= HistoryLastMost)
+                return typed;
+            return (int)spin.Value;
+        }
+
+        /// Last...'s span as it stands: "count unit".
+        private string HistoryLastSpan()
+        {
+            string unit = HistoryChosen(historyLastUnit);
+            return HistoryLastNumber().ToString(CultureInfo.InvariantCulture) + " " + (unit == "" ? HistoryUnitDays : unit);
+        }
+
+        /// Last...'s number or unit changed: the list filled again where the span it says did.
+        private void HistoryLastChanged()
+        {
+            string span = HistoryLastSpan();
+            if (span == historyLastShown) return;
+            historyLastShown = span;
+            HistoryFiltersChanged();
+        }
+
+        /// The person's own spans' inputs shown while their choice is, and the refusal while a range is refused.
+        private void ShowHistoryDateInputs()
+        {
+            if (historyLastCount == null) return;
+            string since = HistoryChosen(historyByDate);
+            bool last = since == HistoryLastChoice, range = since == HistoryRangeChoice;
+            historyLastCount.Visible = last;
+            historyLastUnit.Visible = last;
+            historyFirstDay.Visible = range;
+            historyRangeDash.Visible = range;
+            historyLastDay.Visible = range;
+            bool refused = range && HistoryRangeRefused();
+            if (refused && !historyRangeRefused.Visible && historyRangeRefused.IsHandleCreated)
+            {
+                historyRangeRefused.Visible = true;
+                try { historyRangeRefused.AccessibilityObject.RaiseLiveRegionChanged(); }
+                catch (Exception) { }
+            }
+            historyRangeRefused.Visible = refused;
         }
 
         /// One of the filter row's drop-downs, `width` wide at 96 DPI, named for the column it filters.
@@ -1581,12 +1803,15 @@ namespace CodexAutoResume
                     if (combo != null && combo.Items.Count > 0 && combo.SelectedIndex != 0) combo.SelectedIndex = 0;
             }
             finally { historyChoosing = false; }
+            // And the person's own spans back at their defaults, hidden with All time.
+            HistoryDateDefaults();
             HistoryFiltersChanged();
         }
 
         /// A filter or the sort changed: History filled again from the snapshot last read.
         private void HistoryFiltersChanged()
         {
+            ShowHistoryDateInputs();
             if (historyList == null || snapshot == null || Unreadable(snapshot, "history"))
             {
                 if (historyFiltersClear != null) historyFiltersClear.Enabled = HistoryFiltered();
@@ -1612,6 +1837,21 @@ namespace CodexAutoResume
             // The headings show the arrow on the column chosen (DrawHeader).
             historyList.Invalidate(true);
             HistoryFiltersChanged();
+            ShowSortedHistory();
+        }
+
+        /// v0.6.27 (the final's live check, 2026-12-15): after a sort - the first click on a heading and every click after it
+        /// alike - the list shows its selected row, wherever the sort put it, and with none selected starts at its top. The
+        /// fill keeps the row that was at the top, which a reversed order moves to the far end: the list stayed scrolled
+        /// about eight rows down with the selected row out of view.
+        private void ShowSortedHistory()
+        {
+            if (historyList == null || historyList.Items.Count == 0) return;
+            try
+            {
+                historyList.EnsureVisible(historyList.SelectedIndices.Count > 0 ? historyList.SelectedIndices[0] : 0);
+            }
+            catch (Exception) { }
         }
 
         /// Whether `column` of `list` is the one History is sorted by, and which way (DrawHeader's arrow): 0 not, 1 up, 2 down.
@@ -1656,6 +1896,15 @@ namespace CodexAutoResume
             string conversation = HistoryChosen(historyByConversation), kind = HistoryChosen(historyByKind),
                    outcome = HistoryChosen(historyByOutcome), since = HistoryChosen(historyByDate);
             double now = Now();
+            // The person's own spans: Last... as seconds back from now, Date range... as its two days on this PC's clock.
+            double back = 0;
+            DateTime firstDay = DateTime.MinValue, lastDay = DateTime.MaxValue;
+            if (since == HistoryLastChoice)
+            {
+                back = HistoryLastNumber() * (HistoryChosen(historyLastUnit) == HistoryUnitHours ? 3600.0 : 86400.0);
+                historyLastShown = HistoryLastSpan();
+            }
+            else if (since == HistoryRangeChoice) HistoryRangeUsed(out firstDay, out lastDay);
             var kept = new List<int>();
             for (int i = 0; i < others.Count; i++)
             {
@@ -1663,7 +1912,13 @@ namespace CodexAutoResume
                 if (conversation != "" && HistoryConversationKey(row, cells[i]) != conversation) continue;
                 if (kind != "" && HistoryKindKey(row) != kind) continue;
                 if (outcome != "" && HistoryOutcomeKey(row, cells[i]) != outcome) continue;
-                if (!WithinHistoryRange(Number(row, "detected_at"), now, since)) continue;
+                double at = Number(row, "detected_at");
+                if (since == HistoryLastChoice) { if (!WithinHistorySpan(at, now, back)) continue; }
+                else if (since == HistoryRangeChoice)
+                {
+                    if (!(at > 0) || !WithinHistoryDays(OnTheClock(at).Date, firstDay, lastDay)) continue;
+                }
+                else if (!WithinHistoryRange(at, now, since)) continue;
                 kept.Add(i);
             }
             bool byTime = historySortColumn == HistoryDetectedColumn || historySortColumn == HistoryFinishedColumn;
@@ -1749,6 +2004,20 @@ namespace CodexAutoResume
             return at > 0 && at >= now - count * 86400.0;
         }
 
+        /// Whether a row that happened at `at` is inside Last...'s span: `back` seconds back from `now`. A row with no time is
+        /// outside it.
+        internal static bool WithinHistorySpan(double at, double now, double back)
+        {
+            return at > 0 && at >= now - back;
+        }
+
+        /// Whether a row whose day (on this PC's clock) is `day` is inside Date range...: from `first` to `last`, both days
+        /// inclusive.
+        internal static bool WithinHistoryDays(DateTime day, DateTime first, DateTime last)
+        {
+            return day.Date >= first.Date && day.Date <= last.Date;
+        }
+
         /// What the conversation filter knows a row by: its conversation, and the Codex home it is of where more than one
         /// is watched.
         private static string HistoryConversationKey(Dictionary<string, object> row, string[] cells)
@@ -1809,6 +2078,16 @@ namespace CodexAutoResume
             HistoryChoices(historyByConversation, S("history.filter.all_conversations", "All conversations"), conversations);
             HistoryChoices(historyByKind, S("history.filter.all_kinds", "All kinds"), kinds);
             HistoryChoices(historyByOutcome, S("history.filter.all_outcomes", "All outcomes"), outcomes);
+            // The day drop-downs reach back to the oldest row's day, and on to today as days pass; the days chosen stay.
+            DateTime today = OnTheClock(Now()).Date, oldest = today;
+            foreach (var row in rows)
+            {
+                double at = Number(row, "detected_at");
+                if (at > 0 && OnTheClock(at).Date < oldest) oldest = OnTheClock(at).Date;
+            }
+            DateTime first, last;
+            if (HistoryDayChosen(historyFirstDay, out first)) HistoryDayChoices(historyFirstDay, oldest, today, first);
+            if (HistoryDayChosen(historyLastDay, out last)) HistoryDayChoices(historyLastDay, oldest, today, last);
         }
 
         /// The line over History's list once it is filled: nothing to list says so, and so does a list the filters have

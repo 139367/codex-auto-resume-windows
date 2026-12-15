@@ -187,8 +187,10 @@ class SourceTests(unittest.TestCase):
         # carries installer.options.advanced_help_kept, the Options page's line for kept advanced choices - an added word,
         # every other bridge golden still 0622dbeb3's. From 0a3764e74 (beta.8, Discussion #76, decision beta-features):
         # strings.json carries History's six filter words (seat hist76) and View logs (seat logs76) - added words of the
-        # strings reply, every other bridge golden still 0622dbeb3's.
-        for base, paths in (("109b2b939", ["tests/test_consumer_fields.py"]), ("0a3764e74", ["tests/golden/bridge"])):
+        # strings reply, every other bridge golden still 0622dbeb3's. From d8b732a1a (the v0.6.27 final, decision histrange):
+        # strings.json carries the date filter's seven words of the person's own span and range (seat histrange) - added
+        # words of the strings reply, every other bridge golden still 0622dbeb3's.
+        for base, paths in (("109b2b939", ["tests/test_consumer_fields.py"]), ("d8b732a1a", ["tests/golden/bridge"])):
             done = subprocess.run(["git", "diff", "--quiet", base, "--", *paths], cwd=ROOT, capture_output=True,
                                   timeout=60, creationflags=NO_WINDOW)
             if done.returncode not in (0, 1):

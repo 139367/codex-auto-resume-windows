@@ -47,6 +47,11 @@ AMENDED += SETUP_WORDS
 # right after history.empty. The Dashboard alone says them; the core never does.
 HISTORY_WORDS = ("history.filter.all_conversations", "history.filter.all_kinds", "history.filter.all_outcomes",
                  "history.filter.clear", "history.filter.day", "history.filter.none")
+# Seat histrange (v0.6.27; the maintainer 2026-12-15: History's date filter takes a chosen span or range): the date
+# filter's Last... and Date range... choices, Last...'s number and its days unit, Date range...'s first and last day and the
+# line that refuses a first day after the last - in key order among History's filter words. The Dashboard alone says them.
+HISTORY_WORDS += ("history.filter.count", "history.filter.days", "history.filter.from", "history.filter.last",
+                  "history.filter.range", "history.filter.range_refused", "history.filter.to")
 AMENDED += HISTORY_WORDS
 # Seat logs76 (v0.6.27-beta.8, Discussion #76; the maintainer's "0.6.27 beta.8에 같이 넣자", 2026-12-14): a feature card's View
 # logs... button, right after the Log dialog's own words (logs.note).
