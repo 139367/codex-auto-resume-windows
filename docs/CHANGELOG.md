@@ -2,7 +2,7 @@
 
 ## v0.6.27 — The core in Rust, doing what v0.6.26 does, long tasks past six usage limits, an update that keeps the Dashboard on its page, a setup that logs every run, a Codex app found on any drive, and History as one timeline
 
-> **The core in Rust, doing what v0.6.26 does.** This release swaps v0.6.26's Python core for a Rust one that answers the same way in both editions, and carries what trying it found, from long tasks past six usage limits to a setup that logs every run, and a History that is one timeline you can sort and filter.
+> **The core in Rust, doing what v0.6.26 does.** This release swaps v0.6.26's Python core for a Rust one that answers the same way in both editions, and carries what trying it found, from long tasks past six usage limits to one History timeline you can sort and filter.
 
 **Kind:** New features · Under the hood · Feature changes · Bug fixes · Performance · Design changes
 
