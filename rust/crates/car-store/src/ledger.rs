@@ -327,6 +327,33 @@ fn sqlite_class(error: &rusqlite::Error) -> &'static str {
     }
 }
 
+/// Seat advmem: every file a ledger attached to core's connection keeps core's own cap on its page cache
+/// (`session::CACHE_SIZE_KIB`). `PRAGMA cache_size` is each file's, not the connection's, and an ATTACHed one starts at SQLite's
+/// 2 MiB - which the advanced edition's advanced.sqlite, attached at the first claim, kept for the rest of the process. Set
+/// by core once the ledger has answered, for the ledger's own statements may set no pragma; as on `main`, it changes no row and
+/// no error, and one that cannot be set is left as it is.
+fn cap_attached(connection: &Connection) {
+    let Ok(listed) = tuples(connection, "PRAGMA database_list", &[]) else {
+        return;
+    };
+    for each in listed {
+        let Some(name) = each.get(1).and_then(|name| match name {
+            Value::Str(name) => name.as_str(),
+            _ => None,
+        }) else {
+            continue;
+        };
+        if name == "main" || name == "temp" {
+            continue;
+        }
+        let _ = connection.execute_batch(&format!(
+            "PRAGMA \"{}\".cache_size = -{}",
+            name.replace('"', "\"\""),
+            crate::session::CACHE_SIZE_KIB
+        ));
+    }
+}
+
 /// `_ledger_holds(connection, ledger, row, now, carried)`: whether the plug's ledger holds a claim every check of
 /// core's has granted. HOLD, or a hook that raised on a claim that carried an answer of the plug's, holds it; a hold
 /// or a raise takes back what the ledger wrote.
@@ -373,10 +400,130 @@ pub(crate) fn ledger_holds(
         ffi::sqlite3_set_authorizer(connection.handle(), None, std::ptr::null_mut());
     }
     drop(judge);
+    cap_attached(connection);
     let held = matches!(answer, Answer::Is(Alternative::Hold)) || (broke && !carried.is_empty());
     if held || broke {
         execute(connection, "ROLLBACK TO claim_ledger", &[])?;
     }
     execute(connection, "RELEASE claim_ledger", &[])?;
     Ok(held)
+}
+
+#[cfg(test)]
+mod attached_cache {
+    //! Seat advmem: the file a plug's ledger attached to core's connection, and left attached, is held to core's cap too.
+    use std::sync::Arc;
+
+    use car_machine::json::{Map, Str, Value};
+    use car_policy::plug::{Alternative, Answer, Guarded, Hook, Ledger, Plug, Point};
+    use rusqlite::{Connection, ffi};
+
+    use crate::session::{CACHE_SIZE_KIB, Links, Store};
+
+    const NOW: f64 = 1_700_000_100.0;
+
+    struct NoLinks;
+
+    impl Links for NoLinks {
+        fn is_symlink(&self, _path: &std::path::Path) -> bool {
+            false
+        }
+    }
+
+    /// The advanced edition's ledger in small: its file attached once, then read whole at every claim.
+    struct Attaches(String);
+
+    impl Plug for Attaches {
+        fn claim_ledger(
+            &self,
+            connection: &mut dyn Ledger,
+            _record: &Value,
+            _now: f64,
+            _carried: &[Point],
+        ) -> Hook<Alternative> {
+            let listed = connection
+                .execute("PRAGMA database_list", &[])
+                .unwrap_or_else(|failed| panic!("the list: {}", failed.0));
+            if !listed.iter().any(|row| row[1] == Value::from("plugged")) {
+                connection
+                    .execute(&format!("ATTACH DATABASE '{}' AS plugged", self.0), &[])
+                    .unwrap_or_else(|failed| panic!("attached: {}", failed.0));
+            }
+            let read = connection
+                .execute("SELECT COUNT(*), SUM(LENGTH(body)) FROM plugged.big", &[])
+                .unwrap_or_else(|failed| panic!("read: {}", failed.0));
+            assert_eq!(
+                read,
+                vec![vec![Value::from(1000), Value::from(3_000_000)]],
+                "every row, whatever the cache holds"
+            );
+            Ok(Answer::Defer)
+        }
+    }
+
+    fn cache_used(connection: &Connection) -> i64 {
+        let (mut now, mut high) = (0, 0);
+        // SAFETY: the handle of a connection open in this test; the two integers are ours.
+        let asked = unsafe {
+            ffi::sqlite3_db_status(
+                connection.handle(),
+                ffi::SQLITE_DBSTATUS_CACHE_USED,
+                &mut now,
+                &mut high,
+                0,
+            )
+        };
+        assert_eq!(asked, ffi::SQLITE_OK);
+        i64::from(now)
+    }
+
+    #[test]
+    fn a_file_a_ledger_attached_keeps_cores_cap() {
+        let folder =
+            std::env::temp_dir().join(format!("car-v0627-advmem-attached-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).expect("a scratch folder");
+        let file = folder.join("plugged.sqlite");
+        let own = Connection::open(&file).expect("the plug's own connection");
+        own.execute_batch(
+            "CREATE TABLE big (body BLOB NOT NULL); \
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) \
+             INSERT INTO big SELECT zeroblob(3000) FROM n;",
+        )
+        .expect("three megabytes");
+        drop(own);
+        let store = Store::open(&folder, Arc::new(NoLinks)).expect("a store");
+        store.set_enabled(true, NOW).expect("recovery on");
+        let plug = Guarded::new(Box::new(Attaches(
+            file.to_string_lossy().replace('\'', "''"),
+        )));
+        let cap = CACHE_SIZE_KIB * 1024;
+        for claim in 1..=2 {
+            let mut record = Map::new();
+            record.insert(
+                Str::new("record_id"),
+                Value::from(format!("rec-{claim}").as_str()),
+            );
+            record.insert(
+                Str::new("thread_id"),
+                Value::from(format!("0a1b2c3d-0001-7000-8000-00000000000{claim}").as_str()),
+            );
+            let claimed = store
+                .reserve_record(&record, NOW, &plug, None)
+                .expect("the claim");
+            assert!(claimed.0, "{claimed:?}");
+            let size: i64 = store
+                .connection()
+                .query_row("PRAGMA plugged.cache_size", [], |row| row.get(0))
+                .expect("the attached file's cache_size");
+            assert_eq!(size, -CACHE_SIZE_KIB, "after claim {claim}");
+            let held = cache_used(store.connection());
+            assert!(
+                held <= 3 * cap,
+                "after claim {claim} core's connection holds {held} bytes of pages: two files capped at {cap} each"
+            );
+        }
+        drop(store);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 }
