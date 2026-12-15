@@ -1017,6 +1017,18 @@ impl StopInner {
 }
 
 impl Code for UsageStop {
+    #[cfg(feature = "soak-probe")]
+    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
+        let inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        vec![
+            ("stop_notices", inner.notices.len()),
+            ("stop_backoff", inner.backoff.len()),
+            ("stop_stopped", inner.stopped.len()),
+            ("stop_unsure", inner.unsure.len()),
+            ("stop_missing", inner.missing.len()),
+        ]
+    }
+
     /// The surfaces (S7.3a) and advserve's `code_call` (proxy2) read the code's own view through this downcast.
     fn as_any(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)

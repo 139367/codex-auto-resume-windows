@@ -132,6 +132,11 @@ impl EarlyReset {
 }
 
 impl Code for EarlyReset {
+    #[cfg(feature = "soak-probe")]
+    fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
+        vec![("early_released", self.released.len())]
+    }
+
     fn bind(&mut self, binding: Binding) -> Option<Result<(), Raised>> {
         self.bound = Some(Bound::of(binding));
         Some(Ok(()))

@@ -779,6 +779,14 @@ impl LocalProof {
         )
     }
 
+    /// The soak probe's look: how many records and attempts in flight are held.
+    #[cfg(feature = "soak-probe")]
+    pub(crate) fn probe_entries(&self) -> usize {
+        let held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+        held.as_ref()
+            .map_or(0, |proofs| proofs.records.len() + proofs.pending.len())
+    }
+
     /// `f(proofs)` over the evidence read (once; the earlier process's attempts and the expired ones ended), and the file
     /// written when anything changed. Returns `f`'s answer and whether the change (if any) reached the file.
     fn with<R>(&self, now: f64, f: impl FnOnce(&mut Proofs) -> (R, bool)) -> (R, bool) {

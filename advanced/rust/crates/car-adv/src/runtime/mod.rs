@@ -842,6 +842,38 @@ impl Runtime {
     }
 }
 
+/// The soak probe's look (seat advmem, feature `soak-probe`): what the runtime and the codes it made hold, by name.
+#[cfg(feature = "soak-probe")]
+impl Runtime {
+    pub(crate) fn probe_sizes(&self) -> Vec<(&'static str, usize)> {
+        let file = std::fs::metadata(&self.state.path).map_or(0, |found| found.len() as usize);
+        let mut found = vec![
+            ("adv_cache", self.state.probe_cache()),
+            ("adv_file", file),
+            ("adv_codes", self.code.borrow().len()),
+            ("adv_down_at", self.down_at.borrow().len()),
+            ("adv_acted", self.acted.borrow().len()),
+            ("adv_pooled", self.pooled.borrow().len()),
+            ("adv_texted", self.texted.borrow().len()),
+            ("adv_noted", self.noted.borrow().len()),
+            ("adv_skipped", self.skipped.borrow().len()),
+            ("adv_owed", self.arming.probe_owed()),
+            ("adv_ids_leaked", crate::arming::probe_leaked()),
+            ("adv_codex_kept", crate::codex::kept::probe_kept()),
+            (
+                "adv_proofs",
+                crate::engine::localproof::LocalProof::shared(&self.paths).probe_entries(),
+            ),
+        ];
+        for code in self.code.borrow().values() {
+            if let Ok(code) = code.try_borrow() {
+                found.extend(code.probe_sizes());
+            }
+        }
+        found
+    }
+}
+
 /// A code's cell borrowed for one call, and which thread is in it (`Runtime::borrowed`).
 struct Calling<'a> {
     code: std::cell::RefMut<'a, Box<dyn Code>>,
