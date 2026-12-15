@@ -101,6 +101,8 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
 - **The watcher's memory no longer creeps up while it runs for hours.** Two things made it grow, and both are gone. Its window part
   looked at its own program four times a second and left a little garbage each time, about 2 MB an hour; and the memory a check
   used for a moment was never handed back to Windows, about 6.5 MiB a day, which the watcher now hands back between checks.
+  What it keeps of its record file for reading again is now at most 256 KB, where it could reach 2 MB. The 24-hour memory test now
+  runs the advanced edition too, with the features that work at every check turned on.
 - **A Codex app that Windows has moved to another drive is recognized again.** After *Settings > Apps > Move*, the app's processes
   run from that drive's `WindowsApps` folder, and the watcher recognized none of them, so it kept waiting for an app it took to be
   closed. It now also accepts the folder Windows itself reports for the Codex package, both as written and with its junction followed,
