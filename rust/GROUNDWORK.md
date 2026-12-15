@@ -24673,3 +24673,36 @@ Rust keeps each as v0.6.26's Python does, unless said.
 * `codex/kept.rs`: at most 4, for 30 s. `courier/launch.rs` children: reaped at the next start; `STARTED`, `codex/inuse.rs`,
   `autocheck.rs`, `control/account.rs`, `control/autoswitch.rs`: one per installation.
 * `surfaces.rs KINDS`: one per conversation shown, never pruned - the bridge process's, not the watcher's; the same in Python.
+
+### The runs (scratchpad `car-v0627-advsoak-*`; release cores of this tree, `codex_exe` guard and scratch worlds)
+
+* **Five minutes, paired** (`--hours 0.08 --sample-seconds 10`). Advanced: 7 of 7 events in both engines, all 21 armed at the end,
+  the same journal counts but one line or two. Standard: 7 of 7. Both "not judged" for memory, as every paired five-minute run is
+  (its first recovery is answered at 230-280 s, seat soakgrow), so exit 1.
+* **The hollow soak.** The standard `car_core.dll` beside the advanced bridge: the bridge says advanced and takes every
+  arming, and the run ends at its start, "the watcher wrote no armed capability's tick into advanced.sqlite", exit 2. The standard
+  workspace as `--core-dir`: no codex-auto-resume.exe, ends at once.
+* **Faults, advanced.** `crash`: FAILED (no crash False). `queue-fails`: FAILED, 4 events unanswered, and marker_free_continuation and
+  capacity_retry named as having turned themselves off.
+* **The accelerated hour** (`--hours 1 --slot-seconds 25`, 132 events, other seats' work and this seat's tests beside it): memory at
+  parity, rose 0.82 MiB against v0.6.26's 1.25 (allowed 2.25). Ten-minute medians, MiB: Rust 20.9, 21.4, 21.6, 21.8, 22.1, 22.35;
+  v0.6.26 43.7, 44.35, 45.1, 44.9, 44.65, 45.3. Handles max 286, threads 11 and all 21 armed in the end. Events: 97 of 132, v0.6.26
+  91 of 132, mostly the same ones: at six times the script's rate failures queue behind each closed app past the 300 s an answer has (the
+  earlier accelerated standard runs answered about 72 %, seat soakmem), so its verdict is FAILED and its answers are no evidence.
+  There is no standard hour at 25 s in this file to set it beside; seat memfix2b's diagE (the probe core, 5900 s) went 17.37,
+  17.81, 17.49 MiB, and the four real hours rose 0.58.
+* Two of those events were this seat's own fault, mended after it: past marker_free_continuation's ceilings a send goes with
+  the marker again, so a style had two lengths (the settings event now measures the words alone, advanced only), and the stand-in read
+  the words by the console's code page (now UTF-8).
+* **An hour at the script's own rate, after it** (`--hours 1`, 22 events): PASSED. 22 of 22 events in both engines, all 21 armed at the end,
+  rose 0.23 MiB against v0.6.26's 0.11 (allowed 1.11); ten-minute medians, MiB: Rust 20.7, 20.9, 21.0, 21.1, 21.1, 21.1; v0.6.26 44.6, 45.15,
+  45.55, 45.0, 44.0, 45.0. Handles max 280, threads 11. CPU 140 s in the hour, v0.6.26 110 s. No guard refused anything in any run.
+
+Mutations, each alone, all caught (16): the proof without the tick, the edition or the armed set; any journal line taken for the tick;
+a refused arming let through; the reference without its advanced package; the layout declared standard; the pair not waiting for the
+reference; a capability in neither table; a capability that turned itself off passed; a standard reference judging an advanced run; the
+pair's reference standard; the standard stand-in taking thread/queue/add; the guards unset; the marker counted in a length;
+the words read by the code page.
+
+For the 24-hour pair: `python -X utf8 tests/rustdiff/soak.py --edition advanced --engine rust --paired --hours 24 --report-dir <folder
+outside the repository>`, after `cargo build --release --locked -p car-adv-host` and `-p car-adv-bin` in advanced/rust.
