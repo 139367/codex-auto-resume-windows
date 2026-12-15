@@ -24664,3 +24664,84 @@ capping it (DECISIONS.md "The state database's page cache is capped at 256 KiB")
   little and the default's still holds its 2 MB; an attached file is capped by its schema name alone. Mutations red:
   no `cache_spill`, -1800, -1500, -2000, the cap on the wrong schema. Advanced: `car-adv`
   `state::session::tests::the_advanced_state_connection_reports_the_capped_cache`.
+
+## Seat advsoak: the soak runs the advanced edition too (2026-12-15)
+
+Branch `car-v0627-advsoak`, from dev `904094e01`. Gate check 6 had only ever run the standard edition, whose core, database and
+long-lived state are not the advanced watcher's. No product code changed.
+
+* **What runs.** `soak.py --edition advanced` (standard is the default, and its world, stand-in, script, timing and verdict are as
+  they were). Rust: the same host, the advanced workspace's `car_core.dll` and `codex-auto-resume.exe` (`--core-dir`: its
+  release folder) in an `app` laid out by build/rust_release.py's own `collect_app` and `declare`. Reference: v0.6.26's core and
+  advanced package out of git, side by side as its archive has them, on the bundled Python. `tests/rustdiff/soak_advanced.py`
+  holds all of it; the memory rule, windows and thresholds are untouched. The report names the edition and the armed set.
+* **The proof, before t = 0.** The installation's status says `advanced`; every capability of ARMED reads on; and the watcher
+  itself journalled an armed capability's answer at its tick (advanced.sqlite, code `acted`, point `tick`), which only a watcher
+  holding the plug writes. Missing after 180 s: "FAILED AT THE START", exit 2, no report. `--paired` waits for the reference's
+  proof too, and either one ending at its start ends the other. At each sample and at the end the armed set is read again: one
+  that turned itself off fails the run and is named.
+* **Armed (21)**, through each engine's own bridge as the Dashboard does it (`advanced-list`, then `advanced-arm` with what the
+  list showed), in one order: the table ARMED says what each does here. Left out (32): LEFT_OUT has each one's reason; a test holds the
+  two tables to the registry. A network, an account or its secrets, a reset credit, power, a launched or listening program, the
+  real app or a second chat client; two buttons; three not offered; and four that would change what an event is answered with
+  (`usage_wrap_up`, `unknown_failure_budget`, `sign_in_retry`, `silent_continuation`). So no event's expectation changed.
+* **Guards.** CAR_NO_REAL_ENGINE, _POWER and _LAUNCH as before; the advanced run adds _SECRETS, _NETWORK, _TOAST (each names a
+  scratch file, so a refused attempt is counted in the report) and _IPC. CAR_NO_REAL_PROCESSES stays unset as in the standard
+  run: with it no watcher sees the scratch app, and every recovery waits. v0.6.26 reads none of them, so nothing was armed that
+  would rest on one.
+* **Stand-in.** SoakWorld.cs answers `thread/queue/add` (marker_free_continuation's send) only where it is compiled with
+  `ADVANCED`; the driver keeps its client id on the message. `--fault queue-fails` refuses it too.
+
+### The advanced watcher's long-lived collections (read, not changed)
+
+Rust keeps each as v0.6.26's Python does, unless said.
+
+* `engine/emptyreply.rs seen`: bounded, cleared past 256, an entry dropped once judged.
+* `engine/subagent.rs first_seen`: bounded, rebuilt at each look from what was sighted, at most 256.
+* `engine/goal.rs seen`: bounded, cleared at 4096; removed when the goal is no longer active.
+* `engine/foropen.rs noted`, `runtime noted` and `skipped`: bounded, cleared at 4096.
+* `runtime acted`, `pooled`, `texted`: cleared at every tick. `since`, `down_at`, `code`: one per capability.
+* `routes` of compact, fallback and headless: one entry, replaced by the next route.
+* `engine/fallback.rs on_default`: pruned by age. **`tried`: never pruned** - one time per conversation whose model was owed back;
+  the same in Python (`_tried`).
+* `engine/usagestop.rs notices`, `stopped`: capped (NOTICES_KEPT). **`missing`, `unsure`: no cap** - popped when the stop's row moves
+  on, so one whose row ends another way stays; the same in Python. All are usage_pause's, which the soak cannot arm.
+* `engine/credits.rs tried`: pruned by age; `owed`: taken whole at each look. `engine/earlyreset.rs released`: emptied at each probe.
+* `engine/localproof.rs`, `engine/goaltry.rs` (Rust only): at most 8 engines and 32 attempts each; one store per installation.
+* `arming.rs owed`: cleared at each settle, kept only while advanced.sqlite cannot be written. Its leaked words: the registry's ids, once each.
+* `codex/kept.rs`: at most 4, for 30 s. `courier/launch.rs` children: reaped at the next start; `STARTED`, `codex/inuse.rs`,
+  `autocheck.rs`, `control/account.rs`, `control/autoswitch.rs`: one per installation.
+* `surfaces.rs KINDS`: one per conversation shown, never pruned - the bridge process's, not the watcher's; the same in Python.
+
+### The runs (scratchpad `car-v0627-advsoak-*`; release cores of this tree, `codex_exe` guard and scratch worlds)
+
+* **Five minutes, paired** (`--hours 0.08 --sample-seconds 10`). Advanced: 7 of 7 events in both engines, all 21 armed at the end,
+  the same journal counts but one line or two. Standard: 7 of 7. Both "not judged" for memory, as every paired five-minute run is
+  (its first recovery is answered at 230-280 s, seat soakgrow), so exit 1.
+* **The hollow soak.** The standard `car_core.dll` beside the advanced bridge: the bridge says advanced and takes every
+  arming, and the run ends at its start, "the watcher wrote no armed capability's tick into advanced.sqlite", exit 2. The standard
+  workspace as `--core-dir`: no codex-auto-resume.exe, ends at once.
+* **Faults, advanced.** `crash`: FAILED (no crash False). `queue-fails`: FAILED, 4 events unanswered, and marker_free_continuation and
+  capacity_retry named as having turned themselves off.
+* **The accelerated hour** (`--hours 1 --slot-seconds 25`, 132 events, other seats' work and this seat's tests beside it): memory at
+  parity, rose 0.82 MiB against v0.6.26's 1.25 (allowed 2.25). Ten-minute medians, MiB: Rust 20.9, 21.4, 21.6, 21.8, 22.1, 22.35;
+  v0.6.26 43.7, 44.35, 45.1, 44.9, 44.65, 45.3. Handles max 286, threads 11 and all 21 armed in the end. Events: 97 of 132, v0.6.26
+  91 of 132, mostly the same ones: at six times the script's rate failures queue behind each closed app past the 300 s an answer has (the
+  earlier accelerated standard runs answered about 72 %, seat soakmem), so its verdict is FAILED and its answers are no evidence.
+  There is no standard hour at 25 s in this file to set it beside; seat memfix2b's diagE (the probe core, 5900 s) went 17.37,
+  17.81, 17.49 MiB, and the four real hours rose 0.58.
+* Two of those events were this seat's own fault, mended after it: past marker_free_continuation's ceilings a send goes with
+  the marker again, so a style had two lengths (the settings event now measures the words alone, advanced only), and the stand-in read
+  the words by the console's code page (now UTF-8).
+* **An hour at the script's own rate, after it** (`--hours 1`, 22 events): PASSED. 22 of 22 events in both engines, all 21 armed at the end,
+  rose 0.23 MiB against v0.6.26's 0.11 (allowed 1.11); ten-minute medians, MiB: Rust 20.7, 20.9, 21.0, 21.1, 21.1, 21.1; v0.6.26 44.6, 45.15,
+  45.55, 45.0, 44.0, 45.0. Handles max 280, threads 11. CPU 140 s in the hour, v0.6.26 110 s. No guard refused anything in any run.
+
+Mutations, each alone, all caught (16): the proof without the tick, the edition or the armed set; any journal line taken for the tick;
+a refused arming let through; the reference without its advanced package; the layout declared standard; the pair not waiting for the
+reference; a capability in neither table; a capability that turned itself off passed; a standard reference judging an advanced run; the
+pair's reference standard; the standard stand-in taking thread/queue/add; the guards unset; the marker counted in a length;
+the words read by the code page.
+
+For the 24-hour pair: `python -X utf8 tests/rustdiff/soak.py --edition advanced --engine rust --paired --hours 24 --report-dir <folder
+outside the repository>`, after `cargo build --release --locked -p car-adv-host` and `-p car-adv-bin` in advanced/rust.
