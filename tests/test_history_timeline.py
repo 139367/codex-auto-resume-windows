@@ -305,7 +305,7 @@ class StandardHistoryTests(_Probe):
         self.assertEqual(sorted(choices["outcome"]), ["", "code recovered", "code scheduled", "code stopped_by_user"])
         # The maintainer 2026-12-15 (seat histrange): and two spans of the person's own, Last... and Date range...
         # (test_history_range).
-        self.assertEqual(choices["date"], ["", "1", "7", "30", "last", "range"])
+        self.assertEqual(choices["date"], ["", "1", "7", "30", "custom"])
 
     def test_filters_narrow_the_list_and_clear_filters_shows_every_row_again(self):
         self.assertFalse(self.answer["clear_enabled_before"], "nothing to clear before a filter is chosen")
