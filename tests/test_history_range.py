@@ -41,8 +41,6 @@ TYPE = "SettingsForm"
 KEYS = tuple("history.filter." + key for key in (
     "apply", "count", "custom", "days", "from", "last", "last_days", "last_days_one", "last_hours", "last_hours_one", "period",
     "range", "range_refused", "to"))
-# The languages its words are written in so far; the other twenty follow once the maintainer has seen the dialog.
-WRITTEN = ("en", "ko")
 
 HELPERS = r"""
 # The answer in UTF-8, so the Korean and Arabic words come back as they are.
@@ -451,7 +449,7 @@ class KoreanTests(_Probe):
 
     def test_its_words_are_korean(self):
         self.assertEqual(self.answer["date_words"][-1], "사용자 지정...")
-        self.assertEqual(self.answer["words"], ["기간 사용자 지정", "최근", "기간", "적용", "취소"])
+        self.assertEqual(self.answer["words"], ["기간 사용자 지정", "최근", "날짜 범위", "적용", "취소"])
         self.assertEqual(self.answer["names"], ["숫자", "단위", "시작일", "종료일"])
         self.assertEqual(self.answer["refused"], [False, "시작일이 종료일보다 늦습니다."])
         self.assertEqual(self.answer["three"], ["period", "최근 3일"])
@@ -467,16 +465,32 @@ class MirroredTests(_Probe):
     language = "ar"
     script = LANGUAGE
 
+    def test_its_words_are_arabic(self):
+        words = self.catalog
+        self.assertEqual(self.answer["date_words"][-1], words["history.filter.custom"])
+        self.assertEqual(self.answer["words"], [words["history.filter.period"], words["history.filter.last"],
+                                                words["history.filter.range"], words["history.filter.apply"],
+                                                words["action.cancel"]])
+        self.assertEqual(self.answer["refused"], [False, words["history.filter.range_refused"]])
+        said = [self.answer["three"][1], self.answer["twelve"][1]]
+        # The number is one run of its own in a sentence written right to left (Mirror.Embed).
+        self.assertEqual([text.replace("\u202a", "").replace("\u202c", "") for text in said],
+                         [words["history.filter.last_days"].replace("{n}", "3"),
+                          words["history.filter.last_hours"].replace("{n}", "12")])
+
     def test_its_lines_stand_right_to_left(self):
         check_lines(self, self.answer["boxes"], mirrored=True)
 
 
 class SourceTests(unittest.TestCase):
-    def test_every_word_is_in_the_catalog_and_its_copy_and_read_by_the_window(self):
+    def test_every_word_is_in_every_catalog_and_both_copies_translated_and_read_by_the_window(self):
         english = l10n.catalog("en")
         whole = guiscan.whole()
-        for locale in WRITTEN:
-            name = "src/%s/locales/%s.json" % (srcscan.PACKAGE, locale)
+        locales = sorted(name for name in srcscan.tracked()
+                         if name.startswith("src/%s/locales/" % srcscan.PACKAGE) and name.endswith(".json"))
+        self.assertEqual(len(locales), 22)
+        for name in locales:
+            locale = Path(name).stem
             catalog = json.loads((ROOT / name).read_text(encoding="utf-8"))
             copy = json.loads((ROOT / "rust" / "crates" / "car-words" / "locales" / (locale + ".json")).read_text(encoding="utf-8"))
             for key in KEYS:

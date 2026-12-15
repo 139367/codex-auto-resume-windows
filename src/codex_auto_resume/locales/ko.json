@@ -652,7 +652,7 @@
   "history.filter.last_hours_one": "최근 1시간",
   "history.filter.none": "이 필터에 맞는 기록이 없습니다.",
   "history.filter.period": "기간 사용자 지정",
-  "history.filter.range": "기간",
+  "history.filter.range": "날짜 범위",
   "history.filter.range_refused": "시작일이 종료일보다 늦습니다.",
   "history.filter.to": "종료일",
   "history.reset_done": "시도 횟수를 되돌렸습니다. 아무것도 보내지 않았습니다.",
