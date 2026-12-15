@@ -1004,7 +1004,8 @@ class StandInTests(unittest.TestCase):
         (folder / "soakworld.txt").write_text("version=0.153.4\nworld=%s\noutbox=%s\n" % (self.work, self.work / "out"),
                                               encoding="utf-8")
         target = folder / "codex.exe"
-        shutil.copyfile(self.exe, target)
+        if not target.is_file():          # once: a copy over a program that has just ended can still be refused
+            shutil.copyfile(self.exe, target)
         return target
 
     def run_engine(self, *arguments, stdin=None):
