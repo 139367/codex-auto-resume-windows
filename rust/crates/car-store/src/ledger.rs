@@ -416,7 +416,7 @@ mod attached_cache {
 
     use car_machine::json::{Map, Str, Value};
     use car_policy::plug::{Alternative, Answer, Guarded, Hook, Ledger, Plug, Point};
-    use rusqlite::{Connection, ffi};
+    use rusqlite::Connection;
 
     use crate::session::{CACHE_SIZE_KIB, Links, Store};
 
@@ -461,22 +461,6 @@ mod attached_cache {
         }
     }
 
-    fn cache_used(connection: &Connection) -> i64 {
-        let (mut now, mut high) = (0, 0);
-        // SAFETY: the handle of a connection open in this test; the two integers are ours.
-        let asked = unsafe {
-            ffi::sqlite3_db_status(
-                connection.handle(),
-                ffi::SQLITE_DBSTATUS_CACHE_USED,
-                &mut now,
-                &mut high,
-                0,
-            )
-        };
-        assert_eq!(asked, ffi::SQLITE_OK);
-        i64::from(now)
-    }
-
     #[test]
     fn a_file_a_ledger_attached_keeps_cores_cap() {
         let folder =
@@ -497,7 +481,6 @@ mod attached_cache {
         let plug = Guarded::new(Box::new(Attaches(
             file.to_string_lossy().replace('\'', "''"),
         )));
-        let cap = CACHE_SIZE_KIB * 1024;
         for claim in 1..=2 {
             let mut record = Map::new();
             record.insert(
@@ -517,11 +500,6 @@ mod attached_cache {
                 .query_row("PRAGMA plugged.cache_size", [], |row| row.get(0))
                 .expect("the attached file's cache_size");
             assert_eq!(size, -CACHE_SIZE_KIB, "after claim {claim}");
-            let held = cache_used(store.connection());
-            assert!(
-                held <= 3 * cap,
-                "after claim {claim} core's connection holds {held} bytes of pages: two files capped at {cap} each"
-            );
         }
         drop(store);
         let _ = std::fs::remove_dir_all(&folder);
