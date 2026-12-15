@@ -103,6 +103,10 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
   used for a moment was never handed back to Windows, about 6.5 MiB a day, which the watcher now hands back between checks.
   What it keeps of its record file for reading again is now at most 256 KB, where it could reach 2 MB. The 24-hour memory test now
   runs the advanced edition too, with the features that work at every check turned on.
+- **An open Dashboard no longer reads Codex's records once for each saved recovery.** Every five seconds it asked Codex's state
+  database the name of each recovery's conversation, opening it again for each one: with 150 saved recoveries a refresh took about
+  two seconds of processor time, and it now takes about a quarter of a second, showing the same names. It now opens it once for the
+  whole list. Version 0.6.26 had the same cost.
 - **A Codex app that Windows has moved to another drive is recognized again.** After *Settings > Apps > Move*, the app's processes
   run from that drive's `WindowsApps` folder, and the watcher recognized none of them, so it kept waiting for an app it took to be
   closed. It now also accepts the folder Windows itself reports for the Codex package, both as written and with its junction followed,
@@ -325,6 +329,8 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
     message queued; nothing in the product rests on it. The Goal try's measurement no longer sends its ordinary continuation where Codex
     ran the goal by itself after the try was taken back - the product never did.
   - The measurement of the queue route sends its one message the way every other message is sent.
+  - The forced stop near a usage limit, and the switch to another model while Codex is at capacity, forget what they kept of a
+    conversation once it can no longer matter; v0.6.26 kept it for as long as the watcher ran.
 
 ## v0.6.27-beta.8 — History as one timeline, each feature's last run and its logs, and steady memory
 
