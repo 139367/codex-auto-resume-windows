@@ -68,12 +68,60 @@ ARMED = (
     ("usage_analytics", "every ten minutes reads what the rollouts added, and each meter reading (P8)"),
     ("every_conversation", "widens which conversations are detected, every tick (P19)"),
     ("fleet_view", "every five minutes writes this PC's status on a thread of its own (P8)"),
+    ("structured_rules", "asked for each failure, reads a person's rules (P17, P3); none is set here"),
+    ("codex_gave_up", "asked for each failure (P17, P3); takes up none of the script's"),
+    ("compact_continue", "asked for each failure and every tick (P17, P8); no conversation here runs out of context"),
+    ("keep_going", "reads its picked conversations every tick (P8); none is picked here"),
+    ("reset_message", "reads its messages every tick (P8); none is written here"),
+    ("prompt_queue", "asked for each send, reads its prompts every tick (P2, P5, P15); none is queued here"),
 )
 # The bridge's `advanced-option` requests once everything is on: capability, choice, value.
 CHOICES = (("usage_meter", "poll_minutes", 5),)
 
 # Every other capability of the two registries, and why it stays off.
-LEFT_OUT = {}
+LEFT_OUT = {
+    # A network.
+    "compat_report": "network: sends a compatibility report; asks nothing at a tick",
+    "idle_update_check": "network: reads the release list",
+    "push_notices": "network, secrets: ntfy, a webhook, Telegram or email",
+    "telegram_remote": "network, secrets, a launched resident",
+    "telegram_continue": "network, secrets: Telegram's answers",
+    # An account or its secrets.
+    "status_feed": "network: a launched courier reads OpenAI's status page",
+    "account_switch": "an account's sign-in file",
+    "account_auto_switch": "accounts' sign-in files",
+    "window_anchor": "an account: starts the five-hour window with a turn of its own",
+    "reset_credit": "spends a reset credit",
+    # Power.
+    "power_after_tasks": "power: shuts down or sleeps",
+    "wake_for_reset": "power: sets this PC's wake timer, for which v0.6.26 has no guard",
+    # A launched program, or a listening one.
+    "start_with_codex": "a launched program: starts the watcher through WMI and Codex's start",
+    "crash_restart": "a launched program: a supervisor beside the watcher",
+    "local_api": "a launched resident that listens on a port",
+    "local_api_actions": "local_api's",
+    "local_api_lan": "local_api's",
+    # A real Codex, or a second chat client.
+    "codex_chat": "a person's chat: a second chat client",
+    "steer_send": "a turn the real app runs, through its machine-wide pipe",
+    "usage_pause": "stops a turn the real app runs, through its machine-wide pipe, for which v0.6.26 has no guard",
+    "open_to_send": "opens conversations in the real app",
+    "headless_run": "runs the turn on an engine of its own, where app_cycle's answer is to wait for the app",
+    "model_fallback": "runs the turn on an engine of its own with another model",
+    # Nothing at a tick, at a recovery or for a conversation: a button a person presses.
+    "open_codex_button": "an action: nothing to ask at a tick",
+    "long_reset_message": "an action: nothing to ask at a tick",
+    # It would change what an event of the script is answered with.
+    "usage_wrap_up": "sends a message of its own into a conversation when a reading passes 90%, which the script counts as a "
+                     "second continuation",
+    "unknown_failure_budget": "sends for other_error, whose answer in the script is silence",
+    "sign_in_retry": "sends for unauthorized, whose answer in the script is silence",
+    "silent_continuation": "the other of the two ways to send without a marker: of both, each send has one",
+    # Not offered (the registry holds them back), so there is nothing to turn on.
+    "codex_retry_settings": "not offered by this version",
+    "stop_hook_continuation": "not offered by this version",
+    "python_choice": "offered only beside a runtime folder: which Python runs the product",
+}
 
 
 class NotAdvanced(RuntimeError):
@@ -117,9 +165,8 @@ def core_files() -> tuple:
 def install_package(home: Path, core_dir: Path, work: Path) -> None:
     """The advanced archive's `app` under `home`, but its windows and launchers: build/rust_release.py's own `collect_app` and
     `declare` (the data, the stub `__init__.py` that says the edition, the manifest), and the advanced workspace's binaries."""
-    for folder in (str(ROOT / "build"),):
-        if folder not in sys.path:
-            sys.path.insert(0, folder)
+    if str(ROOT / "build") not in sys.path:
+        sys.path.insert(0, str(ROOT / "build"))
     import rust_release
     stage = work / "stage"
     release = rust_release.version()

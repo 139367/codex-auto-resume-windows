@@ -1536,6 +1536,11 @@ def main(argv=None) -> int:
         if pair is not None:
             soak_advanced.stop_reference(pair, report_dir / (name + "-reference.stop"))
         return 2
+    except BaseException:
+        # Whatever else ended an advanced run early (no core where it was looked for, say) ends its reference too.
+        if advanced and pair is not None:
+            soak_advanced.stop_reference(pair, report_dir / (name + "-reference.stop"))
+        raise
     finally:
         base = getattr(soak, "base", None)
         if base is not None and not options.keep:
@@ -1570,7 +1575,7 @@ def start_reference(options, report_dir: Path, name: str) -> subprocess.Popen:
     command += ["--reference", options.reference or PARITY_REFERENCE]
     if options.work:
         command += ["--work", options.work]
-    if options.edition == "advanced":
+    if getattr(options, "edition", "standard") == "advanced":
         command += ["--edition", "advanced", "--stop-file", str(report_dir / (name + "-reference.stop"))]
     log = open(report_dir / (name + "-reference.log"), "w", encoding="utf-8")
     return subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
