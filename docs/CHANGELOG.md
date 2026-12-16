@@ -170,6 +170,8 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
   [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
   - **History's date filter also takes a period of your own** (new since beta.8): *Custom...* opens a small window where you choose
     the last hours or days, as many as you set, or two dates with every day between them, both included.
+- **Diagnostics shows the watcher's memory now beside its peak** (new since beta.8): *Current memory* sits under *Peak memory*, read from the
+  running watcher's own process when the Dashboard asks and only then; it is not shown while the watcher is not running or cannot be read.
 - **The power action's card in Settings (*When usage-limit recoveries finish*) has a *View logs...* button** under its *Last time*
   line. It opens the Log window already searched for the power action's lines. (suggested by
   [@cervinho](https://github.com/cervinho), [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
