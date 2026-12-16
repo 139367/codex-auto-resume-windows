@@ -532,12 +532,8 @@ impl Host for SystemHost {
     }
 
     fn watcher_memory(&self, pid: u32, started_at: f64) -> Option<u64> {
-        // The programs a watcher runs as: the host of the Rust installation, and the windowless Python of an older one.
-        car_platform::ownprocess::watcher_private_bytes(
-            pid,
-            started_at,
-            &["CodexAutoResume.exe", "pythonw.exe"],
-        )
+        // The program a watcher runs as: the host of the Rust installation. An older version's watcher says nothing here.
+        car_platform::ownprocess::watcher_private_bytes(pid, started_at, &["CodexAutoResume.exe"])
     }
 
     fn compat_view(&self, state_dir: &Path, settings: &Map) -> Value {

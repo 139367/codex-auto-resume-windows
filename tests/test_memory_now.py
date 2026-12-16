@@ -133,7 +133,8 @@ class WireTests(unittest.TestCase):
     def test_the_hosts_default_reads_nothing(self):
         host = (RUST / "car-control" / "src" / "host.rs").read_text(encoding="utf-8")
         self.assertRegex(host, r"fn watcher_memory\(&self, _pid: u32, _started_at: f64\) -> Option<u64> \{\s+None\s+\}")
-        self.assertIn('&["CodexAutoResume.exe", "pythonw.exe"]', host)
+        self.assertIn('&["CodexAutoResume.exe"]', host)
+        self.assertNotIn("pythonw", host[host.index("fn watcher_memory(&self, pid"):][:400])
 
 
 if __name__ == "__main__":
