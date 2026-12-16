@@ -189,9 +189,10 @@ class SourceTests(unittest.TestCase):
         # strings.json carries History's six filter words (seat hist76) and View logs (seat logs76) - added words of the
         # strings reply, every other bridge golden still 0622dbeb3's. From d8b732a1a (the v0.6.27 final, decision histrange):
         # strings.json carries the date filter's words of the person's own period (seat histrange), and from 343b7cc25 the
-        # fourteen of its Custom period dialog - added words of the strings reply, every other bridge golden still
-        # 0622dbeb3's.
-        for base, paths in (("109b2b939", ["tests/test_consumer_fields.py"]), ("343b7cc25", ["tests/golden/bridge"])):
+        # fourteen of its Custom period dialog; and from 1ed106322 (seat memnow, DECISIONS.md "Diagnostics shows the
+        # watcher's memory now beside its peak") diag.memory_now, Diagnostics' Current memory row - added words of the
+        # strings reply, every other bridge golden still 0622dbeb3's.
+        for base, paths in (("109b2b939", ["tests/test_consumer_fields.py"]), ("1ed106322", ["tests/golden/bridge"])):
             done = subprocess.run(["git", "diff", "--quiet", base, "--", *paths], cwd=ROOT, capture_output=True,
                                   timeout=60, creationflags=NO_WINDOW)
             if done.returncode not in (0, 1):
