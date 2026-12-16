@@ -16,7 +16,8 @@ DestroyIcon as the frame timer does, through simulated hours, with real icon han
 After a forced collection it prints the managed bytes (with --counters also the large object heap and gen 2, the
 runtime's own counters) and what each of the icon's collections holds. Run it by hand for the numbers:
 
-    python tests/test_host_tray_memory.py --hours 24 --size 20 --look christmas --state watching --counters
+    python -c "import sys; sys.path.insert(0, 'tests'); import test_host_tray_memory as t; t.main()" --hours 24
+        --size 20 --look christmas --state watching --counters
 """
 
 from __future__ import annotations
@@ -198,4 +199,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    unittest.main()

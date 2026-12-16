@@ -24815,7 +24815,7 @@ process. Its '.NET CLR Memory' counters: 126.7 MB in all heaps after 23 gen-2 co
 * **Fix (`3a3fd8345`).** `DestroyIcon` removes the destroyed handle's name after the probe has recorded it: the names hold the
   icons alive (1 to 3). Nothing drawn changed (the frames, `Compose` and its 256-entry cache are untouched); the probe's records
   name every icon before it is destroyed, and no record names a destroyed one (`ShownName` reads "None" after the end).
-* **Numbers** (`tests/test_host_tray_memory.py --hours 8 --steps 8 --size 20 --look christmas --counters`, managed bytes after
+* **Numbers** (`tests/test_host_tray_memory.py`, its `main()` with `--hours 8 --steps 8 --size 20 --look christmas --counters`, managed bytes after
   `GC.GetTotalMemory(true)`, LOH and gen 2 by the runtime's counters):
 
 | Simulated hour | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
