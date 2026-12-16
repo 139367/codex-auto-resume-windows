@@ -180,7 +180,8 @@ class TrayFrameMemoryTests(unittest.TestCase):
         self.assertLess(growth, MOST_GROWTH, "the managed heap grew with the frames: " + str(table))
 
 
-if __name__ == "__main__":
+def main():
+    """One reading a line, for the groundwork's table."""
     parser = argparse.ArgumentParser(description="The tray icon's managed memory through simulated hours of frames.")
     parser.add_argument("--hours", type=float, default=HOURS)
     parser.add_argument("--size", type=int, default=20, help="the icon's pixels (16 at 100%%, 20 at 125%%, 24, 32)")
@@ -194,3 +195,7 @@ if __name__ == "__main__":
         for row in run(build_harness(Path(scratch)), options.hours, options.size, options.look, options.state,
                        options.steps, options.counters):
             print(",".join(row))
+
+
+if __name__ == "__main__":
+    main()
