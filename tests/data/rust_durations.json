@@ -1,5 +1,5 @@
 {
-  "about": "Seconds each file took on the Rust core, for tests/rustdiff/rust_lanes.py to deal rust.yml's parts by (tests/rustdiff/rust_deal.py): `standard` and `advanced` are the two editions' lanes over tests/, `proxy` the advanced proxy's GREEN files (both of a file's lanes together, keyed advanced/tests/<file>). Never the Python lanes' figures (tests/data/durations.json is test.yml's). The standard, advanced, proxy tables were last written by --refresh-seconds from 18 seconds files of CI run 49454587326, each file's median over the jobs that timed it; the rest are kept from before.",
+  "about": "Seconds each file took on the Rust core, for tests/rustdiff/rust_lanes.py to deal rust.yml's parts by (tests/rustdiff/rust_deal.py): `standard` and `advanced` are the two editions' lanes over tests/, `proxy` the advanced proxy's GREEN files (both of a file's lanes together, keyed advanced/tests/<file>). Never the Python lanes' figures (tests/data/durations.json is test.yml's). The standard, advanced tables were last written by --estimate-missing (the lane's median for each file it had no figure for, until rust-durations.yml measures them); the rest are kept from before.",
   "lanes": {
     "standard": {
       "tests/test_add_remove.py": 34.7,
@@ -366,6 +366,7 @@
       "tests/test_mcpui_v063.py": 2.8,
       "tests/test_mcpui_v064.py": 9.7,
       "tests/test_mcpui_v065.py": 9.7,
+      "tests/test_memory_now.py": 2.1,
       "tests/test_menu_opening_motion.py": 0.3,
       "tests/test_message_leading_hyphen.py": 0.0,
       "tests/test_motion_apng.py": 0.1,
@@ -1080,6 +1081,7 @@
       "tests/test_mcpui_v063.py": 2.8,
       "tests/test_mcpui_v064.py": 5.9,
       "tests/test_mcpui_v065.py": 12.2,
+      "tests/test_memory_now.py": 1.9,
       "tests/test_menu_opening_motion.py": 0.4,
       "tests/test_message_leading_hyphen.py": 0.0,
       "tests/test_motion_apng.py": 0.1,
