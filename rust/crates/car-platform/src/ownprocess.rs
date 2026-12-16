@@ -19,14 +19,21 @@ const TOKEN_STATISTICS_CLASS: i32 = 10;
 
 /// (private bytes now, the most private bytes so far) of this process, or None.
 pub fn memory() -> Option<(u64, u64)> {
+    memory_of(None)
+}
+
+/// (private bytes now, the most private bytes so far) of the process `process` opens (it needs
+/// `PROCESS_QUERY_LIMITED_INFORMATION`), or of this process where None; None where Windows refuses. The one call both
+/// the watcher's own reading and the Dashboard's reading of the running watcher make.
+pub fn memory_of(process: Option<HANDLE>) -> Option<(u64, u64)> {
     let mut counters = PROCESS_MEMORY_COUNTERS_EX {
         cb: std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
         ..Default::default()
     };
-    // SAFETY: this process's pseudo handle; the structure is ours, sized as it says.
+    // SAFETY: this process's pseudo handle or the caller's open handle; the structure is ours, sized as it says.
     let asked = unsafe {
         K32GetProcessMemoryInfo(
-            GetCurrentProcess(),
+            process.unwrap_or_else(|| GetCurrentProcess()),
             &mut counters as *mut _ as *mut PROCESS_MEMORY_COUNTERS,
             counters.cb,
         )

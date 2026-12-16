@@ -95,20 +95,66 @@ pub fn process_identity(pid: u32) -> Result<ProcessIdentity, AdapterError> {
 }
 
 fn image_of(handle: HANDLE) -> Option<String> {
-    let mut buffer = vec![0u16; 32768];
-    let mut size = buffer.len() as u32;
-    // SAFETY: the buffer is ours and as long as `size` says.
-    unsafe {
-        QueryFullProcessImageNameW(
-            handle,
-            PROCESS_NAME_WIN32,
-            PWSTR(buffer.as_mut_ptr()),
-            &mut size,
-        )
+    // A path that fits 1024 units (every path of this product) costs one 2 KiB buffer; only a longer one asks for 64 KiB.
+    for length in [1024usize, 32768] {
+        let mut buffer = vec![0u16; length];
+        let mut size = buffer.len() as u32;
+        // SAFETY: the buffer is ours and as long as `size` says.
+        let asked = unsafe {
+            QueryFullProcessImageNameW(
+                handle,
+                PROCESS_NAME_WIN32,
+                PWSTR(buffer.as_mut_ptr()),
+                &mut size,
+            )
+        };
+        if asked.is_ok() {
+            let text = String::from_utf16_lossy(&buffer[..size as usize]);
+            return (!text.is_empty()).then_some(text);
+        }
     }
-    .ok()?;
-    let text = String::from_utf16_lossy(&buffer[..size as usize]);
-    (!text.is_empty()).then_some(text)
+    None
+}
+
+/// How long before a heartbeat's `started_at` the watcher's process may have been created (a runtime that loads for a
+/// while first), and how long after (the clocks' own difference).
+const WATCHER_CREATED_BEFORE: f64 = 300.0;
+const WATCHER_CREATED_AFTER: f64 = 5.0;
+
+/// The private bytes process `pid` holds now - the measure the heartbeat's peak is of - when that process is the
+/// watcher a heartbeat describes: still running, created within a few minutes before the watcher's recorded start
+/// (Windows reuses an id the moment its process ends), and running one of the `images` (file names, any case).
+/// Anywhere else, and where Windows refuses, None: never a zero. One `OpenProcess` for limited query, one
+/// `GetProcessTimes`, one `QueryFullProcessImageName`, one `GetProcessMemoryInfo`, one close; no thread, no timer.
+/// The Rust lane's process guard ([`crate::realworld::NO_REAL_PROCESSES`]) reads nothing of this PC.
+pub fn watcher_private_bytes(pid: u32, started_at: f64, images: &[&str]) -> Option<u64> {
+    if crate::realworld::stand_in_processes().is_some() {
+        return None;
+    }
+    private_bytes_of(pid, started_at, images)
+}
+
+/// [`watcher_private_bytes`] without the lane's guard, for a test that starts a process of its own.
+pub fn private_bytes_of(pid: u32, started_at: f64, images: &[&str]) -> Option<u64> {
+    if pid == 0 || !started_at.is_finite() {
+        return None;
+    }
+    let handle = win::open_process(PROCESS_QUERY_LIMITED_INFORMATION, pid)?;
+    let [created, exited, ..] = win::process_times(handle.raw())?;
+    if created == 0 || exited != 0 {
+        return None;
+    }
+    let created = (created as i64 - EPOCH_AS_FILETIME) as f64 / 1e7;
+    if created > started_at + WATCHER_CREATED_AFTER || started_at - created > WATCHER_CREATED_BEFORE
+    {
+        return None;
+    }
+    let image = image_of(handle.raw())?;
+    let name = image.rsplit(['\\', '/']).next().unwrap_or_default();
+    if !images.iter().any(|each| name.eq_ignore_ascii_case(each)) {
+        return None;
+    }
+    crate::ownprocess::memory_of(Some(handle.raw())).map(|(private, _)| private)
 }
 
 /// What Windows has wrapped this process in: a job object and its limits, and a package. Each field is None where

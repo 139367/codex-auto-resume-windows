@@ -160,6 +160,12 @@ pub trait Host: Windows + Send + Sync {
     fn startup_value(&self) -> Option<String>;
     /// `ownprocess.sign_in()` and `ownprocess.booted_at()`.
     fn boot(&self) -> Boot;
+    /// v0.6.27: the private bytes the running watcher holds now, read from its process by the id and the start its
+    /// heartbeat recorded - None where that process is not the watcher the heartbeat describes, or Windows refuses.
+    /// Nothing the reference has (it never says it), so a host that does not read the machine says nothing.
+    fn watcher_memory(&self, _pid: u32, _started_at: f64) -> Option<u64> {
+        None
+    }
     /// `compatio.reader_view(paths, settings=...)`: the Compatibility card's view (S3.3's `compat::views`).
     fn compat_view(&self, state_dir: &Path, settings: &Map) -> Value;
     /// `acl.state_access(path)`: owner_only, shared or unknown.
@@ -523,6 +529,15 @@ impl Host for SystemHost {
             sign_in: car_platform::ownprocess::sign_in(),
             booted_at: car_platform::ownprocess::booted_at(),
         }
+    }
+
+    fn watcher_memory(&self, pid: u32, started_at: f64) -> Option<u64> {
+        // The programs a watcher runs as: the host of the Rust installation, and the windowless Python of an older one.
+        car_platform::kernel::watcher_private_bytes(
+            pid,
+            started_at,
+            &["CodexAutoResume.exe", "pythonw.exe"],
+        )
     }
 
     fn compat_view(&self, state_dir: &Path, settings: &Map) -> Value {

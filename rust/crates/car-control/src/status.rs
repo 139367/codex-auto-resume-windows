@@ -213,6 +213,33 @@ impl Control {
         Ok(Value::Object(out))
     }
 
+    /// v0.6.27: what the running watcher holds in memory now, as `memory_now` beside its `memory_peak` in the
+    /// `watcher` of a status `dashboard` carries: only while the mutex says it runs, only by the id and the start its
+    /// heartbeat recorded (a reused id is another process), and only where Windows answers. Otherwise the key is not
+    /// there - never a zero - and the reply is the reference's own.
+    pub fn add_memory_now(&self, status: &mut Value) {
+        let Value::Object(status) = status else {
+            return;
+        };
+        let Some(Value::Object(watcher)) = status.get_mut("watcher") else {
+            return;
+        };
+        if watcher.get("running") != Some(&Value::Bool(true)) {
+            return;
+        }
+        let pid = watcher.get("pid").and_then(number);
+        let started = watcher.get("started_at").and_then(number);
+        let (Some(pid), Some(started)) = (pid, started) else {
+            return;
+        };
+        if pid < 1.0 || pid > f64::from(u32::MAX) || pid.fract() != 0.0 {
+            return;
+        }
+        if let Some(bytes) = self.host.watcher_memory(pid as u32, started) {
+            watcher.insert(Str::from("memory_now"), Value::from(bytes as i64));
+        }
+    }
+
     /// `plugin_copy()`: which edition is installed here, and which edition the copy of this plugin Codex keeps is.
     pub fn plugin_copy(&self) -> Value {
         let installed = self.host.edition_name();
