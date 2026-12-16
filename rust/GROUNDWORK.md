@@ -24796,3 +24796,47 @@ the words read by the code page.
 
 For the 24-hour pair: `python -X utf8 tests/rustdiff/soak.py --edition advanced --engine rust --paired --hours 24 --report-dir <folder
 outside the repository>`, after `cargo build --release --locked -p car-adv-host` and `-p car-adv-bin` in advanced/rust.
+
+## Seat memdiag: what the watcher host's C# side kept (branch `car-v0627-memdiag`, from dev `3c2457b24`, 2026-12-16)
+
+The maintainer's watcher (v0.6.27-beta.8, advanced edition, read only) grew from 85.7 to 162.1 MB private in 19.5 hours while
+it only ticked - Codex at its weekly limit, no log line after 23:53, the status light breathing, the Dashboard open in its own
+process. Its '.NET CLR Memory' counters: 126.7 MB in all heaps after 23 gen-2 collections, the large object heap 82.8 MB, gen 2
+43.5 MB, handles, GDI and USER objects flat. The soaks' watchers never move the light (no tray), so they held 0.12 MB.
+
+* **Cause.** `gui/TrayIcon.cs` `MakeIcon` wrote every frame icon's probe-record name into `iconNames` (`Dictionary<long, string>`,
+  the handle's value to "frameN"), live as well as in the probe, and `DestroyIcon` never took it out. While the light moves
+  (`watching`: monitoring, waiting and checking, so the weekly-limit wait too; `attention`, `recovering`, `failed`) `FrameFor`
+  makes a new HICON whenever the head or the breathing level changes and destroys the one before: 36,900 frames a simulated hour.
+  Each kept one entry (24 bytes in the entries array, 4 in the buckets) and one string (about 50 bytes): the dictionary's arrays
+  doubling on the large object heap (it is never compacted: the old arrays stay as free space the counter includes), the strings
+  in gen 2. 31,600 frames an hour over the real 24.7 hours give about 780,000 entries: arrays of about 1.6 M slots (45 MB) beside
+  the 0.8 M ones they replaced (22 MB), plus the strings - the 82.8 and 43.5 MB the counters read.
+* **Fix (`3a3fd8345`).** `DestroyIcon` removes the destroyed handle's name after the probe has recorded it: the names hold the
+  icons alive (1 to 3). Nothing drawn changed (the frames, `Compose` and its 256-entry cache are untouched); the probe's records
+  name every icon before it is destroyed, and no record names a destroyed one (`ShownName` reads "None" after the end).
+* **Numbers** (`tests/test_host_tray_memory.py --hours 8 --steps 8 --size 20 --look christmas --counters`, managed bytes after
+  `GC.GetTotalMemory(true)`, LOH and gen 2 by the runtime's counters):
+
+| Simulated hour | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| frames made | 0 | 36,896 | 73,885 | 110,892 | 147,784 | 184,788 | 221,752 | 258,687 | 295,679 |
+| before: managed MB | 0.17 | 6.30 | 8.07 | 12.12 | 13.89 | 20.38 | 22.16 | 23.93 | 25.71 |
+| before: LOH / gen 2 MB | 9.30 / 0.29 | 5.57 / 2.97 | 5.57 / 5.05 | 9.32 / 7.06 | 9.32 / 8.83 | 17.11 / 10.93 | 17.11 / 12.87 | 17.11 / 14.74 | 17.11 / 16.81 |
+| before: names kept | 0 | 36,896 | 73,885 | 110,892 | 147,784 | 184,788 | 221,752 | 258,687 | 295,679 |
+| after: managed MB | 0.17 | 2.42 | 2.44 | 2.44 | 2.46 | 2.46 | 2.46 | 2.46 | 2.46 |
+| after: LOH / gen 2 MB | 9.29 / 0.29 | 3.11 / 1.20 | 2.16 / 1.51 | 2.16 / 1.20 | 3.15 / 1.30 | 3.15 / 1.20 | 3.15 / 1.45 | 3.15 / 1.20 | 3.15 / 1.54 |
+| after: names kept | 0 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+
+  Before: about 3.2 MB an hour, in steps (the real watcher: 3.9 MB an hour, +17 MB in one hour at 02h - a doubling). After:
+  flat from the first hour (its 2.2 MB are the counters' own reading caches and the composed frames). The hour-0 LOH reading
+  is the runtime's start-up figure, before its first collection.
+* **Guard.** `tests/test_host_tray_memory.py` compiles gui/host.sources with a console entry of its own (as test_host_memory),
+  makes a `TrayIcon` that is never created (no window, no notification-area icon, no shell call) and drives its own `FrameFor`
+  and `DestroyIcon` at the frame timer's pace through one simulated hour, with real icon handles (CreateIconIndirect,
+  offscreen): at most 4 names kept and under 512 KiB of managed growth. With the removal reverted it fails (36,896 names).
+* **Not proven.** Only the frame path ran; the popup's, menu's, tip's and cards' caches (`SurfaceRenderer.images`, keyed by
+  scale, theme and design; `SurfaceAccess.made`, one per live window; `SurfaceFonts` calcs and metrics; the menu and popup
+  reused, not remade) grow with what is opened, not with time, and the real watcher was not touched in those hours. The rate
+  above accounts for the real one within the timer's own pace (`WM_TIMER` is coalesced and the light holds still while the
+  session is locked), so nothing else is needed to explain it; a 24-hour real run of the fixed build settles it.
