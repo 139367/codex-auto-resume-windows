@@ -2,7 +2,7 @@ r"""v0.6.27 (the maintainer, 2026-12-16): Diagnostics shows the watcher's memory
 watcher used that much all the time.
 
 The wire half: `memory_now` is an optional key of the `watcher` of the `dashboard` reply - there only where the Rust core read the
-running watcher's own process (car-platform's `kernel::watcher_private_bytes`, car-control's `add_memory_now`; their tests are
+running watcher's own process (car-platform's `ownprocess::watcher_private_bytes`, car-control's `add_memory_now`; their tests are
 rust/crates/car-platform/tests/memnow.rs and car-control/tests/memnow.rs), so no answer of the reference, no golden and no typed
 contract carries it, and nothing else asks for it: `status` is every other reader's. The window half reads the source of the
 Diagnostics page and of the snapshot's writer: the row is built hidden, shown only for a value above zero, says it in the peak's own
@@ -119,7 +119,7 @@ class WireTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\bwatcher_memory\(", status)), 1)
 
     def test_one_read_is_one_open_one_query_and_no_timer(self):
-        kernel = (RUST / "car-platform" / "src" / "kernel.rs").read_text(encoding="utf-8")
+        kernel = (RUST / "car-platform" / "src" / "ownprocess.rs").read_text(encoding="utf-8")
         start = kernel.index("pub fn private_bytes_of(")
         body = kernel[start:kernel.index("\n}\n", start)]
         self.assertEqual(body.count("win::open_process(PROCESS_QUERY_LIMITED_INFORMATION, pid)"), 1)

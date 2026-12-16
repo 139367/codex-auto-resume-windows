@@ -6,7 +6,7 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use car_platform::kernel::private_bytes_of;
+use car_platform::ownprocess::private_bytes_of;
 
 struct Counting;
 

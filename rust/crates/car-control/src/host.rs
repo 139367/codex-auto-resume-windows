@@ -533,7 +533,7 @@ impl Host for SystemHost {
 
     fn watcher_memory(&self, pid: u32, started_at: f64) -> Option<u64> {
         // The programs a watcher runs as: the host of the Rust installation, and the windowless Python of an older one.
-        car_platform::kernel::watcher_private_bytes(
+        car_platform::ownprocess::watcher_private_bytes(
             pid,
             started_at,
             &["CodexAutoResume.exe", "pythonw.exe"],
@@ -962,23 +962,7 @@ fn startup_error(error: car_platform::startup::StartupError) -> Raised {
     Raised::new("StartupError", error.0)
 }
 
-/// `str(OSError)` as Python writes a Windows error: `[WinError 2] The system cannot find the file specified`, the
-/// message's trailing full stop and line break taken away.
-pub fn os_error_text(error: &std::io::Error) -> String {
-    match error.raw_os_error() {
-        Some(code) => {
-            let text = error.to_string();
-            let message = text
-                .rsplit_once(" (os error ")
-                .map_or(text.as_str(), |(head, _)| head);
-            format!(
-                "[WinError {code}] {}",
-                message.trim_end_matches(['.', '\r', '\n', ' '])
-            )
-        }
-        None => error.to_string(),
-    }
-}
+pub use crate::error::os_error_text;
 
 /// A path as the control layer holds it.
 pub fn path_of(text: &str) -> PathBuf {

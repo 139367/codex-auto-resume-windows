@@ -9,7 +9,7 @@ use std::os::windows::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use car_platform::kernel::{private_bytes_of, watcher_private_bytes};
+use car_platform::ownprocess::{private_bytes_of, watcher_private_bytes};
 
 const CHILD_MIB: &str = "CAR_MEMNOW_CHILD_MIB";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
