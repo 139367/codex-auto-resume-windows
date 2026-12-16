@@ -1,23 +1,18 @@
 # Changelog
 
-## v0.6.27-beta.9 — A period of your own in History, and a quicker Dashboard
+## v0.6.27-beta.9 — A watcher that stays light, a period of your own in History, and a quicker Dashboard
 
-> **History's date filter takes any period you choose.** The Dashboard refreshes much faster with a long list of recoveries, and the watcher keeps less of its record file in memory.
+> **The watcher no longer grows while it waits.** History's date filter takes any period you choose, and the Dashboard refreshes much faster with a long list of recoveries.
 
 **Kind:** New features · Bug fixes · Performance
 
 [The commits in this pre-release](https://github.com/songyb111-gachon/codex-auto-resume-windows/compare/v0.6.27-beta.8...v0.6.27-beta.9)
 
-**A pre-release: the tenth of v0.6.27.** It is a GitHub pre-release, so `releases/latest` stays v0.6.26. An installation is offered it
-by *Check for updates* where pre-releases are offered - the check asks first and says it is tested less - and *Install another
-version...* lists it, in the edition you pick. It is a beta because it carries things you can notice: the period of your own in
-History and the quicker refresh. It runs on the alpha's Rust core, and like the alpha it is not signed. Both editions change in
-the first group; the second is the advanced edition's alone.
-
-**Known problem: the watcher's memory still grows while it runs.** On a PC where beta.8 had run for a day, the part of the watcher
-that draws the tray icon, the popup and the notification cards had come to hold about 127 MB, and it grew by about 4 MB an hour.
-This beta has the same code there. Starting the watcher again gives the memory back, and no recovery is lost by it. The fix is being
-worked on and comes before the final.
+**A pre-release: the tenth of v0.6.27.** It is a GitHub pre-release, so `releases/latest` stays v0.6.26. An installation is
+offered it by *Check for updates* where pre-releases are offered - the check asks first and says it is tested less - and
+*Install another version...* lists it, in the edition you pick. It is a beta because it carries things you can notice: the
+memory fix, the period of your own in History and the quicker refresh. It runs on the alpha's Rust core, and like the alpha it
+is not signed. Both editions change in the first group; the second is the advanced edition's alone.
 
 **From v0.6.26, the alpha and the first eight betas.** All of them install it as they install the eighth beta, keeping your
 settings, history, armed choices and waiting recoveries.
@@ -27,6 +22,10 @@ back with everything kept.
 
 ### Both editions
 
+- **The watcher no longer grows while the tray icon's light moves.** The icon is drawn anew for every step of the light, and the
+  watcher kept the name of each one it had drawn, also while it only waited for a usage limit to reset: about 4 MB an hour, 76 MB
+  in under a day on one PC with beta.8. It now forgets each one as it goes. In a test that draws eight hours of the light, that
+  part stays at 2.5 MB, where it reached 25.7 MB. The earlier pre-releases of v0.6.27 had this; v0.6.26 did not.
 - **History's date filter also takes a period of your own.** *Custom...* opens a small window where you choose the last hours or
   days, as many as you set, or two dates with every day between them, both included.
 - **The Dashboard refreshes much faster with many saved recoveries.** A refresh opened Codex's records twice for every saved
