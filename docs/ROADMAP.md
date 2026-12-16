@@ -1482,7 +1482,13 @@ The seventh beta of v0.6.27, with what the sixth beta's live check found. In bot
 
 The eighth beta of v0.6.27, with three suggestions from [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76) and the watcher's memory fix. In both editions: the watcher hands back the memory a check used for a moment, so it no longer grows by about 6.5 MiB a day, History is one timeline you can sort by a column heading and filter by conversation, kind, outcome and date, and the power action's card in Settings has a *View logs...* button. In the advanced edition *Start the 5-hour window early* says when it last started a window, how that request ended and the tokens it used where Codex reported them, *Sleep or shut down after tasks you pick* shows the same *Last time* line as Settings, and both, with *Check for updates once a week*, have a *View logs...* button.
 
-### v0.6.27 ✅ — The Rust core as the betas carry it
+### v0.6.27-beta.9 🚧 — A period of your own in History, and a quicker Dashboard (a pre-release)
+
+The ninth beta of v0.6.27. In both editions: History's date filter takes a period of your own, the Dashboard refreshes much faster
+with many saved recoveries, and the watcher keeps less of its record file in memory. In the advanced edition two features forget a
+conversation once it can no longer matter. The memory the watcher's drawing part keeps is fixed before the final.
+
+### v0.6.27 — The Rust core as the betas carry it
 
 The final v0.6.27 is the Rust core replaced as it is, as the pre-releases carry it, with the small items
 of the last beta: the audit's remaining bugs, the small behaviour items, the feature extensions and the
@@ -1831,8 +1837,9 @@ The eighth beta: History as one timeline, each feature's last run and its logs, 
 
         ↓
 
-v0.6.27  ✅ Released
-The final: the Rust core as the betas carry it, with the last beta's small items
+v0.6.27-beta.9  🚧 In development → v0.6.27
+The ninth beta: a period of your own in History, and a quicker Dashboard
++ then the final: the Rust core as the betas carry it
 
         ↓
 
