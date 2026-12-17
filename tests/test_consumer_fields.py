@@ -310,6 +310,12 @@ KNOWN_DRIFT = {
     ("gui/DashboardData.cs", "CodexNote", "check", "unknown_label.text"):
         "carried only while the watcher's judge names a Codex label this version does not know; "
         "rust/crates/car-control/tests/nu5_status_text.rs pins it",
+    # v0.6.27 (seat memnow, the maintainer 2026-12-16): the Dashboard's reply carries `memory_now` in its watcher only where
+    # the Rust bridge read the running watcher's own process; the Python reference has no such read, and the goldens come
+    # from it. Diagnostics shows no Current memory row without it; rust/crates/car-control/tests/memnow.rs pins the key and
+    # tests/test_memory_now.py the row.
+    ("gui/DashboardData.cs", "ApplySnapshot", "watcher", "memory_now"):
+        "carried by the Rust core's dashboard reply only (memnow); the Python reference never reads the watcher's memory now",
     # v0.6.27-beta.3 (NU13): the Rust core's compat view carries `local` (what this computer's own records count for the
     # engine); the Python reference's view at the tag does not, and the goldens come from it. The window reads it only to
     # draw the Worked here line, which is "-" where it is absent; rust/crates/car-control/tests/ pins the key
