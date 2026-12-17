@@ -275,7 +275,10 @@ fn ok_with_pairs(mut pairs: Vec<(&str, Value)>) -> Value {
 fn dashboard(control: &Control) -> Res<Value> {
     let mut reply = Map::new();
     reply.insert(Str::from("ok"), Value::Bool(true));
-    reply.insert(Str::from("status"), control.get_status()?);
+    let mut status = control.get_status()?;
+    // The Dashboard's Diagnostics page is the one reader of the watcher's memory now (`memory_now`).
+    control.add_memory_now(&mut status);
+    reply.insert(Str::from("status"), status);
     let labels = control.labels();
     let parts: [(&str, Res<Value>); 3] = [
         (

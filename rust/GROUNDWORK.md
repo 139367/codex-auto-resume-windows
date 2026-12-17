@@ -24840,3 +24840,49 @@ process. Its '.NET CLR Memory' counters: 126.7 MB in all heaps after 23 gen-2 co
   reused, not remade) grow with what is opened, not with time, and the real watcher was not touched in those hours. The rate
   above accounts for the real one within the timer's own pace (`WM_TIMER` is coalesced and the light holds still while the
   session is locked), so nothing else is needed to explain it; a 24-hour real run of the fixed build settles it.
+
+## Seat memnow: Diagnostics shows the watcher's memory now beside its peak (branch `car-v0627-memnow`, from dev `3c2457b24`, 2026-12-16)
+
+The maintainer (2026-12-16, DECISIONS.md "Diagnostics shows the watcher's memory now beside its peak"): a peak alone reads as if the
+watcher used that much all the time, so Diagnostics' Health card gets **Current memory** (Korean 현재 메모리) in the row under **Peak
+memory**. Reading it must cost no noticeable memory or CPU: no new timer, thread, process or poll.
+
+* **The read.** car-platform `ownprocess::watcher_private_bytes(pid, started_at, images)`: `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)`,
+  `GetProcessTimes` (created, exited), `QueryFullProcessImageNameW`, `K32GetProcessMemoryInfo` (PrivateUsage, the peak's own measure),
+  the handle closed by `Handle`'s drop. A value only for a process that has not ended, was created no more than 300 s before and no
+  more than 5 s after the heartbeat's `started_at` (Windows reuses ids; one did on this PC the day this was written), and whose file
+  name is CodexAutoResume.exe (any case); anywhere else, and where Windows refuses, None - never a zero. The lane's process guard
+  (CAR_NO_REAL_PROCESSES) makes `watcher_private_bytes` read nothing of this PC; `private_bytes_of` is the same read without it, for
+  a test that starts a process of its own. No unsafe line was added: `ownprocess::memory()` became `memory_of(Option<HANDLE>)` (the one
+  K32GetProcessMemoryInfo call, handle given or this process), `kernel::image_of` takes the buffer length (32768 for its two old
+  callers, 1024 units here: a 2 KiB buffer, a longer path is no value) - car-platform stays at 218.
+* **Where it is asked.** car-control `Host::watcher_memory` (default None: the harness's and every test host's answer, so no diff world
+  gains a key), `SystemHost` asks car-platform; `Control::add_memory_now` puts `memory_now` into `status.watcher` of the **dashboard**
+  reply only, only while the mutex says the watcher runs and the heartbeat has a pid and a started_at. `status`, the panel, the command
+  line and the tray never ask. No stored-format change, no new watcher field, the Rust watcher code untouched (the soaks judge it).
+  The page is not told apart on the wire: the dashboard is the one read the window makes, on its own refresh, for every page; a read
+  is ~150 us (below), so the value is not worth a new request argument.
+* **The window.** gui `diagMemoryNow` + `diagMemoryNowName`, built hidden, shown by `ApplySnapshot` for `memory_now > 0` in the peak's
+  `diag.memory_mb` unit (whole MB, rounded up); the peak shown is `max(peak, now)` because the heartbeat's peak is a tick old.
+* **Words.** `diag.memory_now` after `diag.memory_peak` in all 22 catalogs, the car-words copies (gen_catalogs.py MEMNOW_WORDS), the
+  bases marked, the strings golden regenerated (the one key); nu13.MEMNOW takes it out of every stream that carries a catalog and
+  judges the count under `<label> [memnow]`, intended.json `memnow-words-*` (15 entries mirroring `logs76-words-*`; source: the
+  DECISIONS.md heading this seat wrote from the brief - the maintainer or the main session confirms it).
+* **Parity with v0.6.26.** The reference never says `memory_now`; the key is absent wherever the host answers None, so no existing diff
+  case changes. A case that fed a value would need its own intended.json entry; none was written. wire.py's WatcherView and every
+  golden stay the tag's (test_memory_now holds that).
+* **Tests.** car-platform tests/memnow.rs (6: a real child of this binary holding 64 MiB is read within [64, 112) MiB; the image
+  matched by name in any case; a reused id - created an hour before or ten minutes after the recorded start - gives None; an ended
+  process, a freed id, id 0 and NaN give None; the lane guard) and memnow_cost.rs (10,000 reads, allocations counted by the binary's
+  own allocator); car-control tests/memnow.rs (5: shown beside the peak in both editions' host names, no value no key, not running or
+  unknown not read, no heartbeat not read, `status` not read); tests/test_memory_now.py (12). Mutations (temporary, reverted): created-
+  time check dropped RED; image check dropped RED; a refusal read as zero RED; a stopped watcher read too RED; the dashboard not
+  asking RED (two tests); the exit-time check dropped stays green - Windows gives an ended process no counters, so the check is a
+  second line, not a tested one.
+* **Cost** (cargo test --release -p car-platform --test memnow_cost -- --nocapture, this PC with two soaks and a worker running):
+  10,000 reads of one process: 144 and 152 us per read, 3 allocations and 2.3 KB per read (debug 160-184 us). At the Dashboard's
+  refresh (about every 5 s, only while the window is open) that is 0.003 % of one core.
+* **Long-file pins.** kernel.rs is back at 831 (its pin) and host.rs 978 (pin 983, shrank: `os_error_text` moved to error.rs, host.rs
+  re-exporting it); the read lives in ownprocess.rs. host.rs names no Python (test_rust_structure's table).
+* **Stale, expected.** test_screenshots and test_advanced_shots' Diagnostics pictures (render inputs changed: the page, the strings);
+  the row is hidden in the pictures' envelope, which has no running watcher. Never remade here.

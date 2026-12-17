@@ -160,6 +160,12 @@ pub trait Host: Windows + Send + Sync {
     fn startup_value(&self) -> Option<String>;
     /// `ownprocess.sign_in()` and `ownprocess.booted_at()`.
     fn boot(&self) -> Boot;
+    /// v0.6.27: the private bytes the running watcher holds now, read from its process by the id and the start its
+    /// heartbeat recorded - None where that process is not the watcher the heartbeat describes, or Windows refuses.
+    /// Nothing the reference has (it never says it), so a host that does not read the machine says nothing.
+    fn watcher_memory(&self, _pid: u32, _started_at: f64) -> Option<u64> {
+        None
+    }
     /// `compatio.reader_view(paths, settings=...)`: the Compatibility card's view (S3.3's `compat::views`).
     fn compat_view(&self, state_dir: &Path, settings: &Map) -> Value;
     /// `acl.state_access(path)`: owner_only, shared or unknown.
@@ -523,6 +529,11 @@ impl Host for SystemHost {
             sign_in: car_platform::ownprocess::sign_in(),
             booted_at: car_platform::ownprocess::booted_at(),
         }
+    }
+
+    fn watcher_memory(&self, pid: u32, started_at: f64) -> Option<u64> {
+        // The program a watcher runs as: the host of the Rust installation. An older version's watcher says nothing here.
+        car_platform::ownprocess::watcher_private_bytes(pid, started_at, &["CodexAutoResume.exe"])
     }
 
     fn compat_view(&self, state_dir: &Path, settings: &Map) -> Value {
@@ -947,23 +958,7 @@ fn startup_error(error: car_platform::startup::StartupError) -> Raised {
     Raised::new("StartupError", error.0)
 }
 
-/// `str(OSError)` as Python writes a Windows error: `[WinError 2] The system cannot find the file specified`, the
-/// message's trailing full stop and line break taken away.
-pub fn os_error_text(error: &std::io::Error) -> String {
-    match error.raw_os_error() {
-        Some(code) => {
-            let text = error.to_string();
-            let message = text
-                .rsplit_once(" (os error ")
-                .map_or(text.as_str(), |(head, _)| head);
-            format!(
-                "[WinError {code}] {}",
-                message.trim_end_matches(['.', '\r', '\n', ' '])
-            )
-        }
-        None => error.to_string(),
-    }
-}
+pub use crate::error::os_error_text;
 
 /// A path as the control layer holds it.
 pub fn path_of(text: &str) -> PathBuf {

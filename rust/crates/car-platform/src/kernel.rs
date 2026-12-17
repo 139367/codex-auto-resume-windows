@@ -84,7 +84,7 @@ pub fn process_identity(pid: u32) -> Result<ProcessIdentity, AdapterError> {
     if win::wait(handle.raw(), 0) != WAIT_TIMEOUT {
         return Err(AdapterError("process_exited"));
     }
-    let path = image_of(handle.raw()).ok_or(AdapterError("process_path_unavailable"))?;
+    let path = image_of(handle.raw(), 32768).ok_or(AdapterError("process_path_unavailable"))?;
     let created =
         win::process_created(handle.raw()).ok_or(AdapterError("process_time_unavailable"))?;
     Ok(ProcessIdentity {
@@ -94,8 +94,8 @@ pub fn process_identity(pid: u32) -> Result<ProcessIdentity, AdapterError> {
     })
 }
 
-fn image_of(handle: HANDLE) -> Option<String> {
-    let mut buffer = vec![0u16; 32768];
+pub(crate) fn image_of(handle: HANDLE, length: usize) -> Option<String> {
+    let mut buffer = vec![0u16; length];
     let mut size = buffer.len() as u32;
     // SAFETY: the buffer is ours and as long as `size` says.
     unsafe {
@@ -476,7 +476,7 @@ pub fn process_image(pid: u32) -> Option<String> {
     if let Some(list) = crate::realworld::stand_in_processes() {
         return list.into_iter().find(|each| each.pid == pid)?.path;
     }
-    image_of(open_limited(pid)?.raw())
+    image_of(open_limited(pid)?.raw(), 32768)
 }
 
 /// The program file of every process this account may look at, each a full path in lower case - or None where the
@@ -501,7 +501,7 @@ pub fn running_images() -> Option<Vec<String>> {
         let Some(handle) = open_limited(pid) else {
             continue;
         };
-        if let Some(image) = image_of(handle.raw()) {
+        if let Some(image) = image_of(handle.raw(), 32768) {
             found.push(image.to_lowercase());
         }
     }
@@ -523,7 +523,7 @@ fn facts(pid: u32) -> (Option<String>, Option<u64>, Option<String>) {
     let Some(handle) = open_limited(pid) else {
         return (None, None, None);
     };
-    let path = image_of(handle.raw());
+    let path = image_of(handle.raw(), 32768);
     let created = win::process_created(handle.raw()).filter(|created| *created != 0);
     (path, created, package_family(handle.raw(), false))
 }
