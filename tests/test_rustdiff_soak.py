@@ -626,9 +626,11 @@ class CheckTests(unittest.TestCase):
                 code, err = answers.pop(0)
                 return subprocess.CompletedProcess(command, code, b"", err)
 
-            with mock.patch("released.package", return_value=base / "again") as package, \
-                    mock.patch("refpython.interpreter", return_value=Path("python.exe")), \
-                    mock.patch.object(soak.subprocess, "run", side_effect=run):
+            package = mock.Mock(return_value=base / "again")
+            # Stand-ins put where the helper's own imports find them, whatever sys.path a test part left.
+            stand_ins = {"released": mock.Mock(package=package),
+                         "refpython": mock.Mock(interpreter=mock.Mock(return_value=Path("python.exe")))}
+            with mock.patch.dict(sys.modules, stand_ins), mock.patch.object(soak.subprocess, "run", side_effect=run):
                 results = [world.signal_wake() for _ in range(4)]
             self.assertEqual(results, [(True, None), (False, "absent"),
                                        (False, "exit 1: ModuleNotFoundError: No module named 'codex_auto_resume'"),
