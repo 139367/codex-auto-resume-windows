@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 RUSTDIFF = ROOT / "tests" / "rustdiff"
@@ -423,6 +424,42 @@ class ProbeTests(unittest.TestCase):
                 for wire in wires:
                     with self.subTest(probe=probe, wire=wire):
                         self.assertEqual(wire in data, probe)
+
+    @unittest.skipUnless(soak.CSC.is_file(), "needs the in-box C# compiler")
+    def test_only_the_tray_light_host_keeps_its_icon_hidden(self):
+        """TrayIcon.cs KeepHidden is compiled only with /define:SOAK_TRAY_HIDDEN (--tray-light): make_gui.ps1 never passes
+        it, so a host built as it builds shows its icon; both defines together build."""
+        self.assertNotIn("SOAK_TRAY_HIDDEN", (ROOT / "build" / "make_gui.ps1").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory(prefix="car-soak-test-") as folder:
+            for probe, hidden in ((False, False), (False, True), (True, True)):
+                built = Path(folder) / ("%s-%s" % (probe, hidden))
+                built.mkdir()
+                data = soak.compile_host(built, probe=probe, tray_hidden=hidden).read_bytes()
+                with self.subTest(probe=probe, hidden=hidden):
+                    self.assertEqual(b"KeepHidden" in data, hidden)
+                    self.assertEqual("CAR_SOAK_PROBE".encode("utf-16-le") in data, probe)
+
+    def test_the_tray_light_is_the_rust_watchers_alone(self):
+        """--tray-light turns show_tray on for a Rust world only, and says so in the report; a Python world keeps it off
+        (its icon would show on this PC), and the option is refused with --engine python."""
+        with tempfile.TemporaryDirectory(prefix="car-soak-test-") as folder:
+            base = soak.long_path(folder)
+            for engine, asked, shown in (("rust", True, True), ("rust", False, False), ("python", True, False)):
+                world = soak.World(base / ("%s-%s" % (engine, asked)), engine, CORE, None, tray_light=asked)
+                settings = json.loads(world.settings_file.read_text(encoding="utf-8"))
+                with self.subTest(engine=engine, asked=asked):
+                    self.assertIs(settings["show_tray"], shown)
+                    self.assertIs(world.tray_light, shown)
+                world.write_settings("minimal")
+                self.assertIs(json.loads(world.settings_file.read_text(encoding="utf-8"))["show_tray"], shown)
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+            soak.main(["--engine", "python", "--tray-light", "--report-dir", "unused"])
+        verdict = soak.verdict_of([], samples(60), None, 3600.0, [])
+        report = {"engine": "rust", "hours": 1.0, "verdict": verdict, "samples": samples(60), "child_processes_seen": [],
+                  "queue": {"continuations_sent": 0, "deletes": 0}, "tray_light": True}
+        self.assertIn("tray light: the status light moved", soak.text_report(report))
+        del report["tray_light"]
+        self.assertNotIn("tray light", soak.text_report(report))
 
     def test_a_core_without_the_probe_is_said_so(self):
         with tempfile.TemporaryDirectory(prefix="car-soak-test-") as folder:

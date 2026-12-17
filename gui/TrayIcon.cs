@@ -85,6 +85,18 @@ namespace CodexAutoResume
         internal const int WM_MOUSEMOVE = 0x0200, WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204;
         internal const int NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETVERSION = 4, NOTIFYICON_VERSION_4 = 4;
         internal const uint NIF_MESSAGE = 0x1, NIF_ICON = 0x2, NIF_TIP = 0x4, NIF_SHOWTIP = 0x80;
+#if SOAK_TRAY_HIDDEN
+        /// The soak's hidden icon (tests/rustdiff/soak.py --tray-light): every add and change asks the shell to keep the
+        /// icon hidden, so the light moves and every frame is made, given and destroyed as shipped, and nothing shows in
+        /// the notification area of the PC the soak runs on. make_gui.ps1 never defines it.
+        private const uint NIF_STATE = 0x8, NIS_HIDDEN = 0x1;
+        private static void KeepHidden(ref NOTIFYICONDATAW data)
+        {
+            data.UFlags |= NIF_STATE;
+            data.DwState = NIS_HIDDEN;
+            data.DwStateMask = NIS_HIDDEN;
+        }
+#endif
         internal const int IMAGE_ICON = 1, LR_LOADFROMFILE = 0x10, SM_CXSMICON = 49, SM_CYSMICON = 50, IDI_APPLICATION = 32512;
         /// icon.py: the shell's silence, timed (TIP_PROBE_S, TIP_EPISODE_GAP_S, TIP_SILENT_VISITS).
         internal const double TipProbeS = 2.0, TipEpisodeGapS = 1.0;
@@ -442,6 +454,9 @@ namespace CodexAutoResume
                 data.UCallbackMessage = CALLBACK;
                 data.HIcon = shownIcon != IntPtr.Zero ? shownIcon : icon;
                 data.SzTip = tip;
+#if SOAK_TRAY_HIDDEN
+                KeepHidden(ref data);
+#endif
             }
             return Shell_NotifyIconW((uint)action, ref data);
         }
@@ -1026,6 +1041,9 @@ namespace CodexAutoResume
             }
             var data = new NOTIFYICONDATAW { HWnd = Hwnd, UID = 1, UFlags = NIF_ICON, HIcon = shownIcon != IntPtr.Zero ? shownIcon : icon };
             data.CbSize = (uint)Marshal.SizeOf(typeof(NOTIFYICONDATAW));
+#if SOAK_TRAY_HIDDEN
+            KeepHidden(ref data);
+#endif
             return Shell_NotifyIconW(NIM_MODIFY, ref data);
         }
 
