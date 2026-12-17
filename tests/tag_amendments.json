@@ -251,10 +251,9 @@
         "2017a395d",
         "5b583edb0",
         "8c5539850",
-        "d0da80e95"
-      ],
-      "sha256": "646edb97c032bcdaec553316ffb47cad179f63a5e083536aaa9ee830680a9f09",
-      "keeps": "every member a window source reads is a bridge/MCP field or a listed local; the host's surfaces (gui/host.sources [surface]) read the core's events and are skipped by name; additions only: the Dashboard's unknown-label sentence (seat nu5, 5b583edb0) and, beta.3, the Worked here and Send route reads (seat nusurf, 8c5539850) are named in KNOWN_DRIFT as carried by the Rust core's view and not by the tag's goldens, their receivers `local` and `checks` are placed, and a read named in KNOWN_DRIFT is not asked of a typed contract the goldens bind (pinned by car-control's tests/nu5_status_text.rs)",
+        "d0da80e95", "5484fb714"],
+      "sha256": "13f0eb4f660410ca8e71826215bf5f26bca39eba28fb5e240582258a3ca9be2e",
+      "keeps": "every member a window source reads is a bridge/MCP field or a listed local; the host's surfaces (gui/host.sources [surface]) read the core's events and are skipped by name; additions only: the Dashboard's unknown-label sentence (seat nu5, 5b583edb0) and, beta.3, the Worked here and Send route reads (seat nusurf, 8c5539850) are named in KNOWN_DRIFT as carried by the Rust core's view and not by the tag's goldens, their receivers `local` and `checks` are placed, and a read named in KNOWN_DRIFT is not asked of a typed contract the goldens bind (pinned by car-control's tests/nu5_status_text.rs); and (seat memnow, 2026-12-17) the dashboard reply's watcher.memory_now, carried by the Rust core alone, joins KNOWN_DRIFT",
       "also": [
         "maintainerword"
       ]
