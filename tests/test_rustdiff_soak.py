@@ -604,6 +604,39 @@ class CheckTests(unittest.TestCase):
         unheard = self.event("wake", signalled=False, beat_before=100.0)
         self.soak(beat=105.0).check(unheard, 1.0, {})
         self.assertIn("not there", unheard.failed)
+        broken = self.event("wake", signalled=False, beat_before=100.0,
+                            signal_failed="exit 1: ModuleNotFoundError: No module named 'codex_auto_resume'")
+        self.soak(beat=105.0).check(broken, 1.0, {})
+        self.assertEqual(broken.failed, "the wake helper could not run (exit 1: ModuleNotFoundError: No module named "
+                                        "'codex_auto_resume')")
+
+    def test_the_wake_helper_says_why_and_takes_a_swept_tag_package_again(self):
+        """A tag's package swept from %TEMP% mid-run (Storage Sense, 2026-12-16) is taken again before the helper runs; the
+        helper's own failure is told apart from an event no watcher holds."""
+        with tempfile.TemporaryDirectory(prefix="car-soak-test-") as folder:
+            base = soak.long_path(folder)
+            world = soak.World(base / "world", "rust", CORE, base / "old")
+            world.src_tag = "v0.6.26"
+            answers = [(0, b""), (3, b""), (1, b"Traceback\nModuleNotFoundError: No module named 'codex_auto_resume'\n"),
+                       (1, b"")]
+            seen = []
+
+            def run(command, **kwargs):
+                seen.append((command[command.index("-c") + 2], kwargs["env"]["PYTHONPATH"]))
+                code, err = answers.pop(0)
+                return subprocess.CompletedProcess(command, code, b"", err)
+
+            with mock.patch("released.package", return_value=base / "again") as package, \
+                    mock.patch("refpython.interpreter", return_value=Path("python.exe")), \
+                    mock.patch.object(soak.subprocess, "run", side_effect=run):
+                results = [world.signal_wake() for _ in range(4)]
+            self.assertEqual(results, [(True, None), (False, "absent"),
+                                       (False, "exit 1: ModuleNotFoundError: No module named 'codex_auto_resume'"),
+                                       (False, "exit 1: no output")])
+            self.assertEqual(package.call_count, 4)
+            self.assertEqual(seen[0], (str(base / "again"), str(base / "again")))
+            plain = soak.World(base / "plain", "rust", CORE, None)
+            self.assertIsNone(plain.src_tag)
 
 
 class SamplerTests(unittest.TestCase):
