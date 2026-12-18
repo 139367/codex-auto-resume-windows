@@ -1507,7 +1507,9 @@ picked finish, its notice says it is for them, and everything under **Turning it
 ### The watcher's memory, how it stopped, and a status file
 
 From v0.6.11 the watcher asks Windows, after every check, how much memory its own process has
-committed, and keeps the most it has used; Diagnostics shows it as **Peak memory**. That is all that
+committed, and keeps the most it has used; Diagnostics shows it as **Peak memory**, and - read from the
+running watcher's own process each time the Dashboard asks, never by a timer of its own, and left out
+while the watcher is not running or Windows does not say - **Current memory** beside it. That is all that
 happens at the defaults. **When the watcher uses too much memory**, under General > Windows, is off by
 default. **Warn me** says so once, with one button that opens Diagnostics, and the watcher goes on.
 **Warn me, then stop the watcher** also stops it - after the check it is in has ended, never during

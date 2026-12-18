@@ -44,6 +44,11 @@ Seat logs76 (v0.6.27-beta.8, Discussion #76) added one word to every catalog, a 
 the installer's words, counted apart (`logs76_words`), and `judge` judges that count under `<label> [logs76]` (intended.json
 `logs76-words-*`).
 
+Seat memnow (v0.6.27, the maintainer 2026-12-16) added one word to every catalog, Diagnostics' row for the watcher's memory
+now (`MEMNOW`, gen_catalogs.MEMNOW_WORDS). A stream that carries a whole catalog carries it; `take_out` takes it out as it
+takes View logs, counted apart (`memnow_words`), and `judge` judges that count under `<label> [memnow]` (intended.json
+`memnow-words-*`, DECISIONS.md "Diagnostics shows the watcher's memory now beside its peak").
+
 `settle_counts(test, label, pairs)` (seat gate1fix) is for an answer that counts a catalog's words rather than carrying
 them (the popup's `words.vocabulary`, the tray's `set_strings`): each Rust count must be the reference's plus exactly this
 checkout's added words (NU13's, the moved and the installer's), judged under the same three labels.
@@ -80,6 +85,8 @@ HISTORY = ("history.filter.all_conversations", "history.filter.all_kinds", "hist
            "history.filter.range_refused", "history.filter.to")
 # Seat logs76: a feature card's View logs... (gen_catalogs.LOGS76_WORDS).
 LOGS76 = ("logs.view",)
+# Seat memnow: Diagnostics' Current memory row (gen_catalogs.MEMNOW_WORDS).
+MEMNOW = ("diag.memory_now",)
 LEVELS = (3, 2, 1, 0)
 SEPARATORS = (", ", ",", ",\n  ", ",\n    ", ",\r\n  ")
 COLONS = (": ", ":")
@@ -168,9 +175,9 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
         if found:
             states += [each[0] for each in found]
             got = pattern.sub("", got)
-    entries = changed = moved = setup = maker = history = logs76 = 0
+    entries = changed = moved = setup = maker = history = logs76 = memnow = 0
     for ours, old in pairs():
-        for key in ADDED + MOVED + SETUP + HISTORY + LOGS76:
+        for key in ADDED + MOVED + SETUP + HISTORY + LOGS76 + MEMNOW:
             value = ours.get(key)
             if value is None:
                 continue
@@ -195,6 +202,8 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
                                         history += count
                                     elif key in LOGS76:
                                         logs76 += count
+                                    elif key in MEMNOW:
+                                        memnow += count
                                     else:
                                         entries += count
                             # the last member of an object: its separator stands before it
@@ -213,6 +222,8 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
                                             history += count
                                         elif key in LOGS76:
                                             logs76 += count
+                                        elif key in MEMNOW:
+                                            memnow += count
                                         else:
                                             entries += count
         box = [got]
@@ -220,7 +231,8 @@ def take_out(got: str, want=None) -> tuple[str, dict]:
         maker += put_back(ours, old, MAKER, want, box)
         got = box[0]
     return got, {"local": states, "catalog_entries": entries, "compatible_sentence": changed, "moved_words": moved,
-                 "setup_words": setup, "maker_sentence": maker, "history_words": history, "logs76_words": logs76}
+                 "setup_words": setup, "maker_sentence": maker, "history_words": history, "logs76_words": logs76,
+                 "memnow_words": memnow}
 
 
 def put_back(ours: dict, old: dict, key: str, want, box: list) -> int:
@@ -265,6 +277,7 @@ NO_SETUP = {"setup_words": 0}
 NO_MAKER = {"maker_sentence": 0}
 NO_HISTORY = {"history_words": 0}
 NO_LOGS76 = {"logs76_words": 0}
+NO_MEMNOW = {"memnow_words": 0}
 
 
 def judge(test, label: str, made: dict) -> None:
@@ -277,7 +290,8 @@ def judge(test, label: str, made: dict) -> None:
              ("setup", NO_SETUP, {"setup_words": made.pop("setup_words")}),
              ("makerword", NO_MAKER, {"maker_sentence": made.pop("maker_sentence")}),
              ("hist76", NO_HISTORY, {"history_words": made.pop("history_words", 0)}),
-             ("logs76", NO_LOGS76, {"logs76_words": made.pop("logs76_words", 0)})]
+             ("logs76", NO_LOGS76, {"logs76_words": made.pop("logs76_words", 0)}),
+             ("memnow", NO_MEMNOW, {"memnow_words": made.pop("memnow_words", 0)})]
     if made != NOTHING:
         intended.held(test, "%s [nu13]" % label, NOTHING, made)
     for name, nothing, found in parts:
@@ -294,7 +308,8 @@ def added_per_catalog() -> dict | None:
         added = [key for key in ours if key not in old]
         kinds = {"catalog_entries": sum(key in ADDED for key in added), "moved_words": sum(key in MOVED for key in added),
                  "setup_words": sum(key in SETUP for key in added), "history_words": sum(key in HISTORY for key in added),
-                 "logs76_words": sum(key in LOGS76 for key in added)}
+                 "logs76_words": sum(key in LOGS76 for key in added),
+                 "memnow_words": sum(key in MEMNOW for key in added)}
         if sum(kinds.values()) != len(added) or any(key not in ours for key in old) or found not in (None, kinds):
             return None
         found = kinds
@@ -316,7 +331,8 @@ def settle_counts(test, label: str, counts) -> bool:
     judge(test, label, {"local": [], "catalog_entries": kinds["catalog_entries"] * times, "compatible_sentence": 0,
                         "moved_words": kinds["moved_words"] * times, "setup_words": kinds["setup_words"] * times,
                         "maker_sentence": 0, "history_words": kinds["history_words"] * times,
-                        "logs76_words": kinds["logs76_words"] * times})
+                        "logs76_words": kinds["logs76_words"] * times,
+                        "memnow_words": kinds["memnow_words"] * times})
     return True
 
 

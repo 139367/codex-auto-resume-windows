@@ -613,12 +613,14 @@ def host_sources() -> list:
     return names
 
 
-def compile_host(folder: Path, probe: bool = False) -> Path:
+def compile_host(folder: Path, probe: bool = False, tray_hidden: bool = False) -> Path:
     """CodexAutoResume.exe from gui/host.sources, as make_gui.ps1 and tests/test_host_shell.py compile it; with `probe`
-    (--probe, seat soakmem) also /define:SOAK_PROBE, the host's managed-memory probe (HostMain.cs HostSoakProbe)."""
+    (--probe, seat soakmem) also /define:SOAK_PROBE, the host's managed-memory probe (HostMain.cs HostSoakProbe); with
+    `tray_hidden` (--tray-light) /define:SOAK_TRAY_HIDDEN, the tray icon kept hidden by the shell (TrayIcon.cs KeepHidden)."""
     exe = folder / "CodexAutoResume.exe"
+    defines = (["SOAK_PROBE"] if probe else []) + (["SOAK_TRAY_HIDDEN"] if tray_hidden else [])
     done = subprocess.run([str(CSC), "-nologo", "-target:winexe", "-platform:x64", "-optimize+", "-warnaserror"]
-                          + (["-define:SOAK_PROBE"] if probe else []) + [
+                          + (["-define:" + ";".join(defines)] if defines else []) + [
                            "-reference:System.dll", "-reference:System.Drawing.dll", "-out:" + str(exe),
                            "-win32manifest:" + str(GUI / "host.manifest")] + [str(ROOT / name) for name in host_sources()],
                           capture_output=True, encoding="locale", errors="replace", creationflags=NO_WINDOW)
@@ -633,8 +635,12 @@ PUBLISHER = "2p2nqsd0c76g0"
 class World:
     """The scratch PC: profile, local app data, a Codex home with the real tables, the Codex stand-in, an installation."""
 
-    def __init__(self, base: Path, engine: str, core_dir: Path, src: Path | None, edition: str = "standard"):
+    def __init__(self, base: Path, engine: str, core_dir: Path, src: Path | None, edition: str = "standard",
+                 tray_light: bool = False):
         self.base, self.engine, self.core_dir, self.edition = base, engine, core_dir, edition
+        # --tray-light: the Rust watcher shows its tray icon (kept hidden by the host built for it), so the status light
+        # moves through the run as it does on a person's PC; a Python watcher never (it would show its icon on this PC).
+        self.tray_light = tray_light and engine != "python"
         self.home = base / "install home"
         self.codex_home = base / "codex"
         self.local = base / "local"
@@ -643,6 +649,9 @@ class World:
         self.outbox = self.driver / "outbox"
         # The product's own Python: this tree's src (the v0.6.26 tag's), or a tag's, taken out of git (--reference).
         self.src = Path(src) if src else ROOT / "src"
+        # --reference's tag when src is its package (tests/released.py): taken again before each helper, so a package swept
+        # from the temporary folder mid-run is taken out of git again instead of failing every later signal.
+        self.src_tag = None
         self.started = []                 # (name, Popen) of every process this world started: ended by pid at the end
         self.probe = None                 # --probe: the file CAR_SOAK_PROBE names for the watcher
         self.watcher = None
@@ -685,7 +694,7 @@ class World:
     def write_settings(self, style: str | None = None) -> None:
         if style is not None:
             self.style = style
-        values = {"show_tray": False, "notifications": False, "notification_card": False,
+        values = {"show_tray": self.tray_light, "notifications": False, "notification_card": False,
                   "continuation_style": self.style}
         write_shared(self.settings_file, json.dumps(values), "utf-8")
 
@@ -787,6 +796,12 @@ class World:
         """A short run of the product's own named-event code on this scratch profile, on the bundled runtime (the events'
         names are made from the profile's folder, and the product is the one that made them)."""
         from refpython import interpreter
+        if self.src_tag is not None:
+            # Windows' Storage Sense, on a nearly full disk, deleted the files of a package in %TEMP% that nothing had read
+            # for hours (2026-12-16 ~02:10: every later wake of both standard pairs failed); released.package checks the
+            # folder whole and takes the tag out of git again when it is not.
+            import released
+            self.src = released.package(self.src_tag)
         return subprocess.run([str(interpreter("bundled")), "-X", "utf8", "-c",
                                "import sys; sys.path.insert(0, sys.argv[1])\n" + code, str(self.src), *map(str, arguments)],
                               env=self.environment(), capture_output=True, timeout=60, creationflags=NO_WINDOW)
@@ -795,10 +810,17 @@ class World:
         self.helper("from codex_auto_resume.win.sync import StopEvent; StopEvent(sys.argv[2]).signal()",
                     self.home / "config")
 
-    def signal_wake(self) -> bool:
+    def signal_wake(self) -> tuple[bool, str | None]:
+        """(True, None) once the watcher's wake event is signalled; (False, "absent") when no watcher holds it; else
+        (False, the helper's exit code and last line of stderr): a helper that could not run is never read as an absent event."""
         done = self.helper("from codex_auto_resume.win.sync import WakeEvent; "
-                           "sys.exit(0 if WakeEvent(sys.argv[2]).signal() else 1)", self.home / "config")
-        return done.returncode == 0
+                           "sys.exit(0 if WakeEvent(sys.argv[2]).signal() else 3)", self.home / "config")
+        if done.returncode == 0:
+            return True, None
+        if done.returncode == 3:
+            return False, "absent"
+        lines = (done.stderr or b"").decode("utf-8", "replace").strip().splitlines()
+        return False, "exit %d: %s" % (done.returncode, lines[-1][:200] if lines else "no output")
 
     def end_all(self) -> list:
         """Every process this world started, by pid; what could not be ended is named."""
@@ -1034,11 +1056,13 @@ class Soak:
         elif options.reference:
             import released
             src = released.package(options.reference)
-        self.world = World(base, options.engine, core_dir, src, self.edition)
+        self.world = World(base, options.engine, core_dir, src, self.edition, getattr(options, "tray_light", False))
+        if src is not None and self.edition != "advanced":
+            self.world.src_tag = options.reference
         self.world.probe = getattr(options, "probe_file", None)
         self.world.install_stand_ins(compile_world(tools, self.edition))
         if options.engine == "rust":
-            self.world.install_rust(compile_host(tools, probe=self.world.probe is not None))
+            self.world.install_rust(compile_host(tools, probe=self.world.probe is not None, tray_hidden=self.world.tray_light))
         elif options.engine == "rust-console":
             self.world.install_console()
         if self.edition == "advanced" and options.engine != "python":
@@ -1083,7 +1107,9 @@ class Soak:
             event.thread = None
         elif kind == "wake":
             event.detail["beat_before"] = (self.state.beat() or {}).get("at")
-            event.detail["signalled"] = self.world.signal_wake()
+            event.detail["signalled"], why = self.world.signal_wake()
+            if why is not None:
+                event.detail["signal_failed"] = why
             event.thread = None
         elif kind == "app_cycle":
             self.world.app_close()
@@ -1124,7 +1150,9 @@ class Soak:
             beat = (self.state.beat() or {}).get("at")
             before = event.detail.get("beat_before")
             if not event.detail.get("signalled"):
-                event.failed = "the wake event was not there to signal"
+                why = event.detail.get("signal_failed")
+                event.failed = ("the wake event was not there to signal" if why in (None, "absent")
+                                else "the wake helper could not run (%s)" % why)
             elif beat is not None and before is not None and beat > before:
                 event.answered_at = now
                 event.detail["tick_after_seconds"] = round(age, 1)
@@ -1346,7 +1374,7 @@ class Soak:
         verdict["left_running"] = [{"name": name, "pid": pid} for name, pid in left]
         children = sorted({name for s in self.samples for name in s["children"]})
         report = {"engine": self.options.engine, "edition": self.edition, "reference": self.options.reference or "this tree's src",
-                  "fault": self.options.fault,
+                  "fault": self.options.fault, "tray_light": self.world.tray_light,
                   "hours": self.options.hours, "slot_seconds": self.options.slot_seconds,
                   "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - (time.monotonic() - self.origin))),
                   "verdict": verdict, "child_processes_seen": children,
@@ -1431,6 +1459,8 @@ def text_report(report: dict) -> str:
                          memory["reference_median_private"] / 1048576, memory["last_median_private"] / 1048576, memory["ratio"],
                          memory["reference_max_handles"], memory["last_max_handles"], memory["reference_max_threads"],
                          memory["last_max_threads"], memory["slope_bytes_per_day"]))
+    if report.get("tray_light"):
+        lines.append("tray light: the status light moved through the run, its icon kept hidden by the shell (SOAK_TRAY_HIDDEN)")
     lines.append("events answered: %d of %d%s" % (answers["answered"], answers["events"],
                                                   "" if not answers["failed"] else "; failed: %s" % json.dumps(answers["failed"])))
     if answers["duplicate_sends"]:
@@ -1490,6 +1520,9 @@ def main(argv=None) -> int:
     parser.add_argument("--probe", action="store_true",
                         help="give the watcher CAR_SOAK_PROBE (<report>-probe.jsonl): a core built with the feature soak-probe "
                              "writes its memory numbers there every 30 s")
+    parser.add_argument("--tray-light", action="store_true",
+                        help="the Rust watcher shows its tray icon, kept hidden by a host built with SOAK_TRAY_HIDDEN, so the "
+                             "status light moves and every frame is made and destroyed (the paired v0.6.26 run keeps its off)")
     parser.add_argument("--paired", action="store_true",
                         help="run the v0.6.26 Python watcher beside this Rust one on the same script (its own world, "
                              "<report>-reference.json) and judge the memory against its rise")
@@ -1501,6 +1534,8 @@ def main(argv=None) -> int:
                         help="prove the verdict catches a fault: crash (the watcher is killed at 40 s) or queue-fails (every "
                              "continuation is refused by Codex's queue)")
     options = parser.parse_args(argv)
+    if options.tray_light and options.engine == "python":
+        parser.error("--tray-light is the Rust watcher's: a Python watcher would show its icon on this PC")
     advanced = options.edition == "advanced"
     if options.core_dir is None:
         options.core_dir = str(soak_advanced.CORE_DIR if advanced else ROOT / "rust" / "target" / "release")

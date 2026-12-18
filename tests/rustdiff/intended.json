@@ -885428,5 +885428,3921 @@
    }
   },
   "summary": "The state database connection's page cache is capped at 256 KiB (PRAGMA cache_size -256) where v0.6.26's has SQLite's default of -2000; nothing a person sees changes, only the memory the watcher holds."
+ },
+ {
+  "id": "memnow-words-auditleft-the-strings-answer-in-every-language",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_auditleft",
+  "test": "O4WordsDiff.test_the_strings_answer_in_every_language",
+  "cases": {
+   "strings en [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings ko [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings ja [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings zh-CN [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings zh-TW [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings es [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings de [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings fr [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings pt-BR [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings ru [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings it [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings tr [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings pl [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings uk [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings vi [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings id [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings ar [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings he [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings fa [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings cs [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings hu [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings th [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-a-huge-home",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "DamagedDiff.test_a_huge_home",
+  "cases": {
+   "1,500 records [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-no-home-and-no-state",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "DamagedDiff.test_no_home_and_no_state",
+  "cases": {
+   "fresh, watcher True [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "fresh, watcher False [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "fresh, watcher None [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "empty, watcher True [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "empty, watcher False [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "empty, watcher None [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-older-watchers-states",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "DamagedDiff.test_older_watchers_states",
+  "cases": {
+   "v0.6.10 under the install lock=True [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "v0.6.10 under the install lock=False [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "v0.6.13 under the install lock=True [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "v0.6.13 under the install lock=False [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-settings-files",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "DamagedDiff.test_settings_files",
+  "cases": {
+   "garbage [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "empty [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "a list [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "null [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "a folder [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "missing [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "nested 100 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "nested 100000 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "huge [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "NaN [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "a lone surrogate [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "wrong types [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "an older config_version [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "a newer config_version [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "unknown fields [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "not UTF-8 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "a byte order mark [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-states-of-other-schemas",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "DamagedDiff.test_states_of_other_schemas",
+  "cases": {
+   "schema 6, unmarked [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "schema 99 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "schema 0 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "schema 4 of the golden installation [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-states-that-cannot-be-opened",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "DamagedDiff.test_states_that_cannot_be_opened",
+  "cases": {
+   "garbage [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "empty file [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "a header only [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-the-one-shot-form",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "EdgesDiff.test_the_one_shot_form",
+  "cases": {
+   "one-shot ['strings'] [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-every-golden-case",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "GoldenCasesDiff.test_every_golden_case",
+  "cases": {
+   "strings (watcher running) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "strings (watcher not running) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-bridge-commands-languages-and-environment",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_bridge_commands",
+  "test": "WorldDiff.test_languages_and_environment",
+  "cases": {
+   "world {\"languages\": [\"ko-KR\"]} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"languages\": [\"ja\", \"en\"]} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"languages\": [\"zh-Hant-TW\"]} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"languages\": [\"pt-BR\"]} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"languages\": [\"xx-YY\"]} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"languages\": []} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"environ\": {\"CODEX_AUTO_RESUME_LANG\": \"de\"}} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"environ\": {\"CODEX_AUTO_RESUME_LANG\": \" fr \"}} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"environ\": {\"LANG\": \"ru_RU.UTF-8\"}} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"environ\": {\"LANG\": \"es_ES.UTF-8\", \"LC_ALL\": \"C\"}} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   },
+   "world {\"environ\": {\"LANG\": \"ar_SA.UTF-8\"}, \"languages\": [\"he\"]} [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 4
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-leaves-words-catalogs",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_leaves_words",
+  "test": "CatalogsDiff.test_catalogs",
+  "cases": {
+   "catalogs#77d8d0e49a69 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#78a0576fb0d6 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#1b5a3f182593 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#25dde3a33835 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#908d8b5227cf [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#87f8a698b5a8 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#ff6db795aa64 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#c39126e086f7 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#e7e3a4c3442d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#1704516d4337 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#667a2d87c02d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#e57cf0807083 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#bcc683c8f678 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#491d4ddec8a8 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#de4e818697c6 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#0e8e2430b28a [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#8688a0fbc361 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#894e4a0ae1bf [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#33e30b3c3a89 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#6b061a70a169 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#20d839c76675 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#95ce0b37a109 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#5c6245a00a97 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#820575cb7e4d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#a909eee0ac79 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#802a0fd58485 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#8736d0ff04a9 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#d7028969f9fa [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#b036b6127dfa [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#c01e38164d31 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#8c79ebafe5ed [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#a58c70674c0d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#af05fc84786e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#b2716c7579a6 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#302dec598ecf [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#9ba2adbabd2e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#d1d1f8e09107 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#f03420b72004 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#fee2253a8713 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#4567007c8791 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#8ddb998e8cbb [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#9a867a4ba893 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#a0a4cf42887a [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#d416bb6b9378 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "catalogs#f3214cf00432 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-mcp-pieces-and-pages",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_mcp",
+  "test": "PanelDiff.test_pieces_and_pages",
+  "cases": {
+   "page {} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 0) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 1) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 2) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 3) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 4) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 5) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 6) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"light\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"dark\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"theme\": \"Dark\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"soft\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"classic\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"still\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"design\": \"plain\", \"theme\": \"dark\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.25} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.5} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 2.25} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 3} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": true} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": \"2\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 0.5} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"text\": 1.001} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": null} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Segoe UI\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Malgun Gothic\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"  \"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"face\": \"Some Face\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": {\"note\": \"</script><b>\", \"settings\": {\"theme\": \"dark\"}}} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"data\": null} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"birthday\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"new_year\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"christmas\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"seollal\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "page {\"day\": \"chuseok\"} (world 7) [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-mcp-resource-read",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_mcp",
+  "test": "PanelDiff.test_resource_read",
+  "cases": {
+   "resources/read 0 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "resources/read 1 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "resources/read 2 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "resources/read 3 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "resources/read 4 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "resources/read 5 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "resources/read 6 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "resources/read 7 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-surface-popup-tray",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_surface_popup",
+  "test": "TrayDiff.test_tray",
+  "cases": {
+   "tray#97ff81907302 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#72bf3a09ba32 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#4c8e6e7fc04b [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#ef528e18d4f3 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#7e33edcc10aa [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#51a222fd3420 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#b73285663805 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#53d5ce3adff7 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#a2c4027b1a34 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#45ed5ed0dc52 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#be863bead12f [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#cddf02b79b7c [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#1ffd117d7980 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#8b950631b8d3 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#ae51a441a16f [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#907f0f833fbd [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#86e8ddec15cd [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#c7b95eb1f40b [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#662e5548c410 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#9565218e767f [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#1afc6df92427 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#1d72f6225fc3 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#01d58a37ae2f [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#f92fa8bd1a06 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#05a1abd7e121 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#af8b9bcd0ea1 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#b316367c800b [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#64c0a9026aa5 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 2
+    }
+   },
+   "tray#4bcdab027d48 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#c501fea265f2 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#07a5ea7d2c19 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#3292021da28a [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#e4ce42f5950d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#ed7de7d12f84 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#9fb9688cc3ee [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#84ce382c2e85 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#0683adddfcff [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#e0690874eb0d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#c5bc6e476699 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#53837114108d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#b15420eedd4d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#b33557d196e3 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#83d1c9bdb379 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#74f432990212 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#25b41e4e4da1 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#992ed6882da8 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#6b05eef6a4f2 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#ae5a6ea5113a [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#daf9e6d6fda5 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#0dca41c114b4 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#88f40c128528 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#bfeea07565bd [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#8181198cdb4e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#81a7ad2330b7 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#a831bf9e030b [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#b2467336420e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#d9e72557a754 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#73bf77daacfa [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#6f3fc442a6ad [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#3aab6754a36a [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#afbff28cedfc [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#987cc7d4ce6e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#7c241113abe5 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#e5b3408dc565 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#cf4ef2c66a74 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#029ea8d9c70f [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#f7f33a2ed73e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#865fc43e3d9e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#aa9d1413655d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#5f80cf9603f8 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#178731a014be [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#4932ac0ae9d0 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#888c21591eb4 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#0cea5ad964d5 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "tray#21e2eabd82cc [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
+ },
+ {
+  "id": "memnow-words-surface-popup-words",
+  "source": {
+   "file": "DECISIONS.md",
+   "text": "Diagnostics shows the watcher's memory now beside its peak (the maintainer, 2026-12-16)"
+  },
+  "family": "diffs_surface_popup",
+  "test": "WordsDiff.test_words",
+  "cases": {
+   "popup-words#2e169c14299d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#ff6dc29d87f7 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#73153d63da6c [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#617474c0fea3 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#162328a6055e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#f4c6fd6a5b71 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#fdb0f893483e [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#970dccbc7261 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#69be745d4e83 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#04a382f611fb [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#431368a6fc78 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#1a1337c0a0c2 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#54d2bde9ebc1 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#657fcf5bdd1a [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#9561c62b1c18 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#8ddd18433258 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#487d08213af4 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#bc19d7765c5a [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#4caf596c97bc [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#89608050ce8d [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#b0b2304b9ac7 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#e9a64e0997a9 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#93dc5a678853 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#b1de3561cda6 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#b784ffa7e12f [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#9d8981718f1f [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#0af908109c80 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   },
+   "popup-words#9012012f6e55 [memnow]": {
+    "reference": {
+     "memnow_words": 0
+    },
+    "rust": {
+     "memnow_words": 1
+    }
+   }
+  },
+  "summary": "A stream that carries a whole catalog carries the word of Diagnostics' Current memory row (diag.memory_now, seat memnow), which v0.6.26's catalogs do not have; the stream is v0.6.26's to the byte once it is taken out (tests/rustdiff/nu13.py MEMNOW), and each case's rust value counts what was taken out."
  }
 ]

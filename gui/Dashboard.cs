@@ -1483,6 +1483,8 @@ namespace CodexAutoResume
         private VersionLabel diagVersion;
         private Label diagWatcher, diagLastCheck, diagEngine, diagRecovery, diagStartup,
                       diagUpgrade, diagUpdate, diagMemory, diagPlugin, diagStateAccess, diagStateNote, diagWaiting;
+        // v0.6.27: the watcher's memory now, beside its peak - the row (name and value) is there only while the bridge says it.
+        private Label diagMemoryNow, diagMemoryNowName;
         // v0.6.17: whether the watcher and this window's bridge run inside another app, and what that means.
         private Label diagHostApp, diagHostNote;
         // v0.6.26: what the watcher's own judge says of Codex (CodexNote), only while it says something.

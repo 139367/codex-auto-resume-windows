@@ -310,3 +310,21 @@ pub fn thread_id(value: &Value) -> Res<String> {
         None => Ok(car_machine::pytext::py_str(value)),
     }
 }
+
+/// `str(OSError)` as Python writes a Windows error: `[WinError 2] The system cannot find the file specified`, the
+/// message's trailing full stop and line break taken away.
+pub fn os_error_text(error: &std::io::Error) -> String {
+    match error.raw_os_error() {
+        Some(code) => {
+            let text = error.to_string();
+            let message = text
+                .rsplit_once(" (os error ")
+                .map_or(text.as_str(), |(head, _)| head);
+            format!(
+                "[WinError {code}] {}",
+                message.trim_end_matches(['.', '\r', '\n', ' '])
+            )
+        }
+        None => error.to_string(),
+    }
+}

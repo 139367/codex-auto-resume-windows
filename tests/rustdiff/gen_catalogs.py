@@ -59,6 +59,10 @@ AMENDED += HISTORY_WORDS
 # logs... button, right after the Log dialog's own words (logs.note).
 LOGS76_WORDS = ("logs.view",)
 AMENDED += LOGS76_WORDS
+# Seat memnow (v0.6.27; the maintainer 2026-12-16: a peak alone reads as if the watcher used that much all the time): the
+# Dashboard's Diagnostics row for what the watcher holds now, right after its peak (diag.memory_peak). The Dashboard alone says it.
+MEMNOW_WORDS = ("diag.memory_now",)
+AMENDED += MEMNOW_WORDS
 # The maintainer's word of 2026-12-08 (makerword): Korean alone names the maintainer ‘관리자’ in the compatibility card's
 # Checked sentence where the tag said ‘제작자’ (nu13.MAKER, intended.json makerword-*). A value changed in place, in one catalog.
 CHANGED_IN = {"ko": ("compat.meaning.CHECKED",)}
