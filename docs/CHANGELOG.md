@@ -264,6 +264,9 @@ and its *Show full email addresses* switch among its other options; v0.6.26 does
   start the window now (state)" until the watcher restarted; the reset message carried by a forced stop's own turn is sent after a
   recovery too (reported by [@godadom](https://github.com/godadom),
   [#72](https://github.com/songyb111-gachon/codex-auto-resume-windows/issues/72)).
+- **Start the 5-hour window early still starts the window at the weekly reset when the watcher was started again while it waited.**
+  If the first usage read after that start failed, as on a PC that has just been turned on, it gave the wait up, and nothing
+  started when the weekly limit reset. It now keeps the wait and reads again every five minutes.
 - ***Start the 5-hour window early* says when it last started a window and how that request ended,** with the tokens the turn used
   where Codex reported them. (suggested by [@cervinho](https://github.com/cervinho),
   [Discussion #76](https://github.com/songyb111-gachon/codex-auto-resume-windows/discussions/76))
