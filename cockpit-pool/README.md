@@ -1,0 +1,247 @@
+# Cockpit 账号池模式 (本 fork 新增)
+
+> 来源与许可: 本仓库 fork 自 [feifeigong/codex-auto-resume](https://github.com/feifeigong/codex-auto-resume)
+> (已归档)。上游无 LICENSE 文件, 本 fork 仅供个人自用, 请勿再分发。
+
+## 这是什么
+
+在上游「官方账号额度恢复后自动续跑原会话」之外, 新增 **Cockpit Tools
+API Service 账号池**模式: Codex 客户端连 Cockpit 本地网关、用本地 API Key 时,
+官方额度接口读不到池额度。本模式改经 Cockpit 本机 automation 接口查池成员
+额度, 任一成员恢复可用后, 在被限额打断的原会话自动发送续跑消息。
+
+## 用法 (Windows)
+
+```powershell
+python run.py --quota-source cockpit doctor   # 查接口/池额度/等待会话
+python run.py --quota-source cockpit status
+python run.py --quota-source cockpit watch    # 前台守护, 关窗口即停
+```
+
+或把配置 `quota_source` 设为 `"cockpit"` 后直接 `python run.py watch`。
+也可以用 CI 打包的 `codex-auto-resume.exe`, 参数相同, 不需要装 Python。
+
+## 配置 (新增字段)
+
+| 字段 | 含义 | 默认 |
+|---|---|---|
+| `quota_source` | `official` 官方账号 / `cockpit` 账号池 | `official` |
+| `cockpit_dir` | Cockpit 数据目录 | `~/.cockpit_tools` |
+| `exclude_thread_ids` | 永不自动续跑的会话 ID 列表 | `[]` |
+| `max_sessions_per_round` | 每轮最多续几个会话 | `3` |
+| `stagger_seconds` | 多会话续跑间隔秒数 | `20` |
+| `resume_prompt` | 续跑消息 (可自定义) | 见配置文件 |
+
+cockpit 模式下自动刷重置卡被强制禁用。
+
+## 与上游差异
+
+- 新增 `cockpit_quota.py` 池额度数据源、`desktop_codex.py` 桌面端 codex 定位。
+- doctor/status/watch/once 支持 cockpit 模式; 官方模式行为不变。
+- 等待会话可排除、每轮限量、错峰发送, 避免旧会话被批量拉起。
+- PyInstaller spec + GitHub Actions 打包 Windows exe。
+
+## 安全说明
+
+- 无任何数据外发/遥测; 网络只连本机 `127.0.0.1` 的 Cockpit 接口。
+- 接口令牌从 `server.json` 读入内存, 只发给本机接口, 不落盘、不打印。
+- 不读账号文件/auth.json/token; 会话记录只提取 ID 与限额事件。
+- 续跑继承本机 Codex 审批/沙箱配置, 无人值守前请确认该配置;
+  续跑日志存本机状态目录, 分享前请检查。
+
+## Python 版本
+
+源码目标兼容 Python 3.8+ (含 Windows 3.8.8); 若遇兼容问题,
+用打包 exe (自带运行时) 或升级 Python 3.10+。
+
+---
+
+# Codex Auto Resume
+
+> [!IMPORTANT]
+> **本项目已归档，不再维护。**「额度恢复后自动续跑」已作为内置功能集成进 **[AI 一手工具台 · ai-first-tools](https://github.com/feifeigong/ai-first-tools)**，请前往新仓库获取最新版本与后续更新。
+>
+> 新地址：https://github.com/feifeigong/ai-first-tools
+>
+> 本仓库已设为只读（Archive），Issue / PR 请移步新仓库。以下内容仅作历史存档，供仍在使用旧版本的人参考。
+
+Codex Plus 额度用完时，当前对话会停住。这个工具会在额度回来后，**在原来那条对话里自动继续**，不会新开聊天。
+
+Windows 和 macOS 都能用。
+
+---
+
+## 30 秒上手
+
+需要：Python 3.10+，本机已经登录 Codex。
+
+```bash
+git clone https://github.com/feifeigong/codex-auto-resume.git
+cd codex-auto-resume
+```
+
+Windows：
+
+```powershell
+python run.py doctor
+python run.py install-autostart
+```
+
+macOS：
+
+```bash
+python3 run.py doctor
+python3 run.py install-autostart
+```
+
+`doctor` 看到 `app_server OK` 就说明能读到额度和会话。  
+`install-autostart` 会装开机自启，并立刻在后台开始干活。
+
+之后额度用完你不用管。额度回来后，打开 Codex 里**原来那条停住的对话**就行。
+
+只想先试一下、不装开机自启：Windows 用 `python run.py watch`，Mac 用 `python3 run.py watch`。这个窗口别关，关掉就停。
+
+---
+
+## 使用方法（稍微详细一点）
+
+下面 Windows 用 `python`，Mac 用 `python3`。先进入刚才 clone 下来的目录。
+
+### 常用命令
+
+```text
+run.py doctor              检查环境，跑一次就行
+run.py status              看当前额度和跟踪中的对话
+run.py watch               前台挂着跑，关窗口就停
+run.py install-autostart   开机后自动在后台跑（推荐）
+run.py uninstall-autostart 关掉后台，并取消开机自启
+```
+
+真正续跑的是 `watch`。开机自启也是在后台跑它。`doctor` / `status` 只是给人看的。
+
+### 额度用完之后
+
+什么都不用做。保持 `watch` 开着，或者已经装过开机自启。
+
+额度恢复后，去 Codex App 点进**原来那条对话**。成功时同一条聊天里会出现续跑提示，然后 Codex 接着干。不要去找新开的聊天。
+
+### Codex 目录不在默认位置时
+
+默认会读 `CODEX_HOME`，没有的话 Mac 一般是 `~/.codex`。  
+如果你把 Codex 家目录放在别处（比如 Windows 的 `D:\codex`），第一次运行后打开配置文件，把 `codex_home` 改成实际路径。
+
+配置文件在：
+
+- Windows：`%LOCALAPPDATA%\vibcoding\codex-auto-resume\config.json`
+- macOS：`~/Library/Application Support/vibcoding/codex-auto-resume/config.json`
+
+### 重置卡（Plus）
+
+- 5 小时额度没了、周额度还在：只等 5 小时，**不会刷卡**
+- 周额度也没了，并且账户里还有重置卡：自动用 **1 张**，然后仍在原来的对话里续
+- 如果那时额度其实已经回来了（比如别人/工具已经帮你刷过）：再读一次额度，确认后**不扣卡**
+
+不想自动刷卡，把配置里的 `auto_redeem_weekly_reset` 改成 `false`。
+
+### 已经在用这个工具，想更新
+
+```bash
+cd codex-auto-resume
+git pull
+```
+
+然后重新装一次自启，让后台跑上新代码：
+
+```text
+run.py uninstall-autostart
+run.py install-autostart
+```
+
+### 常见问题
+
+**关了 watch 窗口还会自动续吗？**  
+手动开的窗口关掉就停。装过开机自启的话，后台进程退出后会自己再拉起来。不要手动 watch 和开机自启一起开。
+
+**Desktop 正开着那条对话，还能自动续吗？**  
+能。续不进去时会改成往原来那条对话里排队发消息。
+
+**会不会新建一条对话，或者续错最近一条？**  
+不会。只按原来的 thread 续，不用 `--last`。
+
+**我自己已经在原对话里又发过消息了？**  
+它会认为你已经接手，不再自动发。
+
+**很久以前停住的对话会不会被拉起来？**  
+默认只看最近 36 小时。
+
+**额度已经回来了，对话却不续？**  
+0.2.2 之前，一条对话自动续过一次就再也不会续。现在每一轮额度用尽再恢复，都会再续一次。某条对话不想再自动续，用 `disable <thread_id>`。
+
+**额度还没回来，对话里却反复出现续跑提示？**  
+0.2.3 之前，额度接口偶发失败时，会把会话里的旧记录当成已经恢复，于是在限额期间连发。现在只有实时额度接口确认恢复后才发，而且同一轮限额只发一次。
+
+**开机自启会不会一直弹 Terminal 窗口？**  
+旧版会。现在已经修掉了：后台不再用 `tasklist` / `codex.cmd` 去扫进程。
+
+**Desktop 和 CLI 都能用吗？**  
+能。它们共用同一套会话。续跑发生在原对话里，打开那条聊天就能看到。
+
+---
+
+## 配置（一般不用改）
+
+### AI一手工具工作台开关
+
+Windows 入口支持工作台的开机偏好。工作台关闭开机自启时，原 `watch --quiet` 开机入口会先检查偏好并正常退出；即使 Windows 不允许直接禁用原计划任务，也不会开始自动续跑。工作台手动开启不受此项限制，前台 `watch` 的用法保持不变。不更改任务权限，不需要每次弹管理员窗口。
+
+偏好只保存于 `%LOCALAPPDATA%\AI一手工具工作台\auto-resume-startup.json`，没有该文件时保持原来的启动行为。这部分源码为工作台内的同一个控制页提供支持，不增加独立的控制窗口。
+
+### 原工具参数
+
+| 字段 | 含义 | 默认 |
+|---|---|---|
+| `codex_home` | Codex 数据目录 | `CODEX_HOME`，否则 `~/.codex` |
+| `lookback_hours` | 只处理最近多少小时内被打断的对话 | `36` |
+| `max_auto_windows` | 同一轮中断最多自动续几次（不再是终身次数） | `1` |
+| `poll_seconds` | 检查间隔（秒） | `30` |
+| `resume_prompt` | 恢复后发给原对话的提示 | 见配置文件 |
+| `auto_redeem_weekly_reset` | 周额度用尽时是否自动用 1 张重置卡 | `true` |
+| `reset_credit_cooldown_seconds` | 刷卡失败后的冷却，防止连打 | `600` |
+
+日志：
+
+- Windows：`%LOCALAPPDATA%\vibcoding\codex-auto-resume\daemon.log`
+- macOS：上面 Application Support 目录里的 `daemon.log`，以及 `~/Library/Logs/codex-auto-resume*.log`
+
+---
+
+## 这次更新了什么
+
+更完整的条目见 [CHANGELOG.md](CHANGELOG.md)。
+
+**新功能**
+
+- 周额度也用尽时，可以自动用 1 张重置卡，然后在原对话续跑
+- 5 小时没了但周额度还在时，只等待，不浪费卡
+- 刷卡前会再读一次额度；已经恢复的话不扣卡
+- 续跑时不再停下来等人确认
+- `status` 可以看到周额度和重置卡数量
+
+**修复**
+
+- Windows 开机自启每隔约 30 秒闪一下 Terminal
+- 后台改为无窗口检测进程，并复用同一次 Codex 连接
+- 桌面端占着原对话时，改为排队发到原来那条聊天，不再把失败当成已经续过
+- 同时只允许一个 `watch`，避免重复续跑
+- 额度再回来时，不会因为这条对话已经续过一次而终身停住；同一轮中断仍只续一次
+- 额度接口读失败时，不再把旧会话记录当成已经恢复，避免限额期间反复发送续跑提示
+
+---
+
+## 开发者
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+不需要登录 Codex。周额度刷卡相关测试用的是假客户端，不会扣真实重置卡。
